@@ -86,15 +86,15 @@ export function Settings() {
         <IconBtn n="plus" label="New project" className="fill" onClick={() => put('projects', { name: 'New project', color: COLORS[liveList(s.projects).length % 8] as Color })} />
       </Sec>
 
-      <Sec icon="calendar" title="Day view">
-        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>The calendar shows only these hours. Pinch the calendar to zoom.</p>
+      <Sec icon="calendar" title="Working hours">
+        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>The calendar always shows the whole day, so nothing is hidden. Hours outside these are shaded and the day opens here. Pinch to zoom.</p>
         <div className="row">
-          <label className="f" style={{ flex: 1 }}>Day starts
+          <label className="f" style={{ flex: 1 }}>From
             <select value={settings.dayStart} onChange={(e) => { const v = Number(e.target.value); setSettings({ dayStart: v, dayEnd: Math.max(settings.dayEnd, v + 1) }); }}>
               {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
             </select>
           </label>
-          <label className="f" style={{ flex: 1 }}>Day ends
+          <label className="f" style={{ flex: 1 }}>To
             <select value={settings.dayEnd} onChange={(e) => { const v = Number(e.target.value); setSettings({ dayEnd: v, dayStart: Math.min(settings.dayStart, v - 1) }); }}>
               {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
             </select>

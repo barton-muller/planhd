@@ -39,19 +39,28 @@ function layout(items: Item[]): Placed[] {
 
 export function Plan() {
   const { s, put, remove, start, stop, settings, demo } = useStore();
-  const START_H = settings.dayStart, END_H = settings.dayEnd;
+  const START_H = 0, END_H = 24;
+  const workA = settings.dayStart, workB = settings.dayEnd;
   const [HH, setHh] = useState(() => Math.min(MAX_HH, Math.max(MIN_HH, Number(lsGet('planhh')) || 52)));
   const H = (END_H - START_H) * HH;
   const hhRef = useRef(HH);
   hhRef.current = HH;
   const anchor = useRef<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  // Zooming out stops where the whole day fits the visible area.
+  const minHH = () => {
+    const sc = wrapRef.current?.closest('[data-scroll]') as HTMLElement | null;
+    const room = sc ? sc.clientHeight - (headRef.current?.offsetHeight ?? 0) - 6 : 0;
+    return Math.max(MIN_HH, room / 24);
+  };
   const todayKey = dateKey(Date.now());
   const [date, setDate] = useState(todayKey);
   const { armed, setArmed } = useUi();
   const [sel, setSel] = useState<{ kind: Item['kind']; id: Id } | null>(null);
   const [events, setEvents] = useState<G.CalEvent[]>([]);
   const [err, setErr] = useState('');
+  const [lift, setLift] = useState<Id | null>(null);
   const [drag, setDrag] = useState<{ kind: 'box' | 'event' | 'entry'; id: Id; start: number; end: number } | null>(null);
   const now = useNow(30000, date === todayKey);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -84,9 +93,9 @@ export function Plan() {
   }, [demo, date, connected, a, b, calKey]);
 
   useEffect(() => {
-    const y = date === todayKey ? ((Date.now() - a) / 3600000 - START_H) * HH : 2 * HH;
+    const y = date === todayKey ? ((Date.now() - a) / 3600000) * HH - 200 : workA * HH - 10;
     const sc = gridRef.current?.closest('[data-scroll]');
-    const top = Math.max(0, (gridRef.current?.offsetTop ?? 0) + y - 200);
+    const top = Math.max(0, (gridRef.current?.offsetTop ?? 0) + y);
     if (sc && sc !== document.body) (sc as HTMLElement).scrollTo({ top }); else window.scrollTo({ top });
   }, [date, todayKey, a]);
 
@@ -119,7 +128,7 @@ export function Plan() {
   const run = s.running.value;
   const clip = (x: number) => Math.min(b, Math.max(a, x));
   const planItems: Item[] = boxes.map((x) => {
-    const d = drag?.kind === 'box' && drag.id === x.id ? drag : x;
+    const d = x;
     const t = s.tasks[x.task];
     return { key: x.id, id: x.id, kind: 'box', start: d.start, end: d.end, label: t?.title ?? '(task)', sub: t?.project ? s.projects[t.project]?.name : undefined, color: cvar(projColor(s, t?.project)) };
   });
@@ -129,11 +138,11 @@ export function Plan() {
   const setEvProject = (e: G.CalEvent, project: Id | undefined) => { put('evmeta', { id: evKey(e), project }); put('evmeta', { id: `title:${normTitle(e.title)}`, project }); };
   const evItems: Item[] = events.filter((e) => !e.allDay && !e.planhd).map((e) => {
     const k = evKey(e);
-    const d = drag?.kind === 'event' && drag.id === k ? drag : e;
+    const d = e;
     const pr = evProject(e);
     return { key: k, id: k, kind: 'event', start: d.start, end: d.end, label: e.title, color: pr ? cvar(projColor(s, pr)) : undefined };
   });
-  const trItems: Item[] = entries.map((e0) => { const e = drag?.kind === 'entry' && drag.id === e0.id ? { ...e0, start: drag.start, end: drag.end } : e0; return ({ key: e.id, id: e.id, kind: 'entry' as const, start: e.start, end: e.end, label: e.desc || (e.task ? taskTitle(e.task) : '(no description)'), sub: e.project ? s.projects[e.project]?.name : undefined, color: cvar(projColor(s, e.project)) }); });
+  const trItems: Item[] = entries.map((e) => { return ({ key: e.id, id: e.id, kind: 'entry' as const, start: e.start, end: e.end, label: e.desc || (e.task ? taskTitle(e.task) : '(no description)'), sub: e.project ? s.projects[e.project]?.name : undefined, color: cvar(projColor(s, e.project)) }); });
   if (run && run.start < b && now > a) trItems.push({ key: 'run', id: 'run', kind: 'run', start: run.start, end: Math.max(now, run.start + 60000), label: run.desc || (run.task ? taskTitle(run.task) : 'Running'), sub: 'running', color: cvar(projColor(s, run.project)) });
   const allDay = events.filter((e) => e.allDay);
 
@@ -161,30 +170,57 @@ export function Plan() {
     setSel({ kind: 'box', id });
   };
 
+  // Mouse: drag at once. Touch: press and hold for a moment, then drag (so scrolling never moves a block). Hold and release
+  // without moving opens the editor, like a tap.
   const beginDrag = (e: RPE<HTMLElement>, cur: { start: number; end: number }, mode: 'move' | 'resize', tag: { kind: 'box' | 'event' | 'entry'; id: Id }, commit: (v: { start: number; end: number }) => void, tap: () => void) => {
     e.stopPropagation();
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const el = e.currentTarget;
-    el.setPointerCapture(e.pointerId);
-    const y0 = e.clientY;
+    const pid = e.pointerId;
+    const touch = e.pointerType !== 'mouse';
+    const y0 = e.clientY, x0 = e.clientX;
+    let active = !touch, moved = false, dead = false;
     let last = { start: cur.start, end: cur.end };
-    let moved = false;
-    const mv = (ev: PointerEvent) => {
-      const dy = ev.clientY - y0;
-      if (Math.abs(dy) > 4) moved = true;
-      const dms = snap((dy / HH) * 3600000);
-      last = mode === 'move' ? { start: cur.start + dms, end: cur.end + dms } : { start: cur.start, end: Math.max(cur.start + SNAP * 60000, cur.end + dms) };
-      if (moved) setDrag({ ...tag, ...last });
-    };
-    const up = () => {
+    const noScroll = (ev: TouchEvent) => { if (ev.cancelable) ev.preventDefault(); };
+    const done = () => {
+      clearTimeout(timer);
       el.removeEventListener('pointermove', mv);
       el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('touchmove', noScroll);
+      setLift(null);
       setDrag(null);
-      if (moved) commit(last); else tap();
     };
+    const timer = window.setTimeout(() => {
+      if (!touch) return;
+      active = true;
+      setLift(tag.id);
+      navigator.vibrate?.(12);
+      document.addEventListener('touchmove', noScroll, { passive: false });
+      try { el.setPointerCapture(pid); } catch { /* pointer already gone */ }
+    }, 350);
+    if (!touch) { clearTimeout(timer); try { el.setPointerCapture(pid); } catch { /* ignore */ } }
+    function mv(ev: PointerEvent) {
+      if (ev.pointerId !== pid) return;
+      const dy = ev.clientY - y0, dx = ev.clientX - x0;
+      if (!active) { if (Math.hypot(dx, dy) > 8) { dead = true; done(); } return; }
+      if (Math.abs(dy) > 4) moved = true;
+      const dms = snap((dy / HH) * 3600000);
+      if (mode === 'move') {
+        const shift = Math.min(b - cur.end, Math.max(a - cur.start, dms));
+        last = { start: cur.start + shift, end: cur.end + shift };
+      } else last = { start: cur.start, end: Math.min(b, Math.max(cur.start + SNAP * 60000, cur.end + dms)) };
+      if (moved) setDrag({ ...tag, ...last });
+    }
+    function up(ev: PointerEvent) {
+      if (ev.pointerId !== pid || dead) return;
+      done();
+      if (moved) commit(last); else tap();
+    }
+    function cancel(ev: PointerEvent) { if (ev.pointerId === pid) { dead = true; done(); } }
     el.addEventListener('pointermove', mv);
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointercancel', cancel);
   };
 
   const saveEvent = async (ev: G.CalEvent, v: { start: number; end: number }) => {
@@ -196,18 +232,19 @@ export function Plan() {
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); setEvents((xs) => xs.map((x) => (same(x) ? ev : x))); }
   };
 
-  const winA = a + START_H * 3600000, winB = a + END_H * 3600000;
+  const winA = a, winB = b;
   const lane = (items: Item[], kind: 'plan' | 'track' | 'cal') => layout(items.filter((i) => i.end > winA && i.start < winB)).map((it) => {
-    const top = yClamp(it.start), h = Math.max(16, yClamp(it.end) - top);
+    const o = drag && drag.kind === it.kind && drag.id === it.id ? drag : it;
+    const top = yClamp(o.start), h = Math.max(16, yClamp(o.end) - top);
     const style: CSSProperties & Record<string, string | number> = { top, height: h, left: `calc(${(it.col / it.cols) * 100}% + 3px)`, width: `calc(${100 / it.cols}% - 6px)`, right: 'auto', '--c': it.color ?? 'var(--base)' };
     const selected = sel?.kind === it.kind && sel.id === it.id;
-    const text = <><b>{it.label}</b>{h > 34 && <><br />{hm(it.start)}–{hm(it.end)}</>}</>;
+    const text = <><b>{it.label}</b>{h > 34 && <><br />{hm(o.start)}–{hm(o.end)}</>}</>;
     if (it.kind === 'box') {
       const bx = s.boxes[it.id]!;
       const tag = { kind: 'box' as const, id: it.id };
       const tap = () => setSel({ kind: 'box', id: it.id });
       return (
-        <div key={it.key} role="button" tabIndex={0} aria-label={`Timebox ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk${selected ? ' sel' : ''}`} style={style}
+        <div key={it.key} role="button" tabIndex={0} aria-label={`Timebox ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk${selected ? ' sel' : ''}${lift === it.id ? ' lifted' : ''}`} style={style} onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => beginDrag(e, bx, 'move', tag, (v) => saveBox(bx.id, v), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
           {text}
           <span className="rs" onPointerDown={(e) => beginDrag(e, bx, 'resize', tag, (v) => saveBox(bx.id, v), tap)} />
@@ -219,7 +256,7 @@ export function Plan() {
       const tag = { kind: 'event' as const, id: it.id };
       const tap = () => setSel({ kind: 'event', id: it.id });
       return (
-        <div key={it.key} role="button" tabIndex={0} aria-label={`Event ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk event${it.color ? ' has' : ''}${selected ? ' sel' : ''}`} style={style}
+        <div key={it.key} role="button" tabIndex={0} aria-label={`Event ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk event${it.color ? ' has' : ''}${selected ? ' sel' : ''}${lift === it.id ? ' lifted' : ''}`} style={style} onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => beginDrag(e, ev, 'move', tag, (v) => void saveEvent(ev, v), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
           {text}
           <span className="rs" onPointerDown={(e) => beginDrag(e, ev, 'resize', tag, (v) => void saveEvent(ev, v), tap)} />
@@ -231,7 +268,7 @@ export function Plan() {
       const tag = { kind: 'entry' as const, id: it.id };
       const tap = () => setSel({ kind: 'entry', id: it.id });
       return (
-        <div key={it.key} role="button" tabIndex={0} aria-label={`Tracked ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk tracked${selected ? ' sel' : ''}`} style={style}
+        <div key={it.key} role="button" tabIndex={0} aria-label={`Tracked ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk tracked${selected ? ' sel' : ''}${lift === it.id ? ' lifted' : ''}`} style={style} onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => beginDrag(e, en, 'move', tag, (v) => put('entries', { id: en.id, ...v }), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
           {text}
           <span className="rs" onPointerDown={(e) => beginDrag(e, en, 'resize', tag, (v) => put('entries', { id: en.id, ...v }), tap)} />
@@ -247,7 +284,7 @@ export function Plan() {
   const zoomTo = (next: number) => {
     const el = wrapRef.current;
     const sc = el?.closest('[data-scroll]') as HTMLElement | null;
-    const clamped = Math.min(MAX_HH, Math.max(MIN_HH, next));
+    const clamped = Math.min(MAX_HH, Math.max(minHH(), next));
     if (!el || !sc || clamped === hhRef.current) return;
     const gridTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
     anchor.current = (sc.scrollTop + sc.clientHeight / 2 - gridTop) / hhRef.current;
@@ -263,6 +300,12 @@ export function Plan() {
       anchor.current = null;
     }
   }, [HH]);
+  useEffect(() => {
+    const fit = () => { if (hhRef.current < minHH()) { hhRef.current = minHH(); setHh(minHH()); } };
+    fit();
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -286,6 +329,7 @@ export function Plan() {
   const selBox = sel?.kind === 'box' ? s.boxes[sel.id] : undefined;
   const selEntry = sel?.kind === 'entry' ? s.entries[sel.id] : undefined;
   const selEvent = sel?.kind === 'event' ? events.find((e) => evKey(e) === sel.id) : undefined;
+  const shade = (<><div className="shade" style={{ top: 0, height: workA * HH }} /><div className="shade" style={{ top: workB * HH, height: (24 - workB) * HH }} /></>);
   const laneVars = { '--hh': `${HH}px`, height: H } as CSSProperties;
 
   const addEntry = () => {
@@ -309,7 +353,7 @@ export function Plan() {
   );
   return (
     <div>
-      <div className="planhead">
+      <div className="planhead" ref={headRef}>
         <div className="dayhead">
           <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
           <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
@@ -375,9 +419,9 @@ export function Plan() {
       <div className="pinch" ref={wrapRef}>
         <div className="grid" ref={gridRef}>
           <div className="hours" style={laneVars}>{hours.map((h) => <span key={h} style={{ top: (h - START_H) * HH }}>{h === START_H ? '' : String(h).padStart(2, '0')}</span>)}</div>
-          <div className="lane" style={laneVars}>{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
-          <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
-          <div className="lane" style={laneVars}>{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+          <div className="lane" style={laneVars}>{shade}{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+          <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{shade}{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+          <div className="lane" style={laneVars}>{shade}{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
         </div>
       </div>
       {!connected && !demo && <p className="muted" style={{ fontSize: 13 }}>Connect Google Calendar in Settings to see your events in the calendar column.</p>}

@@ -276,3 +276,9 @@ details summary{cursor:pointer;color:var(--tx2);padding:6px 0}
 
 .pop-panel{position:fixed;z-index:120;max-height:calc(100dvh - 12px);overflow:auto}
 .fgrid.one{grid-template-columns:1fr}.fgrid>label{min-width:0}.fgrid input{min-width:0}
+
+.blk{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.blk.tracked{touch-action:pan-y}
+.blk .rs{touch-action:pan-y}
+.blk.lifted{box-shadow:0 8px 22px rgba(0,0,0,.5);transform:scale(1.03);z-index:6}
+.shade{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--bg2) 70%,var(--bg));pointer-events:none}
