@@ -3,7 +3,7 @@ export const BRAND = {
   tagline: 'Plan, track and review a PhD day.',
   storage: 'planhd',
   folder: 'planhd',
-  defaultRepo: 'barton-muller/blm-app-data',
+  repo: 'https://github.com/barton-muller/planhd',
   auth: {
     clientId: (import.meta.env?.VITE_GH_CLIENT_ID as string | undefined) || 'Iv23li69aGBxYokv1i8f',
     relay: (import.meta.env?.VITE_GH_RELAY as string | undefined) || 'https://pages-storage-active.barton-fna.workers.dev',

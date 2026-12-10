@@ -12,7 +12,8 @@ async function readBlob(store: Store, id: string) {
 }
 
 // Merges every planhd file in the repo into `local`, writes back the files that differ in one commit, returns the merged state.
-export async function syncState(store: Store, local: State): Promise<State> {
+// `starters` are files the repo should have once (agent instructions and the editing helper); existing ones are never overwritten.
+export async function syncState(store: Store, local: State, starters: Record<string, string> = {}): Promise<State> {
   for (let attempt = 0; ; attempt++) {
     const snap = await store.fetch();
     const remote: Record<string, string> = {};
@@ -21,6 +22,7 @@ export async function syncState(store: Store, local: State): Promise<State> {
     const out = toFiles(merged);
     const changed: Record<string, string> = {};
     for (const [p, text] of Object.entries(out)) if (remote[p] !== text) changed[p] = text;
+    for (const [p, text] of Object.entries(starters)) if (!(p in snap.files)) changed[p] = text;
     if (!Object.keys(changed).length) return merged;
     try {
       await store.commit(snap.revision, changed, 'Update planhd');

@@ -28,4 +28,7 @@ function storeFor(c: SyncConfig): Promise<Store> {
   return s;
 }
 
-export const syncState = async (c: SyncConfig, local: State): Promise<State> => run(await storeFor(c), local);
+const raw = import.meta.glob(['../data-template/*.md', '../data-template/scripts/*.py'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const starters = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.replace('../data-template/', ''), v]));
+
+export const syncState = async (c: SyncConfig, local: State): Promise<State> => run(await storeFor(c), local, starters);

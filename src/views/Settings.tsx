@@ -8,6 +8,7 @@ import { configured } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
 import { ghToken, setGhToken } from '../github';
+import { aiBrief } from '../aiBrief';
 
 function Sec({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
@@ -18,18 +19,12 @@ function Sec({ icon, title, children }: { icon: IconName; title: string; childre
   );
 }
 
-const aiBrief = (repo: string, branch: string) => `planhd data lives in the "${BRAND.folder}/" folder of the GitHub repo ${repo}${branch ? ` (branch ${branch})` : ''}.
-Files: ${BRAND.folder}/data.json (projects, tasks, boxes = timeboxes, triage, evmeta, running timer) and ${BRAND.folder}/time/YYYY-MM.json (tracked entries).
-Every record has "id" and "updatedAt" (epoch milliseconds). To change a record, edit it and set updatedAt to now in ms; the newest updatedAt wins when devices merge.
-Never delete a record: set "deleted": true and bump updatedAt. Times are epoch ms. Task priority 0 to 3 (3 high), "due" and "today" are YYYY-MM-DD.
-Do not store email bodies. Details: https://github.com/barton-muller/planhd/blob/main/docs/ARCHITECTURE.md`;
-
 export function Settings() {
   const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [repos, setRepos] = useState<RepoChoice[]>([]);
   const [token, setToken] = useState(settings.sync?.token ?? '');
-  const [repo, setRepo] = useState(settings.sync?.repo ?? BRAND.defaultRepo);
+  const [repo, setRepo] = useState(settings.sync?.repo ?? '');
   const [branch, setBranch] = useState(settings.sync?.branch ?? '');
   const [gid, setGid] = useState(G.clientId());
   const [gh, setGh] = useState(ghToken());
@@ -45,18 +40,18 @@ export function Settings() {
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
   const saveSync = (viaGitHub: boolean) => {
-    setSettings({ sync: { repo: repo.trim(), branch: branch.trim(), token: viaGitHub ? '' : token.trim(), viaGitHub }, noAuto: false });
+    setSettings({ sync: { repo: repo.trim(), branch: branch.trim(), token: viaGitHub ? '' : token.trim(), viaGitHub } });
     setTimeout(() => void sync(), 0);
   };
   const connectRepo = (r: RepoChoice) => {
-    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', viaGitHub: true }, noAuto: false });
+    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', viaGitHub: true } });
     setTimeout(() => void sync(), 0);
   };
   const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
   const copyAi = async () => {
     const c = settings.sync;
     if (!c) return;
-    try { await navigator.clipboard.writeText(aiBrief(c.repo, c.branch)); setAiMsg('Copied. Paste it into your AI chat or coding agent.'); } catch { setAiMsg('Could not copy.'); }
+    try { await navigator.clipboard.writeText(aiBrief({ repo: c.repo, branch: c.branch })); setAiMsg('Copied. Paste it into your AI chat or coding agent.'); } catch { setAiMsg('Could not copy.'); }
   };
   const googleIn = async () => {
     setMsg('');
@@ -122,10 +117,10 @@ export function Settings() {
             <div className="actgrid">
               <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="refresh" size={18} /> Sync now</button>
               <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
-              <button className="btn" onClick={() => setSettings({ sync: null, noAuto: true })}><Ic n="folder" size={18} /> Choose another repo</button>
+              <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="folder" size={18} /> Choose another repo</button>
               {settings.sync.viaGitHub
-                ? <button className="btn danger" onClick={() => { if (confirm('Sign out of GitHub on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null, noAuto: false }); }); }}><Ic n="x" size={18} /> Sign out</button>
-                : <button className="btn danger" onClick={() => setSettings({ sync: null, noAuto: true })}><Ic n="x" size={18} /> Disconnect</button>}
+                ? <button className="btn danger" onClick={() => { if (confirm('Sign out of GitHub on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="x" size={18} /> Sign out</button>
+                : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="x" size={18} /> Disconnect</button>}
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
@@ -147,7 +142,7 @@ export function Settings() {
         {!configured(settings.sync) && (
           <details style={{ marginTop: 10 }}>
             <summary>Advanced: connect with a token</summary>
-            <label className="f">Repository (owner/name)<input value={repo} onChange={(e) => setRepo(e.target.value)} /></label>
+            <label className="f">Repository (owner/name)<input placeholder="owner/name" value={repo} onChange={(e) => setRepo(e.target.value)} /></label>
             <label className="f">Branch (empty for default)<input value={branch} onChange={(e) => setBranch(e.target.value)} /></label>
             <label className="f">Fine-grained token (contents read and write on that repo)<input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
             <button className="btn pri" onClick={() => saveSync(false)} disabled={!token.trim()}>Connect</button>

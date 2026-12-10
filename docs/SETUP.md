@@ -4,7 +4,7 @@
 Repository Settings, Pages, Source: GitHub Actions. Pushing to `main` runs `npm test`, builds and deploys. Optional repository variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_GH_CLIENT_ID`, `VITE_GH_RELAY`, `VITE_GH_APP_SLUG` (defaults match find-your-self).
 
 ## Data repo
-Default `barton-muller/blm-app-data`, private, folder `planhd/`. In Settings either sign in with GitHub (the pages-storage GitHub App must be installed on that repo) or paste a fine-grained token with Contents read and write on that one repo.
+Any private repo you own; the data goes in its `planhd/` folder. In Settings sign in with GitHub and tap the repo in the list (the pages-storage GitHub App must be installed on it; "Add existing" opens the install page), or paste a fine-grained token with Contents read and write on that one repo. The first sync also adds `planhd/AGENTS.md`, `planhd/CLAUDE.md` and `planhd/scripts/data.py` for AI agents.
 
 ## Google
 1. Google Cloud console: new project, enable Google Calendar API and Gmail API.
