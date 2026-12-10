@@ -18,4 +18,4 @@ Hat rebuilt from reference mortarboards: a wide flat board (about 2.2 to 1), a c
 
 ## Round 4 (`round4/`)
 
-From the owner's sketch: board about 1.5 to 1, crown width between cap and wide (`b`; `a` and `c` either side), a bigger nose whose two sides are not identical, eyes well inside the board, and tab icons whose eyes keep clear of the lines. `generate.py` here imports helpers from `../round3/generate.py`.
+From the owner's sketch: board about 1.5 to 1, crown width between cap and wide (`b`; `a` and `c` either side), a bigger nose whose two sides are not identical, eyes well inside the board, and tab icons whose eyes keep clear of the lines. `generate.py` imports shared helpers from `base.py` (a copy of round 3's generator).

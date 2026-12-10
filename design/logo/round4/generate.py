@@ -1,6 +1,6 @@
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'round3'))
-from generate import mix, HUES, CREAM, ANIM
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from base import mix, HUES, CREAM, ANIM
 
 # board: a diamond about 1.5 : 1, as in the sketch
 BL, BT, BR, BB = (12, 48), (60, 16), (108, 48), (60, 80)
