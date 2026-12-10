@@ -21,6 +21,7 @@ function Row({ t, today }: { t: Task; today: string }) {
   const done = !!t.done;
   const plan = () => { put('tasks', { id: t.id, today: flagged ? t.today : today }); setArmed(t.id); if (!wide) go('plan'); };
   return (
+    <div className="trow">
     <div className={`task${done ? ' done' : ''}`}>
       <button className={`ring p${t.prio}${done ? ' on' : ''}`} aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => put('tasks', { id: t.id, done: done ? undefined : Date.now() })}>{done && <Ic n="check" />}</button>
       <div className="body">
@@ -32,13 +33,14 @@ function Row({ t, today }: { t: Task; today: string }) {
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
           {t.source?.url && <a href={t.source.url} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source.kind}`}><Ic n={t.source.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}
         </div>
-        {open && <TaskForm t={t} />}
       </div>
       <div className="acts">
         <IconBtn n="today" label={flagged ? 'Remove from today' : 'Do today'} on={flagged} onClick={() => put('tasks', { id: t.id, today: flagged ? undefined : today })} />
         {!done && <IconBtn n="calplus" label="Place on the day" onClick={plan} />}
         {!done && <IconBtn n="play" size={18} label={`Start timer on ${t.title}`} className="rec-i" onClick={() => start({ task: t.id, project: t.project, desc: t.title })} />}
       </div>
+    </div>
+    {open && <TaskForm t={t} />}
     </div>
   );
 }

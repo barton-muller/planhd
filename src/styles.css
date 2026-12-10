@@ -116,7 +116,9 @@ textarea{width:100%;min-height:60px}
 .est input{width:60px;min-height:30px;padding:2px 6px;border-radius:8px;border:1px solid var(--ui2);background:var(--bg);font-size:13px}
 .ghd{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin:18px 0 2px;color:var(--tx2)}
 .ghd .n{margin-left:auto;font-weight:500}
-.task{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--ui)}
+.trow{border-bottom:1px solid var(--ui)}
+.trow .edit{padding:2px 0 14px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:9px 0}
 .task .body{flex:1;min-width:0}
 .task .t{display:block;width:100%;text-align:left;background:none;border:0;padding:1px 0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .task .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--tx2);margin-top:1px}
