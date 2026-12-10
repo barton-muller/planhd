@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { dur } from '../model';
-import { IconBtn, ProjectPick, projColor, cvar, useNow, useUi } from '../ui';
+import { IconBtn, ProjIcon, ProjectPick, useNow, useUi } from '../ui';
 
 export function TimerBar() {
   const { s, start, stop } = useStore();
@@ -15,7 +15,7 @@ export function TimerBar() {
     const task = r.task ? s.tasks[r.task] : undefined;
     return (
       <div className="timer">
-        <span className="dot xl" style={{ background: cvar(projColor(s, r.project)) }} aria-hidden="true" />
+        <ProjIcon s={s} id={r.project} size={22} />
         <div className="run"><b>{r.desc || task?.title || 'Working'}</b></div>
         <span className="clock num" role="timer" aria-label="Elapsed">{dur(now - r.start)}</span>
         <IconBtn n="stop" label="Stop timer" className="big stop" onClick={stop} />

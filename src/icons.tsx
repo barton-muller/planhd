@@ -35,11 +35,11 @@ const P = {
 
 export type IconName = keyof typeof P | 'play' | 'stop';
 
-export function Ic({ n, size = 20 }: { n: IconName; size?: number }) {
+export function Ic({ n, size = 20, tint = false }: { n: IconName; size?: number; tint?: boolean }) {
   if (n === 'play') return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>;
   if (n === 'stop') return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={tint ? 'currentColor' : 'none'} fillOpacity={tint ? 0.28 : undefined} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {P[n]}
     </svg>
   );

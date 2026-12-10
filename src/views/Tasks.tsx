@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, subtasks, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
-import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjectPick, cvar, projColor, projName, useUi, go } from '../ui';
+import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projName, useUi, go } from '../ui';
 
 export const fmtDue = (k: string, today: string) => {
   if (k === today) return 'Today';
@@ -32,7 +32,7 @@ function Row({ t, today }: { t: Task; today: string }) {
       <div className="body">
         <button className="t" aria-expanded={open} onClick={() => setOpen(!open)}>{t.title}</button>
         <div className="meta">
-          {t.project && <span><span className="dot" style={{ background: cvar(projColor(s, t.project)) }} />{projName(s, t.project)}</span>}
+          {t.project && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ProjIcon s={s} id={t.project} size={14} />{projName(s, t.project)}</span>}
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
           {t.est ? <span>{durShort(t.est * 60000)}</span> : null}
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}

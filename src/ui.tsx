@@ -58,14 +58,19 @@ export function Pop({ trigger, label, children, side = 'down', align = 'left', c
   );
 }
 
+export function ProjIcon({ s, id, size = 20 }: { s: State; id?: Id; size?: number }) {
+  const has = !!id && !!s.projects[id] && !s.projects[id]!.deleted;
+  return <span style={{ color: has ? cvar(projColor(s, id)) : 'var(--tx3)', display: 'inline-flex' }}><Ic n="folder" size={size} tint={has} /></span>;
+}
+
 export function ProjectPick({ s, value, onChange, side }: { s: State; value?: Id; onChange: (v: Id | undefined) => void; side?: 'down' | 'up' }) {
   const list = liveList(s.projects).sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <Pop label={`Project: ${projName(s, value)}`} side={side} trigger={<span className={`dot lg${value && s.projects[value] ? '' : ' none'}`} style={{ background: value && s.projects[value] ? cvar(projColor(s, value)) : undefined }} />}>
+    <Pop label={`Project: ${projName(s, value)}`} side={side} trigger={<ProjIcon s={s} id={value} />}>
       {(close) => (
         <div className="menu">
-          <button className="mi" onClick={() => { onChange(undefined); close(); }}><span className="dot lg none" />No project</button>
-          {list.map((p) => <button key={p.id} className="mi" aria-current={p.id === value} onClick={() => { onChange(p.id); close(); }}><span className="dot lg" style={{ background: cvar(p.color) }} />{p.name}</button>)}
+          <button className="mi" onClick={() => { onChange(undefined); close(); }}><ProjIcon s={s} />No project</button>
+          {list.map((p) => <button key={p.id} className="mi" aria-current={p.id === value} onClick={() => { onChange(p.id); close(); }}><ProjIcon s={s} id={p.id} />{p.name}</button>)}
         </div>
       )}
     </Pop>

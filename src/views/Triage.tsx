@@ -6,6 +6,7 @@ import { IconBtn, PrioPick, ProjectPick } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
 import { get, set } from '../storage';
+import { Compose, MailView } from './MailView';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
 const DEMO: Card[] = [
@@ -13,7 +14,7 @@ const DEMO: Card[] = [
   { key: 'm:2', kind: 'mail', from: 'Departmental office', subject: 'Seminar room change, Thursday', url: '#', mailId: 'demo2', badge: 'Mail' },
   { key: 'g:1', kind: 'github', from: 'barton-muller/sim-core', subject: 'Fix solver tolerance', url: '#', badge: 'Review requested' },
 ];
-const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you address the normalisation point in 3.2 before Friday?\n\nBest,\nSupervisor';
+const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you address the normalisation point in 3.2 before Friday?\n\n\n\n \n\nBest,\nSupervisor\n\nOn Mon, 7 Dec 2026 at 09:12, Me <me@example.org> wrote:\n> Dear all,\n> please find the draft of chapter 3 attached.\n> Cheers';
 // Headers of the last fetch, on this device only. Shown at once, then refreshed in the background.
 let memo: Card[] | null = null;
 const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
@@ -27,9 +28,8 @@ export function Triage() {
   const [project, setProject] = useState<string | undefined>();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [full, setFull] = useState<G.FullMail | null>(null);
-  const [reply, setReply] = useState('');
   const [note, setNote] = useState('');
-  const [compose, setCompose] = useState<{ to: string; subject: string; body: string } | null>(null);
+  const [compose, setCompose] = useState(false);
   const gmail = !demo && G.wasConnected() && G.gmailOn() && !!G.clientId();
   const gh = !demo && !!ghToken();
 
@@ -77,44 +77,40 @@ export function Triage() {
   const read = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.markRead(c.mailId!)))) rec(c, 'read'); };
   const trash = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.trashMail(c.mailId!)))) rec(c, 'drop'); };
 
-  const toggle = async (c: Card) => {
-    if (openKey === c.key) { setOpenKey(null); return; }
-    setOpenKey(c.key); setFull(null); setReply(''); setNote('');
+  const open = async (c: Card) => {
+    setOpenKey(c.key); setFull(null); setNote('');
     if (c.kind !== 'mail') return;
     if (demo) { setFull({ id: 'demo', threadId: '', from: `${c.from} <sup@example.org>`, to: 'me', replyTo: '', subject: c.subject, messageId: '', references: '', date: Date.now(), body: DEMO_BODY }); return; }
-    try { setFull(await G.getMail(c.mailId!)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    try { setFull(await G.getMail(c.mailId!)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setOpenKey(null); }
   };
-  const sendReply = async () => {
-    if (!full || !reply.trim()) return;
-    const ok = demo || (await guard(() => G.sendMail({ to: addr(full.replyTo || full.from), subject: /^re:/i.test(full.subject) ? full.subject : `Re: ${full.subject}`, body: reply, threadId: full.threadId, inReplyTo: full.messageId, references: full.references })));
-    if (ok) { setReply(''); setNote('Sent.'); }
+  const sendReply = async (text: string) => {
+    if (!full || !text.trim()) return false;
+    const ok = demo || (await guard(() => G.sendMail({ to: addr(full.replyTo || full.from), subject: /^re:/i.test(full.subject) ? full.subject : `Re: ${full.subject}`, body: text, threadId: full.threadId, inReplyTo: full.messageId, references: full.references })));
+    if (ok) setNote('Sent.');
+    return ok;
   };
-  const sendNew = async () => {
-    if (!compose?.to.trim() || !compose.body.trim()) return;
-    if (demo || (await guard(() => G.sendMail(compose)))) { setCompose(null); setNote('Sent.'); }
+  const sendNew = async (m: { to: string; subject: string; body: string }) => {
+    const ok = demo || (await guard(() => G.sendMail(m)));
+    if (ok) setNote('Sent.');
+    return ok;
   };
+  const openCard = list.find((c) => c.key === openKey && c.kind === 'mail');
 
   return (
     <div>
       <div className="row" style={{ margin: '8px 0 4px' }}>
         <span className="muted num" style={{ marginRight: 6 }}>{list.length}</span>
-        <span className="muted" style={{ fontSize: 12 }}>new to-dos get</span>
+        <span className="muted" style={{ fontSize: 12 }}>New to-do:</span>
         <PrioPick value={prio} onChange={setPrio} />
         <ProjectPick s={s} value={project} onChange={setProject} />
         <span className="sp" />
-        {(gmail || demo) && <IconBtn n="edit" label="New email" on={!!compose} onClick={() => setCompose(compose ? null : { to: '', subject: '', body: '' })} />}
+        {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
         {!demo && <IconBtn n="refresh" label="Refresh inbox" onClick={() => void load()} disabled={busy} className={busy ? 'spin' : ''} />}
       </div>
       {note && <p className="status ok" role="status"><Ic n="check" size={16} />{note}</p>}
       {err && <p className="err" role="alert">{err}</p>}
-      {compose && (
-        <div className="reader">
-          <input aria-label="To" placeholder="To" inputMode="email" value={compose.to} onChange={(e) => setCompose({ ...compose, to: e.target.value })} />
-          <input aria-label="Subject" placeholder="Subject" value={compose.subject} onChange={(e) => setCompose({ ...compose, subject: e.target.value })} />
-          <textarea aria-label="Message" placeholder="Message" value={compose.body} onChange={(e) => setCompose({ ...compose, body: e.target.value })} />
-          <div className="row"><span className="sp" /><IconBtn n="x" label="Discard" onClick={() => setCompose(null)} /><button className="ib fill" aria-label="Send" title="Send" onClick={() => void sendNew()}><Ic n="send" size={18} /></button></div>
-        </div>
-      )}
+      {compose && <Compose onClose={() => setCompose(false)} onSend={sendNew} />}
+      {openCard && <MailView s={s} subject={openCard.subject} from={openCard.from} full={full} prio={prio} setPrio={setPrio} project={project} setProject={setProject} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => void read(openCard)} onArchive={() => void archive(openCard)} onSnooze={() => rec(openCard, 'snooze')} onTrash={() => void trash(openCard)} onSend={sendReply} />}
       {!demo && !gmail && !gh && <p className="muted">Turn on Gmail under Google in <a href="#/settings">Settings</a>, or add a GitHub token. Messages are fetched when you open them and are never saved.</p>}
       {list.map((c) => (
         <article className="mail" key={c.key}>
@@ -122,20 +118,8 @@ export function Triage() {
           <div className="body">
             <div className="from">{c.from}{c.kind === 'github' ? ` · ${c.badge}` : ''}</div>
             {c.kind === 'mail'
-              ? <button className="subj" aria-expanded={openKey === c.key} onClick={() => void toggle(c)}>{c.subject}</button>
+              ? <button className="subj" onClick={() => void open(c)}>{c.subject}</button>
               : <a className="subj" href={c.url} target="_blank" rel="noreferrer">{c.subject}</a>}
-            {openKey === c.key && c.kind === 'mail' && (
-              <div className="reader">
-                {!full ? <span className="muted">Loading…</span> : (
-                  <>
-                    <div className="muted" style={{ fontSize: 12.5 }}>{full.from} to {full.to}<br />{new Date(full.date).toLocaleString()}</div>
-                    <pre className="msg">{full.body}</pre>
-                    <textarea aria-label="Reply" placeholder="Reply" value={reply} onChange={(e) => setReply(e.target.value)} />
-                    <div className="row"><span className="sp" /><button className="ib fill" aria-label="Send reply" title="Send reply" disabled={!reply.trim()} onClick={() => void sendReply()}><Ic n="send" size={18} /></button></div>
-                  </>
-                )}
-              </div>
-            )}
             <div className="acts">
               <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
               <button className="ib" aria-label="Mark as read" title="Mark as read (stays in the inbox)" onClick={() => void read(c)}><Ic n="eye" size={18} /></button>
