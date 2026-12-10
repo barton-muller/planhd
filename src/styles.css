@@ -288,3 +288,6 @@ details summary{cursor:pointer;color:var(--tx2);padding:6px 0}
 
 .tgroup{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);padding:10px 10px 2px}
 .btn.rec{background:var(--orange);border-color:var(--orange);color:var(--bg)}
+
+.sw-read{justify-content:flex-start !important;padding-left:26px !important;padding-right:0 !important;transition:opacity .12s}
+.sw-blocks{left:auto !important;right:0 !important}

@@ -155,7 +155,7 @@ export function Triage() {
     <div>
       <div className="row" style={{ margin: '8px 0 4px' }}>
         <span className="muted num" style={{ marginRight: 6 }}>{list.length}</span>
-        {!wide && list.length > 0 && <span className="muted" style={{ fontSize: 12 }}>Swipe left: read · right: delete, archive, remind</span>}
+        {!wide && list.length > 0 && <span className="muted" style={{ fontSize: 12 }}>Swipe right and hold: read · left: delete, archive, remind</span>}
         <span className="sp" />
         {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
       </div>
@@ -168,7 +168,7 @@ export function Triage() {
       {list.map((c) => wide
         ? <article className="mail" key={c.key}>{body(c)}</article>
         : (
-          <SwipeRow key={c.key} id={c.key} openId={swipeOpen} setOpenId={setSwipeOpen} left={readBlock(c)} blocks={blocksFor(c)} onTap={() => void open(c)}>
+          <SwipeRow key={c.key} id={c.key} openId={swipeOpen} setOpenId={setSwipeOpen} read={readBlock(c)} blocks={blocksFor(c)} onTap={() => void open(c)}>
             <article className="mail">{body(c)}</article>
           </SwipeRow>
         ))}
