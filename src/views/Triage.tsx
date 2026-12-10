@@ -5,6 +5,7 @@ import { Ic } from '../icons';
 import { IconBtn, PrioPick, ProjectPick } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
+import { get, set } from '../storage';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
 const DEMO: Card[] = [
@@ -13,6 +14,8 @@ const DEMO: Card[] = [
   { key: 'g:1', kind: 'github', from: 'barton-muller/sim-core', subject: 'Fix solver tolerance', url: '#', badge: 'Review requested' },
 ];
 const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you address the normalisation point in 3.2 before Friday?\n\nBest,\nSupervisor';
+// Headers of the last fetch, on this device only. Shown at once, then refreshed in the background.
+let memo: Card[] | null = null;
 const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
 
 export function Triage() {
@@ -33,19 +36,32 @@ export function Triage() {
   const load = useCallback(async () => {
     if (demo) return;
     setBusy(true); setErr('');
+    const prev = memo ?? [];
     const out: Card[] = [];
     const errs: string[] = [];
-    if (gmail) {
-      try { out.push(...(await G.listInbox()).map((m) => ({ key: `m:${m.id}`, kind: 'mail' as const, from: m.from, subject: m.subject, url: G.mailUrl(m.id), mailId: m.id, badge: 'Mail' }))); }
-      catch (e) { errs.push(e instanceof Error ? e.message : String(e)); }
-    }
-    if (gh) {
-      try { out.push(...(await listGithub()).map((i: GhItem) => ({ key: `g:${i.id}`, kind: 'github' as const, from: i.repo, subject: i.title, url: i.url, badge: i.kind === 'review' ? 'Review requested' : i.kind === 'pr' ? 'PR assigned' : 'Issue assigned' }))); }
-      catch (e) { errs.push(e instanceof Error ? e.message : String(e)); }
-    }
+    const take = async (kind: Card['kind'], on: boolean, f: () => Promise<Card[]>) => {
+      if (!on) return;
+      try { out.push(...(await f())); }
+      catch (e) { errs.push(e instanceof Error ? e.message : String(e)); out.push(...prev.filter((c) => c.kind === kind)); }
+    };
+    await Promise.all([
+      take('mail', gmail, async () => (await G.listInbox()).map((m) => ({ key: `m:${m.id}`, kind: 'mail' as const, from: m.from, subject: m.subject, url: G.mailUrl(m.id), mailId: m.id, badge: 'Mail' }))),
+      take('github', gh, async () => (await listGithub()).map((i: GhItem) => ({ key: `g:${i.id}`, kind: 'github' as const, from: i.repo, subject: i.title, url: i.url, badge: i.kind === 'review' ? 'Review requested' : i.kind === 'pr' ? 'PR assigned' : 'Issue assigned' }))),
+    ]);
+    memo = out;
+    void set('triagecache', out);
     setCards(out); setErr(errs.join(' · ')); setBusy(false);
   }, [demo, gmail, gh]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (demo) return;
+    let live = true;
+    (async () => {
+      memo ??= (await get<Card[]>('triagecache')) ?? [];
+      if (live) setCards(memo);
+      void load();
+    })();
+    return () => { live = false; };
+  }, [demo, load]);
 
   const t = Date.now();
   const hidden = (k: string) => { const r = s.triage[k]; return !!r && !r.deleted && (r.decision !== 'snooze' || (r.until ?? 0) > t); };

@@ -1,4 +1,4 @@
-import { lsGet, lsSet, ssGet, ssSet } from './storage';
+import { get, lsGet, lsSet, set, ssGet, ssSet } from './storage';
 import { BRAND } from './brand';
 
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
@@ -101,16 +101,22 @@ export const deleteEvent = (cal: string, id: string) =>
 // ---- gmail: headers only ----
 export interface Mail { id: string; from: string; subject: string; date: number }
 const G = 'https://gmail.googleapis.com/gmail/v1/users/me';
-export async function listInbox(max = 30): Promise<Mail[]> {
+// Headers never change, so each message is fetched once and kept on this device only (never synced).
+let metaCache: Map<string, Mail> | null = null;
+const loadMeta = async () => (metaCache ??= new Map(((await get<Mail[]>('mailmeta')) ?? []).map((m) => [m.id, m])));
+export async function listInbox(max = 50): Promise<Mail[]> {
   const q = new URLSearchParams({ q: 'in:inbox is:unread', maxResults: String(max) });
-  const j = await api<{ messages?: { id: string }[] }>(`${G}/messages?${q}`);
-  const out = await Promise.all((j.messages ?? []).map(async ({ id }) => {
+  const [j, cache] = await Promise.all([api<{ messages?: { id: string }[] }>(`${G}/messages?${q}`), loadMeta()]);
+  const ids = (j.messages ?? []).map((m) => m.id);
+  const missing = ids.filter((id) => !cache.has(id));
+  await Promise.all(missing.map(async (id) => {
     const m = await api<{ internalDate: string; payload: { headers: { name: string; value: string }[] } }>(
       `${G}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`);
     const h = (n: string) => m.payload.headers.find((x) => x.name.toLowerCase() === n)?.value ?? '';
-    return { id, from: h('from').replace(/<.*>/, '').replace(/"/g, '').trim() || h('from'), subject: h('subject') || '(no subject)', date: Number(m.internalDate) };
+    cache.set(id, { id, from: h('from').replace(/<.*>/, '').replace(/"/g, '').trim() || h('from'), subject: h('subject') || '(no subject)', date: Number(m.internalDate) });
   }));
-  return out.sort((a, b) => b.date - a.date);
+  if (missing.length) void set('mailmeta', [...cache.values()].sort((a, b) => b.date - a.date).slice(0, 400));
+  return ids.map((id) => cache.get(id)!).sort((a, b) => b.date - a.date);
 }
 export interface FullMail { id: string; threadId: string; from: string; to: string; replyTo: string; subject: string; messageId: string; references: string; date: number; body: string }
 interface Part { mimeType: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] }
