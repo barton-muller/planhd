@@ -1,0 +1,57 @@
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { BRAND } from './src/brand';
+
+// Content Security Policy as a meta tag (GitHub Pages cannot set headers). Scripts only from this site and Google's sign-in script;
+// connections only to the services the app talks to. Data read from the repo is untrusted and is only ever rendered as text.
+const csp = (): Plugin => {
+  const env = loadEnv('production', process.cwd(), 'VITE_');
+  const relay = env.VITE_GH_RELAY || BRAND.auth.relay;
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self' https://accounts.google.com/gsi/client",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "img-src 'self' data:",
+    `connect-src 'self' https://api.github.com ${new URL(relay).origin} https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com`,
+    'frame-src https://accounts.google.com',
+    "font-src 'self' data:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join('; ');
+  return {
+    name: 'csp',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: (html) => html.replace('</title>', `</title>\n<meta http-equiv="Content-Security-Policy" content="${policy}" />`) },
+  };
+};
+
+export default defineConfig({
+  base: './',
+  plugins: [
+    react(),
+    csp(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['apple-touch-icon.png', 'icon.svg'],
+      manifest: {
+        name: 'planhd',
+        short_name: 'planhd',
+        description: BRAND.tagline,
+        theme_color: '#100F0F',
+        background_color: '#100F0F',
+        display: 'standalone',
+        start_url: './',
+        scope: './',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+    }),
+  ],
+});

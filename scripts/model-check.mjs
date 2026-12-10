@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { memoryStore } from 'pages-storage/store';
+import * as m from '../src/model.ts';
+
+const T = (id, t, extra = {}) => ({ id, title: id, prio: 0, updatedAt: t, ...extra });
+const S = (patch) => ({ ...m.emptyState(), ...patch });
+
+// merge: newest wins, tombstone beats older edit, new records union
+{
+  const a = S({ tasks: { x: T('x', 10, { title: 'old' }), y: T('y', 5) } });
+  const b = S({ tasks: { x: T('x', 20, { deleted: true }), z: T('z', 1) } });
+  const r = m.mergeState(a, b);
+  assert.equal(r.tasks.x.deleted, true);
+  assert.deepEqual(Object.keys(r.tasks).sort(), ['x', 'y', 'z']);
+  assert.deepEqual(m.mergeState(b, a).tasks.x.deleted, true);
+  assert.equal(m.mergeState(a, a).tasks.x.title, 'old');
+}
+
+// files round trip, deterministic, entries sharded by month
+{
+  const e = (id, start) => ({ id, updatedAt: 1, start, end: start + 3600e3, desc: id });
+  const s = S({ tasks: { t: T('t', 1, { notes: undefined }) }, entries: { a: e('a', new Date(2026, 10, 30, 10).getTime()), b: e('b', new Date(2026, 11, 1, 10).getTime()) } });
+  const f = m.toFiles(s);
+  assert.deepEqual(Object.keys(f).sort(), ['data.json', 'time/2026-11.json', 'time/2026-12.json']);
+  assert.deepEqual(m.fromFiles(f).entries, s.entries);
+  assert.equal(m.toFiles(m.fromFiles(f))['data.json'], f['data.json']);
+}
+
+// ordering: priority groups high to low, due date ascending with undated last
+{
+  const g = m.groupTasks([T('n', 1, { prio: 0 }), T('a', 1, { prio: 3, due: '2026-12-20' }), T('b', 1, { prio: 3, due: '2026-12-11' }), T('c', 1, { prio: 3 }), T('d', 1, { prio: 2 })]);
+  assert.deepEqual(g.map((x) => x.prio), [3, 2, 0]);
+  assert.deepEqual(g[0].tasks.map((t) => t.id), ['b', 'a', 'c']);
+}
+
+// timer: start, switch, stop; very short runs are dropped; stop beats start in merge by clock
+{
+  let s = m.startRunning(S(), { start: 1000, desc: 'a' }, 1000);
+  s = m.startRunning(s, { start: 61000, desc: 'b' }, 61000);
+  assert.equal(Object.values(s.entries).length, 1);
+  assert.equal(s.running.value.desc, 'b');
+  s = m.stopRunning(s, 61500);
+  assert.equal(s.running.value, null);
+  assert.equal(Object.values(s.entries).length, 1);
+}
+
+// stats: entry across midnight is split between days; running timer counts
+{
+  const at = (d, h, mi = 0) => new Date(2026, 11, d, h, mi).getTime();
+  const s = S({ projects: { p: { id: 'p', name: 'P', color: 'blue', updatedAt: 1 } }, entries: { a: { id: 'a', updatedAt: 1, start: at(10, 23), end: at(11, 1), desc: '', project: 'p' } }, running: { updatedAt: 1, value: { start: at(11, 8), desc: '' } } });
+  const r = m.dailyStats(s, '2026-12-10', '2026-12-11', at(11, 9));
+  assert.equal(r.byDay['2026-12-10'].p, 3600e3);
+  assert.equal(r.byDay['2026-12-11'].p, 3600e3);
+  assert.equal(r.byDay['2026-12-11'][''], 3600e3);
+  assert.equal(r.total, 3 * 3600e3);
+}
+
+// dates
+assert.equal(m.addDays('2026-12-31', 1), '2027-01-01');
+assert.equal(m.dateKey(m.dayStart('2026-03-29')), '2026-03-29');
+assert.equal(m.daysBetween('2026-12-30', '2027-01-02').length, 4);
+
+// sync over a memory store: two devices converge, files only written when changed
+{
+  const { syncState } = await import('../src/syncCore.ts');
+  const store = memoryStore();
+  store.files; // initial commit so the branch exists
+  await store.commit(null, {}, 'x').catch(() => {});
+  const mk = (t) => S({ tasks: { [t]: T(t, 100) } });
+  const a = await syncState(store, mk('a'));
+  const b = await syncState(store, mk('b'));
+  assert.deepEqual(Object.keys(b.tasks).sort(), ['a', 'b']);
+  const a2 = await syncState(store, a);
+  assert.deepEqual(Object.keys(a2.tasks).sort(), ['a', 'b']);
+  const before = JSON.stringify(store.files);
+  await syncState(store, a2);
+  assert.equal(JSON.stringify(store.files), before);
+  // a commit sneaks in between fetch and commit: retried and merged
+  let n = 0;
+  store.beforeCommit = () => { if (!n++) store.commitElsewhere({ 'data.json': m.toFiles(S({ tasks: { c: T('c', 200) } }))['data.json'] }); };
+  const c = await syncState(store, S({ tasks: { d: T('d', 300) } }));
+  assert.deepEqual(Object.keys(c.tasks).sort(), ['a', 'b', 'c', 'd']);
+}
+console.log('model-check ok');

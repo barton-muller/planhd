@@ -1,0 +1,18 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+import { App } from './App';
+import { StoreProvider } from './store';
+import { finishSignIn } from './auth';
+import { registerSW } from 'virtual:pwa-register';
+
+registerSW({ immediate: true });
+finishSignIn().catch(() => {}).finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <StoreProvider>
+        <App />
+      </StoreProvider>
+    </StrictMode>,
+  );
+});
