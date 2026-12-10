@@ -2,13 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useReducer, useRef, 
 import { emptyState, hm, mergeState, now, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
+import { listRepos, loadAuth } from './auth';
+import { BRAND } from './brand';
 
-export interface Settings { theme: 'system' | 'light' | 'dark'; sync: SyncConfig | null; cals: string[]; mirror: boolean }
-const DEFAULTS: Settings = { theme: 'system', sync: null, cals: [], mirror: false };
+export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean }
+const DEFAULTS: Settings = { sync: null, cals: [], mirror: false };
 const loadSettings = (): Settings => {
   try { return { ...DEFAULTS, ...JSON.parse(lsGet('settings') ?? '{}') }; } catch { return DEFAULTS; }
 };
-const PREFIX: Record<Coll, string> = { projects: 'p_', tasks: 't_', boxes: 'b_', entries: 'e_', triage: 'x_' };
+const PREFIX: Record<Coll, string> = { projects: 'p_', tasks: 't_', boxes: 'b_', entries: 'e_', triage: 'x_', evmeta: 'v_' };
 
 export interface Api {
   s: State; demo: boolean; ready: boolean;
@@ -51,12 +53,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
   }, [demo, commit]);
 
-  useEffect(() => {
-    const d = document.documentElement;
-    if (settings.theme === 'system') d.removeAttribute('data-theme');
-    else d.setAttribute('data-theme', settings.theme);
-  }, [settings.theme]);
-
   const setSettings = useCallback((p: Partial<Settings>) => {
     setSettingsState((s) => {
       const n = { ...s, ...p };
@@ -64,6 +60,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return n;
     });
   }, []);
+
+  // Signed in with GitHub but no repo chosen yet: use the default data repo when the sign-in can reach it.
+  useEffect(() => {
+    if (!ready || demo || configured(settings.sync)) return;
+    (async () => {
+      if (!(await loadAuth())) return;
+      const hit = (await listRepos()).find((r) => r.full === BRAND.defaultRepo);
+      if (hit) setSettings({ sync: { repo: hit.full, branch: hit.branch, token: '', viaGitHub: true } });
+    })().catch(() => {});
+  }, [ready, demo, settings.sync, setSettings]);
 
   const put = useCallback(<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id => {
     const cur = sRef.current;

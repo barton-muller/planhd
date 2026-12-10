@@ -39,7 +39,7 @@ export function Plan() {
   const [sel, setSel] = useState<{ kind: Item['kind']; id: Id } | null>(null);
   const [events, setEvents] = useState<G.CalEvent[]>([]);
   const [err, setErr] = useState('');
-  const [drag, setDrag] = useState<{ id: Id; start: number; end: number } | null>(null);
+  const [drag, setDrag] = useState<{ kind: 'box' | 'event'; id: Id; start: number; end: number } | null>(null);
   const now = useNow(30000, date === todayKey);
   const gridRef = useRef<HTMLDivElement>(null);
   const a = dayStart(date), b = dayEnd(date);
@@ -97,11 +97,17 @@ export function Plan() {
   const run = s.running.value;
   const clip = (x: number) => Math.min(b, Math.max(a, x));
   const planItems: Item[] = boxes.map((x) => {
-    const d = drag?.id === x.id ? drag : x;
+    const d = drag?.kind === 'box' && drag.id === x.id ? drag : x;
     const t = s.tasks[x.task];
     return { key: x.id, id: x.id, kind: 'box', start: d.start, end: d.end, label: t?.title ?? '(task)', sub: t?.project ? s.projects[t.project]?.name : undefined, color: cvar(projColor(s, t?.project)) };
   });
-  const evItems: Item[] = events.filter((e) => !e.allDay && !e.planhd).map((e) => ({ key: e.cal + e.id, id: e.id, kind: 'event', start: e.start, end: e.end, label: e.title }));
+  const evKey = (e: G.CalEvent) => `${e.cal}:${e.id}`;
+  const evItems: Item[] = events.filter((e) => !e.allDay && !e.planhd).map((e) => {
+    const k = evKey(e);
+    const d = drag?.kind === 'event' && drag.id === k ? drag : e;
+    const pr = s.evmeta[k]?.project;
+    return { key: k, id: k, kind: 'event', start: d.start, end: d.end, label: e.title, color: pr ? cvar(projColor(s, pr)) : undefined };
+  });
   const trItems: Item[] = entries.map((e) => ({ key: e.id, id: e.id, kind: 'entry', start: e.start, end: e.end, label: e.desc || (e.task ? taskTitle(e.task) : '(no description)'), sub: e.project ? s.projects[e.project]?.name : undefined, color: cvar(projColor(s, e.project)) }));
   if (run && run.start < b && now > a) trItems.push({ key: 'run', id: 'run', kind: 'run', start: run.start, end: Math.max(now, run.start + 60000), label: run.desc || (run.task ? taskTitle(run.task) : 'Running'), sub: 'running', color: cvar(projColor(s, run.project)) });
   const allDay = events.filter((e) => e.allDay);
@@ -131,33 +137,38 @@ export function Plan() {
     setSel({ kind: 'box', id });
   };
 
-  const beginDrag = (e: RPE<HTMLElement>, bx: Box, mode: 'move' | 'resize') => {
+  const beginDrag = (e: RPE<HTMLElement>, cur: { start: number; end: number }, mode: 'move' | 'resize', tag: { kind: 'box' | 'event'; id: Id }, commit: (v: { start: number; end: number }) => void, tap: () => void) => {
     e.stopPropagation();
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
     const y0 = e.clientY;
-    let last = { start: bx.start, end: bx.end };
+    let last = { start: cur.start, end: cur.end };
     let moved = false;
     const mv = (ev: PointerEvent) => {
       const dy = ev.clientY - y0;
       if (Math.abs(dy) > 4) moved = true;
       const dms = snap((dy / HH) * 3600000);
-      last = mode === 'move'
-        ? { start: bx.start + dms, end: bx.end + dms }
-        : { start: bx.start, end: Math.max(bx.start + SNAP * 60000, bx.end + dms) };
-      if (moved) setDrag({ id: bx.id, ...last });
+      last = mode === 'move' ? { start: cur.start + dms, end: cur.end + dms } : { start: cur.start, end: Math.max(cur.start + SNAP * 60000, cur.end + dms) };
+      if (moved) setDrag({ ...tag, ...last });
     };
     const up = () => {
       el.removeEventListener('pointermove', mv);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
       setDrag(null);
-      if (moved) saveBox(bx.id, last);
-      else setSel({ kind: 'box', id: bx.id });
+      if (moved) commit(last); else tap();
     };
     el.addEventListener('pointermove', mv);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+  };
+
+  const saveEvent = async (ev: G.CalEvent, v: { start: number; end: number }) => {
+    const same = (x: G.CalEvent) => evKey(x) === evKey(ev);
+    setEvents((xs) => xs.map((x) => (same(x) ? { ...x, ...v } : x)));
+    if (demo) return;
+    try { await G.patchEvent(ev.cal, ev.id, ev.title, v.start, v.end); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); setEvents((xs) => xs.map((x) => (same(x) ? ev : x))); }
   };
 
   const lane = (items: Item[], kind: 'plan' | 'track' | 'cal') => layout(items).map((it) => {
@@ -167,11 +178,25 @@ export function Plan() {
     const text = <><b>{it.label}</b>{h > 34 && <><br />{hm(it.start)}–{hm(it.end)}</>}</>;
     if (it.kind === 'box') {
       const bx = s.boxes[it.id]!;
+      const tag = { kind: 'box' as const, id: it.id };
+      const tap = () => setSel({ kind: 'box', id: it.id });
       return (
         <div key={it.key} role="button" tabIndex={0} aria-label={`Timebox ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk${selected ? ' sel' : ''}`} style={style}
-          onPointerDown={(e) => beginDrag(e, bx, 'move')} onKeyDown={(e) => e.key === 'Enter' && setSel({ kind: 'box', id: it.id })}>
+          onPointerDown={(e) => beginDrag(e, bx, 'move', tag, (v) => saveBox(bx.id, v), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
           {text}
-          <span className="rs" onPointerDown={(e) => beginDrag(e, bx, 'resize')} />
+          <span className="rs" onPointerDown={(e) => beginDrag(e, bx, 'resize', tag, (v) => saveBox(bx.id, v), tap)} />
+        </div>
+      );
+    }
+    if (it.kind === 'event') {
+      const ev = events.find((x) => evKey(x) === it.id)!;
+      const tag = { kind: 'event' as const, id: it.id };
+      const tap = () => setSel({ kind: 'event', id: it.id });
+      return (
+        <div key={it.key} role="button" tabIndex={0} aria-label={`Event ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk event${it.color ? ' has' : ''}${selected ? ' sel' : ''}`} style={style}
+          onPointerDown={(e) => beginDrag(e, ev, 'move', tag, (v) => void saveEvent(ev, v), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
+          {text}
+          <span className="rs" onPointerDown={(e) => beginDrag(e, ev, 'resize', tag, (v) => void saveEvent(ev, v), tap)} />
         </div>
       );
     }
@@ -184,7 +209,7 @@ export function Plan() {
   const nowY = date === todayKey ? ((now - a) / 3600000 - START_H) * HH : -1;
   const selBox = sel?.kind === 'box' ? s.boxes[sel.id] : undefined;
   const selEntry = sel?.kind === 'entry' ? s.entries[sel.id] : undefined;
-  const selEvent = sel?.kind === 'event' ? events.find((e) => e.id === sel.id) : undefined;
+  const selEvent = sel?.kind === 'event' ? events.find((e) => evKey(e) === sel.id) : undefined;
   const laneVars = { '--hh': `${HH}px`, height: H } as CSSProperties;
 
   const addEntry = () => {
@@ -247,7 +272,16 @@ export function Plan() {
       {sel?.kind === 'run' && run && (
         <div className="detail"><b style={{ flex: 1 }}>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><IconBtn n="stop" label="Stop timer" className="stop" onClick={() => { stop(); setSel(null); }} /><IconBtn n="x" label="Close" onClick={() => setSel(null)} /></div>
       )}
-      {selEvent && <div className="detail"><b style={{ flex: 1 }}>{selEvent.title}</b><span className="muted">{hm(selEvent.start)}–{hm(selEvent.end)}</span><IconBtn n="x" label="Close" onClick={() => setSel(null)} /></div>}
+      {selEvent && (
+        <div className="detail">
+          <b style={{ flex: 1, minWidth: 120 }}>{selEvent.title}</b>
+          <input type="time" aria-label="Start" value={hm(selEvent.start)} onChange={(e) => { const t = withTime(dateKey(selEvent.start), e.target.value); if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }} />
+          <input type="time" aria-label="End" value={hm(selEvent.end)} onChange={(e) => { const t = withTime(dateKey(selEvent.start), e.target.value); if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); }} />
+          <ProjectPick s={s} value={s.evmeta[evKey(selEvent)]?.project} onChange={(project) => put('evmeta', { id: evKey(selEvent), project })} />
+          <IconBtn n="play" size={18} label="Track this event" className="rec" onClick={() => start({ project: s.evmeta[evKey(selEvent)]?.project, desc: selEvent.title })} />
+          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
+        </div>
+      )}
 
       <div className="grid" ref={gridRef}>
         <div className="lh" />

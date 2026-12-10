@@ -16,19 +16,20 @@ export interface Task extends Rec {
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
 export interface Triage extends Rec { decision: 'todo' | 'read' | 'drop' | 'snooze'; until?: number; subject: string; from: string; task?: Id }
+export interface EvMeta extends Rec { project?: Id }
 export interface Running { start: number; desc: string; task?: Id; project?: Id }
 
-export interface Colls { projects: Project; tasks: Task; boxes: Box; entries: Entry; triage: Triage }
+export interface Colls { projects: Project; tasks: Task; boxes: Box; entries: Entry; triage: Triage; evmeta: EvMeta }
 export type Coll = keyof Colls;
 export interface State {
   v: 1;
   projects: Record<Id, Project>; tasks: Record<Id, Task>; boxes: Record<Id, Box>;
-  entries: Record<Id, Entry>; triage: Record<Id, Triage>;
+  entries: Record<Id, Entry>; triage: Record<Id, Triage>; evmeta: Record<Id, EvMeta>;
   running: { updatedAt: number; value: Running | null };
 }
 
 export const emptyState = (): State => ({
-  v: 1, projects: {}, tasks: {}, boxes: {}, entries: {}, triage: {}, running: { updatedAt: 0, value: null },
+  v: 1, projects: {}, tasks: {}, boxes: {}, entries: {}, triage: {}, evmeta: {}, running: { updatedAt: 0, value: null },
 });
 
 export const now = () => Date.now();
@@ -89,7 +90,7 @@ export function mergeState(a: State, b: State): State {
   return {
     v: 1,
     projects: mergeColl(a.projects, b.projects), tasks: mergeColl(a.tasks, b.tasks), boxes: mergeColl(a.boxes, b.boxes),
-    entries: mergeColl(a.entries, b.entries), triage: mergeColl(a.triage, b.triage),
+    entries: mergeColl(a.entries, b.entries), triage: mergeColl(a.triage, b.triage), evmeta: mergeColl(a.evmeta, b.evmeta),
     running: b.running.updatedAt > a.running.updatedAt ? b.running : a.running,
   };
 }
@@ -108,7 +109,7 @@ export const isDataPath = (p: string) => p === 'data.json' || /^time\/\d{4}-\d{2
 
 export function toFiles(s: State): Record<string, string> {
   const files: Record<string, string> = {
-    'data.json': canon({ v: 1, projects: s.projects, tasks: s.tasks, boxes: s.boxes, triage: s.triage, running: s.running }),
+    'data.json': canon({ v: 1, projects: s.projects, tasks: s.tasks, boxes: s.boxes, triage: s.triage, evmeta: s.evmeta, running: s.running }),
   };
   const byMonth: Record<string, Record<Id, Entry>> = {};
   for (const e of Object.values(s.entries)) (byMonth[monthOf(e.start)] ??= {})[e.id] = e;
