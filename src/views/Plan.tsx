@@ -4,6 +4,12 @@ import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveL
 import { Ic } from '../icons';
 import { IconBtn, Pop, ProjectPick, cvar, projColor, useNow, useUi } from '../ui';
 import * as G from '../google';
+import { get, set } from '../storage';
+
+// Events by calendars and day, kept on this device so the day opens without waiting for Google.
+const evCache = new Map<string, G.CalEvent[]>();
+const evReady = get<Record<string, G.CalEvent[]>>('evcache').then((o) => { for (const [k, v] of Object.entries(o ?? {})) if (!evCache.has(k)) evCache.set(k, v); }).catch(() => {});
+const persist = () => void set('evcache', Object.fromEntries([...evCache].slice(-24)));
 
 const START_H = 6, END_H = 24, HH = 52, SNAP = 15;
 const H = (END_H - START_H) * HH;
@@ -54,10 +60,19 @@ export function Plan() {
     }
     if (!connected) { setEvents([]); return; }
     let live = true;
-    setErr('');
-    Promise.all((settings.cals.length ? settings.cals : ['primary']).map((c) => G.listEvents(c, a, b)))
-      .then((r) => live && setEvents(r.flat()))
-      .catch((e) => live && setErr(e instanceof Error ? e.message : String(e)));
+    const cals = settings.cals.length ? settings.cals : ['primary'];
+    const keyOf = (d: string) => `${cals.join(',')}:${d}`;
+    // Show what was fetched before at once, then refresh quietly. Neighbouring days are fetched ahead so paging is instant.
+    setEvents(evCache.get(keyOf(date)) ?? []);
+    void evReady.then(() => { if (live && evCache.has(keyOf(date))) setEvents((cur) => (cur.length ? cur : evCache.get(keyOf(date))!)); });
+    const load = async (d: string) => {
+      const r = (await Promise.all(cals.map((c) => G.listEvents(c, dayStart(d), dayEnd(d))))).flat();
+      evCache.set(keyOf(d), r);
+      persist();
+      return r;
+    };
+    load(date).then((r) => { if (live) { setEvents(r); setErr(''); } }).catch((e) => live && setErr(e instanceof Error ? e.message : String(e)));
+    for (const d of [addDays(date, -1), addDays(date, 1)]) if (!evCache.has(keyOf(d))) void load(d).catch(() => {});
     return () => { live = false; };
   }, [demo, date, connected, a, b, calKey]);
 
@@ -166,6 +181,7 @@ export function Plan() {
   const saveEvent = async (ev: G.CalEvent, v: { start: number; end: number }) => {
     const same = (x: G.CalEvent) => evKey(x) === evKey(ev);
     setEvents((xs) => xs.map((x) => (same(x) ? { ...x, ...v } : x)));
+    for (const [k, xs] of evCache) evCache.set(k, xs.map((x) => (same(x) ? { ...x, ...v } : x)));
     if (demo) return;
     try { await G.patchEvent(ev.cal, ev.id, ev.title, v.start, v.end); }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); setEvents((xs) => xs.map((x) => (same(x) ? ev : x))); }
