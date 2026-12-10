@@ -4,6 +4,8 @@ Plan, track and review a PhD day in one local-first PWA: to-dos with priority, d
 
 Data lives in the `planhd/` folder of a private repo (default `barton-muller/blm-app-data`) through [pages-storage](https://github.com/barton-muller/pages-storage), and on the device in IndexedDB, so it works offline. Email bodies are fetched only when you open a message and are never saved or synced.
 
+[Privacy policy](public/privacy.html) · [Terms](public/terms.html)
+
 Docs: [decisions](docs/DECISIONS.md), [architecture](docs/ARCHITECTURE.md), [research](docs/RESEARCH.md), [setup](docs/SETUP.md).
 
 ## Run

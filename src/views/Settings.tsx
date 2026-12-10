@@ -132,11 +132,12 @@ export function Settings() {
       )}
 
       <h2>GitHub inbox</h2>
-      <label className="f">Token that can read issues and pull requests<input type="password" autoComplete="off" value={gh} onChange={(e) => { setGh(e.target.value); setGhToken(e.target.value); }} /></label>
+      <p className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>Optional. Without a token, planhd uses your GitHub sign-in, which needs read access to Issues and Pull requests on the GitHub App and the app installed on those repos.</p>
+      <label className="f">Own token that can read issues and pull requests<input type="password" autoComplete="off" value={gh} onChange={(e) => { setGh(e.target.value); setGhToken(e.target.value); }} /></label>
 
       <h2>Data</h2>
       <div className="row"><button className="btn" onClick={exportJson}>Export JSON</button><label className="btn" style={{ margin: 0 }}>Import JSON<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label></div>
-      <p className="muted" style={{ fontSize: 12, marginTop: 24 }}>Version {__BUILD__}</p>
+      <p className="muted" style={{ fontSize: 12, marginTop: 24 }}>Version {__BUILD__} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
     </div>
   );
 }

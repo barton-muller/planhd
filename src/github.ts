@@ -1,4 +1,5 @@
 import { lsGet, lsSet } from './storage';
+import { freshAccess } from './auth';
 
 // GitHub items for triage: open pull requests that ask for your review, and open issues or PRs assigned to you.
 // Needs a token that can read those repos (a classic token with "repo" scope, or a fine-grained one with read access to issues and pull requests).
@@ -15,7 +16,8 @@ async function search(q: string, token: string): Promise<Raw[]> {
   return ((await r.json()) as { items: Raw[] }).items;
 }
 export async function listGithub(): Promise<GhItem[]> {
-  const token = ghToken();
+  // Own token first; otherwise the GitHub sign-in (needs Issues and Pull requests read access on the GitHub App).
+  const token = ghToken() || (await freshAccess()) || '';
   if (!token) return [];
   const [rev, mine] = await Promise.all([search('is:open is:pr review-requested:@me archived:false', token), search('is:open assignee:@me archived:false', token)]);
   const seen = new Set<number>();

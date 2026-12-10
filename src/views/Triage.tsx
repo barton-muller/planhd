@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, withTime, type Prio } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PrioPick, ProjectPick } from '../ui';
+import { IconBtn, PrioPick, ProjectPick, useUi } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
 import { get, set } from '../storage';
+import { loadAuth } from '../auth';
 import { Compose, MailView } from './MailView';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
@@ -21,6 +22,7 @@ const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
 
 export function Triage() {
   const { s, put, demo } = useStore();
+  const { setRefreshing } = useUi();
   const [cards, setCards] = useState<Card[]>(demo ? DEMO : []);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,9 @@ export function Triage() {
   const [note, setNote] = useState('');
   const [compose, setCompose] = useState(false);
   const gmail = !demo && G.wasConnected() && G.gmailOn() && !!G.clientId();
-  const gh = !demo && !!ghToken();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { void loadAuth().then((a) => setSignedIn(!!a)).catch(() => {}); }, []);
+  const gh = !demo && (!!ghToken() || signedIn);
 
   const load = useCallback(async () => {
     if (demo) return;
@@ -52,6 +56,8 @@ export function Triage() {
     void set('triagecache', out);
     setCards(out); setErr(errs.join(' · ')); setBusy(false);
   }, [demo, gmail, gh]);
+  useEffect(() => { setRefreshing(busy); return () => setRefreshing(false); }, [busy, setRefreshing]);
+  useEffect(() => { const f = () => void load(); window.addEventListener('planhd:refresh', f); return () => window.removeEventListener('planhd:refresh', f); }, [load]);
   useEffect(() => {
     if (demo) return;
     let live = true;
@@ -105,13 +111,12 @@ export function Triage() {
         <ProjectPick s={s} value={project} onChange={setProject} />
         <span className="sp" />
         {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
-        {!demo && <IconBtn n="refresh" label="Refresh inbox" onClick={() => void load()} disabled={busy} className={busy ? 'spin' : ''} />}
       </div>
       {note && <p className="status ok" role="status"><Ic n="check" size={16} />{note}</p>}
       {err && <p className="err" role="alert">{err}</p>}
       {compose && <Compose onClose={() => setCompose(false)} onSend={sendNew} />}
       {openCard && <MailView s={s} subject={openCard.subject} from={openCard.from} full={full} prio={prio} setPrio={setPrio} project={project} setProject={setProject} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => void read(openCard)} onArchive={() => void archive(openCard)} onSnooze={() => rec(openCard, 'snooze')} onTrash={() => void trash(openCard)} onSend={sendReply} />}
-      {!demo && !gmail && !gh && <p className="muted">Turn on Gmail under Google in <a href="#/settings">Settings</a>, or add a GitHub token. Messages are fetched when you open them and are never saved.</p>}
+      {!demo && !gmail && !gh && <p className="muted">Turn on Gmail under Google in <a href="#/settings">Settings</a>, or sign in with GitHub. Messages are fetched when you open them and are never saved.</p>}
       {list.map((c) => (
         <article className="mail" key={c.key}>
           <span className="ico" title={c.badge}><Ic n={c.kind === 'mail' ? 'mail' : 'pr'} size={18} /></span>

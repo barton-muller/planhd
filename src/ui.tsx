@@ -31,7 +31,7 @@ export function useWide() {
 }
 
 // Shared between the zones: the task waiting to be placed on the day.
-export const UiCtx = createContext<{ armed: Id | null; setArmed(id: Id | null): void; wide: boolean }>({ armed: null, setArmed: () => {}, wide: false });
+export const UiCtx = createContext<{ armed: Id | null; setArmed(id: Id | null): void; wide: boolean; refreshing: boolean; setRefreshing(b: boolean): void }>({ armed: null, setArmed: () => {}, wide: false, refreshing: false, setRefreshing: () => {} });
 export const useUi = () => useContext(UiCtx);
 
 export function IconBtn({ n, label, onClick, on, className = '', size, disabled }: { n: Parameters<typeof Ic>[0]['n']; label: string; onClick?: () => void; on?: boolean; className?: string; size?: number; disabled?: boolean }) {

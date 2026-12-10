@@ -34,6 +34,7 @@ export function App() {
   const wide = useWide();
   const [raw, setRaw] = useState(route);
   const [armed, setArmed] = useState<Id | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     const f = () => setRaw(route());
     addEventListener('hashchange', f);
@@ -44,13 +45,14 @@ export function App() {
   const zones = raw === 'work' || raw === 'tasks' || raw === 'plan' || raw === 'triage';
   const tab: Tab = wide ? (zones ? 'work' : raw) : raw === 'work' ? 'tasks' : raw;
   const q = demo ? '?demo' : '';
-  const syncBtn = <IconBtn n="refresh" label={sync_.busy ? 'Syncing' : sync_.msg || 'Sync now'} onClick={() => void sync()} className={sync_.busy ? 'spin' : sync_.msg && !sync_.msg.startsWith('Synced') ? 'err' : ''} />;
+  const spinning = sync_.busy || refreshing;
+  const syncBtn = <IconBtn n="refresh" label={spinning ? 'Syncing' : sync_.msg ? `${sync_.msg}. Sync and refresh inbox` : 'Sync and refresh inbox'} onClick={() => { void sync(); window.dispatchEvent(new Event('planhd:refresh')); }} className={spinning ? 'spin' : sync_.msg && !sync_.msg.startsWith('Synced') ? 'err' : ''} />;
   const body = (t: Tab) => ({ triage: <Triage />, tasks: <Tasks />, plan: <Plan />, stats: <Stats />, settings: <Settings />, work: null })[t];
 
   if (wide) {
     const items: Tab[] = ['work', 'stats'];
     return (
-      <UiCtx.Provider value={{ armed, setArmed, wide }}>
+      <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
         <div className="shell">
           <nav className="rail" aria-label="Main">
             <Logo />
@@ -71,7 +73,7 @@ export function App() {
   }
   const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats', 'settings'];
   return (
-    <UiCtx.Provider value={{ armed, setArmed, wide }}>
+    <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
       <div className="narrow">
         <header className="head"><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}</header>
         <main className="scroll" data-scroll>{body(tab)}</main>

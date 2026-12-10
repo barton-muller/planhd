@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>planhd privacy policy</title>
+<style>
+:root{color-scheme:light dark;--bg:#FFFCF0;--tx:#100F0F;--tx2:#6F6E69;--ln:#E6E4D9;--a:#205EA6}
+@media(prefers-color-scheme:dark){:root{--bg:#100F0F;--tx:#CECDC3;--tx2:#878580;--ln:#282726;--a:#4385BE}}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;letter-spacing:-.02em;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px}
+p,li{margin:6px 0}.m{color:var(--tx2);font-size:14px}a{color:var(--a)}hr{border:0;border-top:1px solid var(--ln);margin:28px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>planhd privacy policy</h1>
+<p class="m">Last updated 10 December 2026</p>
+
+<p>planhd is a personal planning app (tasks, a day planner, a time tracker and an inbox triage view). It is open source (<a href="https://github.com/barton-muller/planhd">github.com/barton-muller/planhd</a>) and runs entirely in your web browser. <b>There is no planhd server.</b> The developer does not receive, collect or store your data.</p>
+
+<h2>What the app handles</h2>
+<ul>
+<li><b>Your planning data</b>: tasks, projects, plans and time entries. Kept in your browser's storage on your device, and synced to a GitHub repository that you choose, using your own GitHub sign-in or access token.</li>
+<li><b>Google Calendar</b> (if you connect it): event titles, times and ids for the calendars you select. If you move or resize an event in planhd, the new time is written to that event. If you switch on "copy timeboxes", planhd creates events in the calendar you pick.</li>
+<li><b>Gmail</b> (if you turn it on): the sender, subject and date of unread inbox messages. The text of a message is fetched only when you open it, shown on screen, and not saved. Actions you take are carried out in your mailbox: mark as read, archive, move to Trash, and sending replies or new emails that you write. A short list of recent sender, subject and date lines is cached on your device only, so the inbox appears quickly.</li>
+<li><b>GitHub</b> (if you use the inbox): titles, repository names and links of pull requests and issues that involve you.</li>
+</ul>
+
+<h2>Where it goes</h2>
+<p>Data moves only between your browser and the services you connect: Google (Calendar and Gmail APIs) and GitHub (the repository you choose, and the issues and pull requests API). Sign-in tokens are kept in your browser. GitHub sign-in uses a small relay (a Cloudflare Worker) only to exchange a one-time code for a token; it keeps nothing. There are no analytics, no advertising and no third-party trackers.</p>
+<p>Your email and calendar content is never copied into your GitHub repository, except what you put in a to-do yourself (for example a to-do made from an email keeps its subject as the title and a link back to the message).</p>
+
+<h2>Google API Services User Data Policy</h2>
+<p>planhd's use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is used only to provide the features you see in the app. It is not used for advertising, not sold, not shared with anyone, and not read by people.</p>
+
+<h2>Keeping and deleting your data</h2>
+<ul>
+<li>Press Disconnect under Google in Settings, and revoke planhd's access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+<li>Clear the site's data in your browser to remove everything stored on the device, including the cached inbox lines.</li>
+<li>Delete the <code>planhd/</code> folder in your GitHub repository to remove synced data.</li>
+</ul>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the date above changes. Questions or requests: open an issue at <a href="https://github.com/barton-muller/planhd/issues">github.com/barton-muller/planhd/issues</a>.</p>
+<hr>
+<p class="m"><a href="./terms.html">Terms of service</a> · <a href="./">Back to the app</a></p>
+</main>
+</body>
+</html>
