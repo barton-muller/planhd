@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useStore } from '../store';
 import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveList, withTime, type Box, type Entry, type Id } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, Pop, ProjectPick, cvar, projColor, useNow, useUi } from '../ui';
+import { IconBtn, ProjectPick, Sheet, cvar, projColor, useNow, useUi } from '../ui';
 import * as G from '../google';
 import { get, lsGet, lsSet, set } from '../storage';
 
@@ -13,6 +13,7 @@ const persist = () => void set('evcache', Object.fromEntries([...evCache].slice(
 
 const SNAP = 15, MIN_HH = 24, MAX_HH = 160;
 const snap = (ms: number) => Math.round(ms / (SNAP * 60000)) * SNAP * 60000;
+const normTitle = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
 const toLocalInput = (ts: number) => `${dateKey(ts)}T${hm(ts)}`;
 const fromLocalInput = (v: string) => { const [d, t] = v.split('T'); return d && t ? withTime(d, t) : NaN; };
 
@@ -51,7 +52,7 @@ export function Plan() {
   const [sel, setSel] = useState<{ kind: Item['kind']; id: Id } | null>(null);
   const [events, setEvents] = useState<G.CalEvent[]>([]);
   const [err, setErr] = useState('');
-  const [drag, setDrag] = useState<{ kind: 'box' | 'event'; id: Id; start: number; end: number } | null>(null);
+  const [drag, setDrag] = useState<{ kind: 'box' | 'event' | 'entry'; id: Id; start: number; end: number } | null>(null);
   const now = useNow(30000, date === todayKey);
   const gridRef = useRef<HTMLDivElement>(null);
   const a = dayStart(date), b = dayEnd(date);
@@ -123,13 +124,16 @@ export function Plan() {
     return { key: x.id, id: x.id, kind: 'box', start: d.start, end: d.end, label: t?.title ?? '(task)', sub: t?.project ? s.projects[t.project]?.name : undefined, color: cvar(projColor(s, t?.project)) };
   });
   const evKey = (e: G.CalEvent) => `${e.cal}:${e.id}`;
+  // A project given to an event also applies to every event with the same title (a rule kept under title:<name>).
+  const evProject = (e: G.CalEvent) => { const v = s.evmeta[evKey(e)] ?? s.evmeta[`title:${normTitle(e.title)}`]; return v && !v.deleted ? v.project : undefined; };
+  const setEvProject = (e: G.CalEvent, project: Id | undefined) => { put('evmeta', { id: evKey(e), project }); put('evmeta', { id: `title:${normTitle(e.title)}`, project }); };
   const evItems: Item[] = events.filter((e) => !e.allDay && !e.planhd).map((e) => {
     const k = evKey(e);
     const d = drag?.kind === 'event' && drag.id === k ? drag : e;
-    const pr = s.evmeta[k]?.project;
+    const pr = evProject(e);
     return { key: k, id: k, kind: 'event', start: d.start, end: d.end, label: e.title, color: pr ? cvar(projColor(s, pr)) : undefined };
   });
-  const trItems: Item[] = entries.map((e) => ({ key: e.id, id: e.id, kind: 'entry', start: e.start, end: e.end, label: e.desc || (e.task ? taskTitle(e.task) : '(no description)'), sub: e.project ? s.projects[e.project]?.name : undefined, color: cvar(projColor(s, e.project)) }));
+  const trItems: Item[] = entries.map((e0) => { const e = drag?.kind === 'entry' && drag.id === e0.id ? { ...e0, start: drag.start, end: drag.end } : e0; return ({ key: e.id, id: e.id, kind: 'entry' as const, start: e.start, end: e.end, label: e.desc || (e.task ? taskTitle(e.task) : '(no description)'), sub: e.project ? s.projects[e.project]?.name : undefined, color: cvar(projColor(s, e.project)) }); });
   if (run && run.start < b && now > a) trItems.push({ key: 'run', id: 'run', kind: 'run', start: run.start, end: Math.max(now, run.start + 60000), label: run.desc || (run.task ? taskTitle(run.task) : 'Running'), sub: 'running', color: cvar(projColor(s, run.project)) });
   const allDay = events.filter((e) => e.allDay);
 
@@ -140,7 +144,6 @@ export function Plan() {
   const planned_ids = new Set(boxes.map((x) => x.task));
   const open = liveList(s.tasks).filter((t) => !t.done && !t.parent);
   const tray = open.filter((t) => !planned_ids.has(t.id) && t.today && (date === todayKey ? t.today <= date : t.today === date));
-  const others = open.filter((t) => !tray.includes(t) && !planned_ids.has(t.id)).sort((x, y) => x.title.localeCompare(y.title));
 
   const y = (ts: number) => ((clip(ts) - a) / 3600000 - START_H) * HH;
   const yClamp = (ts: number) => Math.min(H, Math.max(0, y(ts)));
@@ -158,7 +161,7 @@ export function Plan() {
     setSel({ kind: 'box', id });
   };
 
-  const beginDrag = (e: RPE<HTMLElement>, cur: { start: number; end: number }, mode: 'move' | 'resize', tag: { kind: 'box' | 'event'; id: Id }, commit: (v: { start: number; end: number }) => void, tap: () => void) => {
+  const beginDrag = (e: RPE<HTMLElement>, cur: { start: number; end: number }, mode: 'move' | 'resize', tag: { kind: 'box' | 'event' | 'entry'; id: Id }, commit: (v: { start: number; end: number }) => void, tap: () => void) => {
     e.stopPropagation();
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
@@ -223,6 +226,18 @@ export function Plan() {
         </div>
       );
     }
+    if (it.kind === 'entry') {
+      const en = s.entries[it.id]!;
+      const tag = { kind: 'entry' as const, id: it.id };
+      const tap = () => setSel({ kind: 'entry', id: it.id });
+      return (
+        <div key={it.key} role="button" tabIndex={0} aria-label={`Tracked ${it.label} ${hm(it.start)} to ${hm(it.end)}`} className={`blk tracked${selected ? ' sel' : ''}`} style={style}
+          onPointerDown={(e) => beginDrag(e, en, 'move', tag, (v) => put('entries', { id: en.id, ...v }), tap)} onKeyDown={(e) => e.key === 'Enter' && tap()}>
+          {text}
+          <span className="rs" onPointerDown={(e) => beginDrag(e, en, 'resize', tag, (v) => put('entries', { id: en.id, ...v }), tap)} />
+        </div>
+      );
+    }
     return (
       <button key={it.key} className={`blk ${kind === 'track' ? 'tracked' : 'event'}${selected ? ' sel' : ''}`} style={style} onClick={() => setSel({ kind: it.kind, id: it.id })}>{text}</button>
     );
@@ -278,88 +293,94 @@ export function Plan() {
     const id = put('entries', { start: st, end: st + 3600000, desc: '' });
     setSel({ kind: 'entry', id });
   };
+  // Calendar events and plan items often are real work (TA hours, meetings): copy their time into tracked time.
+  const copyToTracked = (v: { start: number; end: number; desc: string; task?: Id; project?: Id }) => {
+    const id = put('entries', v);
+    setSel({ kind: 'entry', id });
+  };
 
   const dayLabel = date === todayKey ? 'Today' : keyToDate(date).toLocaleDateString(undefined, { weekday: 'long' });
+  const close = () => setSel(null);
+  const times = (st: number, en: number, onStart: (t: number) => void, onEnd: (t: number) => void) => (
+    <div className="fgrid">
+      <label className="f">Start<input type="time" value={hm(st)} onChange={(e) => e.target.value && onStart(withTime(dateKey(st), e.target.value))} /></label>
+      <label className="f">End<input type="time" value={hm(en)} onChange={(e) => e.target.value && onEnd(withTime(dateKey(st), e.target.value))} /></label>
+    </div>
+  );
   return (
     <div>
       <div className="planhead">
-      <div className="dayhead">
-        <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
-        <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
-        <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
-        {date !== todayKey && <IconBtn n="today" label="Back to today" onClick={() => setDate(todayKey)} />}
-        <span className="sp" />
-        <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
+        <div className="dayhead">
+          <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
+          <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
+          <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
+          {date !== todayKey && <IconBtn n="today" label="Back to today" onClick={() => setDate(todayKey)} />}
+          <span className="sp" />
+          <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
+        </div>
+        <p className="sum num">{durShort(planned)} planned · {durShort(tracked)} tracked{busy > 0 && <> · {durShort(busy)} on calendar</>}</p>
+        {err && <p className="err" role="alert">{err}</p>}
+        {allDay.length > 0 && <div className="allday">All day: {allDay.map((e) => e.title).join(' · ')}</div>}
+        {(tray.length > 0 || (armed && s.tasks[armed])) && (
+          <div className="chips" aria-label="To plan">
+            {tray.map((t) => <button key={t.id} className="chip" aria-pressed={armed === t.id} onClick={() => setArmed(armed === t.id ? null : t.id)}>{t.title}{t.est ? ` · ${durShort(t.est * 60000)}` : ''}</button>)}
+            {armed && !tray.some((t) => t.id === armed) && s.tasks[armed] && <button className="chip" aria-pressed onClick={() => setArmed(null)}>{s.tasks[armed]!.title}</button>}
+          </div>
+        )}
+        <div className="colhead" aria-hidden="true"><span /><span title="Calendar"><Ic n="calendar" size={16} /></span><span title="Plan"><Ic n="calplus" size={16} /></span><span title="Tracked"><Ic n="clock" size={16} /></span></div>
       </div>
-      <p className="sum num">{durShort(planned)} planned · {durShort(tracked)} tracked{busy > 0 && <> · {durShort(busy)} in meetings</>}</p>
-      {err && <p className="err" role="alert">{err}</p>}
-      {allDay.length > 0 && <div className="allday">All day: {allDay.map((e) => e.title).join(' · ')}</div>}
-
-      <div className="chips" aria-label="To plan">
-        {tray.map((t) => <button key={t.id} className="chip" aria-pressed={armed === t.id} onClick={() => setArmed(armed === t.id ? null : t.id)}>{t.title}{t.est ? ` · ${durShort(t.est * 60000)}` : ''}</button>)}
-        {armed && !tray.some((t) => t.id === armed) && s.tasks[armed] && <button className="chip" aria-pressed onClick={() => setArmed(null)}>{s.tasks[armed]!.title}</button>}
-        <Pop label="Add a task to this day" trigger={<Ic n="calplus" size={18} />}>
-          {(close) => (
-            <div className="menu">
-              {others.map((t) => <button key={t.id} className="mi" onClick={() => { put('tasks', { id: t.id, today: date }); setArmed(t.id); close(); }}>{t.title}</button>)}
-              {!others.length && <span className="muted" style={{ padding: 10 }}>No other open tasks</span>}
-            </div>
-          )}
-        </Pop>
-      </div>
-      <p className="hint">{armed ? `Tap a free spot in the plan column to place “${taskTitle(armed)}”.` : 'Pick a task, then tap the plan column. Drag to move, pull the bottom edge to resize.'}</p>
 
       {selBox && (
-        <div className="detail">
-          <b style={{ flex: 1, minWidth: 120 }}>{taskTitle(selBox.task)}</b>
-          <input type="time" aria-label="Start" value={hm(selBox.start)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }); }} />
-          <input type="time" aria-label="End" value={hm(selBox.end)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); if (t > selBox.start) saveBox(selBox.id, { end: t }); }} />
-          <IconBtn n="play" size={18} label="Start timer" className="rec" onClick={() => start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) })} />
-          <IconBtn n="check" label="Mark task done" onClick={() => put('tasks', { id: selBox.task, done: Date.now() })} />
-          <IconBtn n="trash" label="Remove timebox" onClick={() => dropBox(selBox.id)} />
-          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
-        </div>
+        <Sheet title="Timebox" onClose={close}>
+          <div className="row"><b style={{ flex: 1 }}>{taskTitle(selBox.task)}</b><IconBtn n="x" label="Close" onClick={close} /></div>
+          {times(selBox.start, selBox.end, (t) => saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }), (t) => { if (t > selBox.start) saveBox(selBox.id, { end: t }); })}
+          <div className="actgrid">
+            <button className="btn" onClick={() => { start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) }); close(); }}><Ic n="play" size={16} /> Track now</button>
+            <button className="btn" onClick={() => copyToTracked({ start: selBox.start, end: selBox.end, desc: taskTitle(selBox.task), task: selBox.task, project: s.tasks[selBox.task]?.project })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
+            <button className="btn" onClick={() => { put('tasks', { id: selBox.task, done: Date.now() }); close(); }}><Ic n="check" size={18} /> Mark done</button>
+            <button className="btn danger" onClick={() => dropBox(selBox.id)}><Ic n="trash" size={18} /> Remove</button>
+          </div>
+        </Sheet>
       )}
       {selEntry && (
-        <div className="detail">
-          <input aria-label="Description" style={{ flex: 1, minWidth: 130 }} placeholder="Description" value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
-          <ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} />
-          <input type="datetime-local" aria-label="Start" defaultValue={toLocalInput(selEntry.start)} key={`s${selEntry.id}`} onBlur={(e) => { const t = fromLocalInput(e.target.value); if (t < selEntry.end) put('entries', { id: selEntry.id, start: t } as Partial<Entry>); }} />
-          <input type="datetime-local" aria-label="End" defaultValue={toLocalInput(selEntry.end)} key={`e${selEntry.id}`} onBlur={(e) => { const t = fromLocalInput(e.target.value); if (t > selEntry.start) put('entries', { id: selEntry.id, end: t } as Partial<Entry>); }} />
-          <span className="muted num">{dur(selEntry.end - selEntry.start)}</span>
-          <IconBtn n="trash" label="Delete entry" onClick={() => { remove('entries', selEntry.id); setSel(null); }} />
-          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
-        </div>
+        <Sheet title="Tracked time" onClose={close}>
+          <div className="row"><b style={{ flex: 1 }}>Tracked time</b><span className="muted num">{dur(selEntry.end - selEntry.start)}</span><IconBtn n="x" label="Close" onClick={close} /></div>
+          <input aria-label="Description" placeholder="Description" value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
+          <div className="row"><span className="muted" style={{ fontSize: 13 }}>Project</span><ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} /></div>
+          <div className="fgrid one">
+            <label className="f">Start<input type="datetime-local" value={toLocalInput(selEntry.start)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (!Number.isNaN(t)) put('entries', { id: selEntry.id, start: t, end: Math.max(selEntry.end - selEntry.start + t, t + 60000) } as Partial<Entry>); }} /></label>
+            <label className="f">End<input type="datetime-local" value={toLocalInput(selEntry.end)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (t > selEntry.start) put('entries', { id: selEntry.id, end: t } as Partial<Entry>); }} /></label>
+          </div>
+          <div className="actgrid"><button className="btn danger wide" onClick={() => { remove('entries', selEntry.id); close(); }}><Ic n="trash" size={18} /> Delete entry</button></div>
+        </Sheet>
       )}
       {sel?.kind === 'run' && run && (
-        <div className="detail"><b style={{ flex: 1 }}>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><IconBtn n="stop" label="Stop timer" className="stop" onClick={() => { stop(); setSel(null); }} /><IconBtn n="x" label="Close" onClick={() => setSel(null)} /></div>
+        <Sheet title="Running timer" onClose={close}>
+          <div className="row"><b style={{ flex: 1 }}>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><IconBtn n="x" label="Close" onClick={close} /></div>
+          <div className="actgrid"><button className="btn danger wide" onClick={() => { stop(); close(); }}><Ic n="stop" size={16} /> Stop timer</button></div>
+        </Sheet>
       )}
       {selEvent && (
-        <div className="detail">
-          <b style={{ flex: 1, minWidth: 120 }}>{selEvent.title}</b>
-          <input type="time" aria-label="Start" value={hm(selEvent.start)} onChange={(e) => { const t = withTime(dateKey(selEvent.start), e.target.value); if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }} />
-          <input type="time" aria-label="End" value={hm(selEvent.end)} onChange={(e) => { const t = withTime(dateKey(selEvent.start), e.target.value); if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); }} />
-          <ProjectPick s={s} value={s.evmeta[evKey(selEvent)]?.project} onChange={(project) => put('evmeta', { id: evKey(selEvent), project })} />
-          <IconBtn n="play" size={18} label="Track this event" className="rec" onClick={() => start({ project: s.evmeta[evKey(selEvent)]?.project, desc: selEvent.title })} />
-          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
-        </div>
+        <Sheet title="Calendar event" onClose={close}>
+          <div className="row"><b style={{ flex: 1 }}>{selEvent.title}</b><IconBtn n="x" label="Close" onClick={close} /></div>
+          {times(selEvent.start, selEvent.end, (t) => { if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }, (t) => { if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); })}
+          <div className="row"><span className="muted" style={{ fontSize: 13 }}>Project (also for future events with this name)</span><ProjectPick s={s} value={evProject(selEvent)} onChange={(project) => setEvProject(selEvent, project)} /></div>
+          <div className="actgrid">
+            <button className="btn" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={16} /> Track now</button>
+            <button className="btn" onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
+          </div>
+        </Sheet>
       )}
 
-      </div>
-
       <div className="pinch" ref={wrapRef}>
-      <div className="grid" ref={gridRef}>
-        <div className="lh" />
-        <div className="lh" title="Calendar" aria-label="Calendar column"><Ic n="calendar" size={16} /></div>
-        <div className="lh" title="Plan" aria-label="Plan column"><Ic n="calplus" size={16} /></div>
-        <div className="lh" title="Tracked" aria-label="Tracked column"><Ic n="clock" size={16} /></div>
-        <div className="hours" style={laneVars}>{hours.map((h) => <span key={h} style={{ top: (h - START_H) * HH }}>{h === START_H ? '' : String(h).padStart(2, '0')}</span>)}</div>
-        <div className="lane" style={laneVars}>{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
-        <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
-        <div className="lane" style={laneVars}>{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+        <div className="grid" ref={gridRef}>
+          <div className="hours" style={laneVars}>{hours.map((h) => <span key={h} style={{ top: (h - START_H) * HH }}>{h === START_H ? '' : String(h).padStart(2, '0')}</span>)}</div>
+          <div className="lane" style={laneVars}>{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+          <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+          <div className="lane" style={laneVars}>{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+        </div>
       </div>
-      </div>
-      {!connected && !demo && <p className="hint">Connect Google Calendar in Settings to see meetings in the calendar column.</p>}
+      {!connected && !demo && <p className="muted" style={{ fontSize: 13 }}>Connect Google Calendar in Settings to see your events in the calendar column.</p>}
     </div>
   );
 }

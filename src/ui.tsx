@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { COLORS, PRIO_LABEL, liveList, type Color, type Id, type Prio, type State } from './model';
 import { Ic } from './icons';
 
@@ -41,20 +42,56 @@ export function IconBtn({ n, label, onClick, on, className = '', size, disabled 
 // A button that opens a small panel; closes on outside tap, Escape or choosing.
 export function Pop({ trigger, label, children, side = 'down', align = 'left', className = '' }: { trigger: ReactNode; label: string; children: (close: () => void) => ReactNode; side?: 'down' | 'up'; align?: 'left' | 'right'; className?: string }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const inside = (n: EventTarget | null) => !!(btn.current?.contains(n as Node) || panel.current?.contains(n as Node));
+    const down = (e: PointerEvent) => { if (!inside(e.target)) setOpen(false); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const scroll = (e: Event) => { if (!inside(e.target)) setOpen(false); };
     document.addEventListener('pointerdown', down);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    document.addEventListener('scroll', scroll, true);
+    addEventListener('resize', () => setOpen(false), { once: true });
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); document.removeEventListener('scroll', scroll, true); };
   }, [open]);
+  // The panel floats above everything (fixed, outside any scrolling parent) and picks the side that has room.
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const t = btn.current?.getBoundingClientRect(), p = panel.current?.getBoundingClientRect();
+    if (!t || !p) return;
+    const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    const below = t.bottom + 6, above = t.top - p.height - 6;
+    let top = side === 'down' ? below : above;
+    if (side === 'down' && below + p.height > innerHeight - 6 && above > 6) top = above;
+    if (side === 'up' && above < 6 && below + p.height < innerHeight - 6) top = below;
+    setPos({ top: clamp(top, 6, innerHeight - p.height - 6), left: clamp(align === 'left' ? t.left : t.right - p.width, 6, innerWidth - p.width - 6) });
+  }, [open, align, side]);
   return (
-    <div className="pop" ref={ref}>
-      <button type="button" className={`ib ${className}`} aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>{trigger}</button>
-      {open && <div className={`pop-panel ${side} ${align}`} role="dialog" aria-label={label}>{children(() => setOpen(false))}</div>}
+    <div className="pop">
+      <button ref={btn} type="button" className={`ib ${className}`} aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>{trigger}</button>
+      {open && createPortal(
+        <div ref={panel} className="pop-panel" role="dialog" aria-label={label} style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}>{children(() => setOpen(false))}</div>,
+        document.body,
+      )}
     </div>
+  );
+}
+
+// A bottom sheet on a phone, a dialog on a laptop. Tapping outside closes it.
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [onClose]);
+  return createPortal(
+    <div className="sheet" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet-card" role="dialog" aria-modal="true" aria-label={title}>{children}</div>
+    </div>,
+    document.body,
   );
 }
 

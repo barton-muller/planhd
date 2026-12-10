@@ -32,6 +32,7 @@ const P = {
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   download: <path d="M12 4v11M7 11l5 5 5-5M4 20h16" />,
   upload: <path d="M12 16V5M7 9l5-5 5 5M4 20h16" />,
+  clockplus: <><circle cx="10" cy="12" r="8" /><path d="M10 8v4l3 2M19 16v6M16 19h6" /></>,
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 } satisfies Record<string, ReactNode>;
 

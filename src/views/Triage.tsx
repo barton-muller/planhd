@@ -9,6 +9,7 @@ import { get, set } from '../storage';
 import { loadAuth } from '../auth';
 import { Compose, MailView } from './MailView';
 import { TaskModal } from './TaskForm';
+import { SwipeRow, type Block } from './SwipeRow';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
 const DEMO: Card[] = [
@@ -21,14 +22,18 @@ const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you address the normalisatio
 let memo: Card[] | null = null;
 const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
 
+type Decision = 'todo' | 'read' | 'drop' | 'snooze';
+
 export function Triage() {
   const { s, put, demo } = useStore();
-  const { setRefreshing } = useUi();
+  const { setRefreshing, wide } = useUi();
   const [cards, setCards] = useState<Card[]>(demo ? DEMO : []);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [swipeOpen, setSwipeOpen] = useState<string | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
   const [full, setFull] = useState<G.FullMail | null>(null);
   const [note, setNote] = useState('');
   const [compose, setCompose] = useState(false);
@@ -71,28 +76,40 @@ export function Triage() {
 
   const t = Date.now();
   const hidden = (k: string) => { const r = s.triage[k]; return !!r && !r.deleted && (r.decision !== 'snooze' || (r.until ?? 0) > t); };
-  const list = cards.filter((c) => !hidden(c.key));
-  const rec = (c: Card, decision: 'todo' | 'read' | 'drop' | 'snooze', task?: string) => {
-    if (openKey === c.key) setOpenKey(null);
+  const list = cards.filter((c) => !hidden(c.key) && !gone.has(c.key));
+  const rec = (c: Card, decision: Decision, task?: string) => {
     if (demo) { setCards((x) => x.filter((y) => y.key !== c.key)); return; }
     put('triage', { id: c.key, decision, subject: c.subject, from: c.from, task, until: decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined });
   };
+  // Hide the item at once and do the work in the background. If it fails the item comes back with an error.
+  const run = (c: Card, decision: Decision, what: string, call?: () => Promise<unknown>) => {
+    setOpenKey((k) => (k === c.key ? null : k));
+    setSwipeOpen(null);
+    if (!call || demo) { rec(c, decision); return; }
+    setGone((g) => new Set(g).add(c.key));
+    const back = () => setGone((g) => { const n = new Set(g); n.delete(c.key); return n; });
+    call().then(() => { rec(c, decision); back(); })
+      .catch((e) => { back(); setErr(`Could not ${what} “${c.subject}”: ${e instanceof Error ? e.message : String(e)}. It is back in your inbox.`); });
+  };
   const todo = (c: Card) => {
     const id = put('tasks', { title: c.subject, prio: 0, source: { kind: c.kind, ref: c.key, url: c.url } });
+    setOpenKey(null); setSwipeOpen(null);
     rec(c, 'todo', id);
     setEditId(id);
   };
-  const guard = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } };
-  const archive = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.archiveMail(c.mailId!)))) rec(c, 'read'); };
-  const read = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.markRead(c.mailId!)))) rec(c, 'read'); };
-  const trash = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.trashMail(c.mailId!)))) rec(c, 'drop'); };
+  const markRead = (c: Card) => run(c, 'read', 'mark as read', c.mailId ? () => G.markRead(c.mailId!) : undefined);
+  const archive = (c: Card) => run(c, 'read', 'archive', c.mailId ? () => G.archiveMail(c.mailId!) : undefined);
+  const trash = (c: Card) => run(c, 'drop', 'delete', c.mailId ? () => G.trashMail(c.mailId!) : undefined);
+  const snooze = (c: Card) => run(c, 'snooze', 'snooze');
+  const drop = (c: Card) => run(c, 'drop', 'drop');
 
   const open = async (c: Card) => {
+    if (c.kind !== 'mail') { window.open(c.url, '_blank', 'noreferrer'); return; }
     setOpenKey(c.key); setFull(null); setNote('');
-    if (c.kind !== 'mail') return;
     if (demo) { setFull({ id: 'demo', threadId: '', from: `${c.from} <sup@example.org>`, to: 'me', replyTo: '', subject: c.subject, messageId: '', references: '', date: Date.now(), body: DEMO_BODY }); return; }
     try { setFull(await G.getMail(c.mailId!)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setOpenKey(null); }
   };
+  const guard = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } };
   const sendReply = async (text: string) => {
     if (!full || !text.trim()) return false;
     const ok = demo || (await guard(() => G.sendMail({ to: addr(full.replyTo || full.from), subject: /^re:/i.test(full.subject) ? full.subject : `Re: ${full.subject}`, body: text, threadId: full.threadId, inReplyTo: full.messageId, references: full.references })));
@@ -106,10 +123,39 @@ export function Triage() {
   };
   const openCard = list.find((c) => c.key === openKey && c.kind === 'mail');
 
+  const blocksFor = (c: Card): Block[] => c.kind === 'mail'
+    ? [{ n: 'trash', label: 'Delete', color: 'red', onClick: () => trash(c) }, { n: 'archive', label: 'Archive', color: 'blue', onClick: () => archive(c) }, { n: 'clock', label: 'Remind me tomorrow', color: 'orange', onClick: () => snooze(c) }]
+    : [{ n: 'x', label: 'Drop', color: 'red', onClick: () => drop(c) }, { n: 'clock', label: 'Remind me tomorrow', color: 'orange', onClick: () => snooze(c) }];
+  const readBlock = (c: Card): Block => ({ n: 'eye', label: 'Mark as read', color: 'green', onClick: () => markRead(c) });
+
+  const body = (c: Card) => (
+    <>
+      <span className="ico" title={c.badge}><Ic n={c.kind === 'mail' ? 'mail' : 'pr'} size={18} /></span>
+      <div className="body">
+        <div className="from">{c.from}{c.kind === 'github' ? ` · ${c.badge}` : ''}</div>
+        {wide
+          ? (c.kind === 'mail' ? <button className="subj" onClick={() => void open(c)}>{c.subject}</button> : <a className="subj" href={c.url} target="_blank" rel="noreferrer">{c.subject}</a>)
+          : <span className="subj">{c.subject}</span>}
+        {wide && (
+          <div className="acts">
+            <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
+            <button className="ib" aria-label="Mark as read" title="Mark as read" onClick={() => markRead(c)}><Ic n="eye" size={18} /></button>
+            {c.kind === 'mail' && <button className="ib" aria-label="Archive" title="Archive (moves to All Mail)" onClick={() => archive(c)}><Ic n="archive" size={18} /></button>}
+            <button className="ib" aria-label="Remind me tomorrow" title="Remind me tomorrow" onClick={() => snooze(c)}><Ic n="clock" size={18} /></button>
+            {c.kind === 'mail' ? <button className="ib" aria-label="Delete (move to Trash)" title="Delete (move to Trash)" onClick={() => trash(c)}><Ic n="trash" size={18} /></button>
+              : <button className="ib" aria-label="Drop" title="Drop" onClick={() => drop(c)}><Ic n="x" size={18} /></button>}
+          </div>
+        )}
+      </div>
+      {!wide && <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>}
+    </>
+  );
+
   return (
     <div>
       <div className="row" style={{ margin: '8px 0 4px' }}>
         <span className="muted num" style={{ marginRight: 6 }}>{list.length}</span>
+        {!wide && list.length > 0 && <span className="muted" style={{ fontSize: 12 }}>Swipe left: read · right: delete, archive, remind</span>}
         <span className="sp" />
         {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
       </div>
@@ -117,27 +163,15 @@ export function Triage() {
       {err && <p className="err" role="alert">{err}</p>}
       {editId && <TaskModal id={editId} onClose={() => setEditId(null)} />}
       {compose && <Compose onClose={() => setCompose(false)} onSend={sendNew} />}
-      {openCard && <MailView subject={openCard.subject} from={openCard.from} full={full} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => void read(openCard)} onArchive={() => void archive(openCard)} onSnooze={() => rec(openCard, 'snooze')} onTrash={() => void trash(openCard)} onSend={sendReply} />}
-      {!demo && !gmail && !gh && <p className="muted">Turn on Gmail under Google in <a href="#/settings">Settings</a>, or sign in with GitHub. Messages are fetched when you open them and are never saved.</p>}
-      {list.map((c) => (
-        <article className="mail" key={c.key}>
-          <span className="ico" title={c.badge}><Ic n={c.kind === 'mail' ? 'mail' : 'pr'} size={18} /></span>
-          <div className="body">
-            <div className="from">{c.from}{c.kind === 'github' ? ` · ${c.badge}` : ''}</div>
-            {c.kind === 'mail'
-              ? <button className="subj" onClick={() => void open(c)}>{c.subject}</button>
-              : <a className="subj" href={c.url} target="_blank" rel="noreferrer">{c.subject}</a>}
-            <div className="acts">
-              <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
-              <button className="ib" aria-label="Mark as read" title="Mark as read (stays in the inbox)" onClick={() => void read(c)}><Ic n="eye" size={18} /></button>
-              {c.kind === 'mail' && <button className="ib" aria-label="Archive" title="Archive (moves to All Mail)" onClick={() => void archive(c)}><Ic n="archive" size={18} /></button>}
-              <button className="ib" aria-label="Snooze until tomorrow" title="Snooze until tomorrow" onClick={() => rec(c, 'snooze')}><Ic n="clock" size={18} /></button>
-              {c.kind === 'mail' ? <button className="ib" aria-label="Delete (move to Trash)" title="Delete (move to Trash)" onClick={() => void trash(c)}><Ic n="trash" size={18} /></button>
-                : <button className="ib" aria-label="Drop" title="Drop" onClick={() => rec(c, 'drop')}><Ic n="x" size={18} /></button>}
-            </div>
-          </div>
-        </article>
-      ))}
+      {openCard && <MailView subject={openCard.subject} from={openCard.from} full={full} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => markRead(openCard)} onArchive={() => archive(openCard)} onSnooze={() => snooze(openCard)} onTrash={() => trash(openCard)} onSend={sendReply} />}
+      {!demo && !gmail && !gh && <p className="muted">Sign in with Google (Settings) to see your mail, or sign in with GitHub. Messages are fetched when you open them and are never saved.</p>}
+      {list.map((c) => wide
+        ? <article className="mail" key={c.key}>{body(c)}</article>
+        : (
+          <SwipeRow key={c.key} id={c.key} openId={swipeOpen} setOpenId={setSwipeOpen} left={readBlock(c)} blocks={blocksFor(c)} onTap={() => void open(c)}>
+            <article className="mail">{body(c)}</article>
+          </SwipeRow>
+        ))}
       {!list.length && !busy && (demo || gmail || gh) && <p className="muted">Inbox zero.</p>}
     </div>
   );
