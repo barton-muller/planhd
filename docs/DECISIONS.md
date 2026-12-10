@@ -1,0 +1,40 @@
+# Decisions
+
+Running log. Newest decision wins; change an entry when a decision changes.
+
+## Product
+- **One daily loop:** triage inbox into to-dos, flag today's, timebox on a calendar, track against them, review. Replaces TickTick and Toggl Track, not a bridge to them. A one-off CSV import of history is acceptable; no live translators.
+- **UI stays plain.** Grouped list sorted by priority then date, no boards, matrices or fancy layouts. Effort goes into calendar planning and tracking. Analytics: date range plus one chart.
+- **One timer at a time.** Entries need not link to a to-do.
+- **Planned vs tracked** share one grammar: outline = planned, fill = tracked, hatch = fixed calendar event. Three columns side by side (Calendar, Plan, Tracked) so nothing overlaps.
+- **Colours:** Flexoki, 600 accents on light, 400 on dark, plus a manual theme switch.
+- **Triage is a classifier, not a mail client.** Message bodies are never read, stored or logged: sender, subject, id and the decision only. Quick-reply is wanted later, via the mail app's reply command, body typed in planhd and not stored.
+- **Auto-tracking from Screen Time:** wanted, maybe too ambitious. Apple has no public API and a PWA cannot reach it. Plan: suggestions only (ActivityWatch on Mac, `UsageStatsManager` on Android), accepted by the user. Phase 3.
+
+## Platforms
+- **PWA first** on GitHub Pages (static, public repo `planhd`). Prototype and test the full UI there before any shell.
+- **Mac:** Tauri 2 shell: menu-bar timer, global quick-add, and a bridge to Mail.app and Calendar.app through `osascript`. Chosen because it uses the accounts already in macOS (Gmail, personal IMAP at mullerwager.eu, Google Calendar, work Exchange/Outlook), so planhd never registers an app with IT's Microsoft tenant. A real Notification Center widget is dropped: no Apple Developer fee (about 100 EUR/yr) for a single-user app. Revisit only if a free Apple ID can sign an app group (unverified).
+- **Android:** try Tauri 2 first (needed for Mac anyway, one toolchain), then Capacitor as the comparison. Widgets are Kotlin either way (Today list, running timer, quick-add) reading a JSON snapshot the app writes. Sideloading is free.
+- **Shell boundary:** all platform code sits behind one small TypeScript interface (mail, calendar, tray, widget snapshot). Web implements none of it. No UI fork per shell.
+- **Rejected:** Electron (150 to 250 MB, no need), Flutter and React Native (rewrite the PWA UI), native Swift plus Kotlin (two full apps), a Python localhost helper (Safari blocks https pages calling `http://127.0.0.1`).
+
+## Data and sync
+- **Public app, private data.** App repo is public (needed for Pages). Data lives in the private `blm-app-data`, folder `planhd/`, as for find-your-self (`AGENTS.md` conventions).
+- **Storage:** pages-storage (own library): GitHub sign-in through the existing relay, or a fine-grained token. Same GitHub App and relay as find-your-self.
+- **Files:** `planhd/data.json` (projects, tasks, timeboxes, triage, running timer) and `planhd/time/YYYY-MM.json` (entries). Month sharding keeps files far below the 1 MB read limit.
+- **Merge:** per record, newest `updatedAt` (epoch ms) wins; deletes are tombstones; never hard-delete. Same rule as find-your-self `plan.json`. The running timer is one record merged by the same rule.
+- **No per-second writes.** The timer stores a start timestamp; one write on start and one on stop. Widgets and menu bar derive elapsed time from the timestamp.
+- **Email without a server:** fetch on open (morning and afternoon ritual). No background polling, no push.
+- **Calendar write-back:** one-way mirror of timeboxes, tagged with a planhd id. Edits made in calendar apps do not flow back (avoids duplicates and deletions). Off by default.
+- **Security:** strict CSP meta tag (GitHub Pages cannot set headers), scripts only from the site and Google's sign-in script, connections only to GitHub, the relay, and Google APIs. Repo data rendered as text only. Open risk: `barton-muller.github.io` is one origin shared with find-your-self and the pages-storage demo; an XSS in any of them reaches planhd's tokens. A custom domain would fix it; accepted for now.
+
+## Integrations, order of work
+1. GitHub (PRs, review requests, assigned issues): built, needs a token that can read those repos.
+2. Gmail and Google Calendar from the browser: built, untested against a real client ID.
+3. Mac bridge via osascript for Outlook (work), IMAP and everything else.
+4. GitLab: deferred. Host unknown (gitlab.com or institutional). Check CORS and token policy when known.
+
+## Open questions
+- Is the personal IMAP at mullerwager.eu added to Mail.app on the Mac? (Needed for the bridge.)
+- Which TickTick and Toggl features are actually used? Send exports so the data model covers them (recurrence, tags, estimates, goals, Pomodoro?).
+- Will IT mandate "New Outlook" instead of Mail.app? It has no scripting interface.
