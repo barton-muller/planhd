@@ -20,7 +20,7 @@ export function Triage() {
   const [busy, setBusy] = useState(false);
   const [prio, setPrio] = useState<Prio>(0);
   const [project, setProject] = useState<string | undefined>();
-  const mail = !demo && G.wasConnected() && !!G.clientId();
+  const mail = !demo && G.wasConnected() && G.gmailOn() && !!G.clientId();
   const gh = !demo && !!ghToken();
 
   const load = useCallback(async () => {
@@ -65,7 +65,7 @@ export function Triage() {
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       {!demo && !mail && !gh && (
-        <p className="muted">Connect Gmail or a GitHub token in <a href="#/settings">Settings</a> to fill this inbox. Only sender and subject are read, never message bodies.</p>
+        <p className="muted">Turn on Gmail under Google, or add a GitHub token, in <a href="#/settings">Settings</a> to fill this inbox. Only sender and subject are read, never message bodies.</p>
       )}
       {list.map((c) => (
         <article className="mail" key={c.key}>

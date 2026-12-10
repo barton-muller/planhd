@@ -9,5 +9,5 @@ export const BRAND = {
     relay: (import.meta.env?.VITE_GH_RELAY as string | undefined) || 'https://pages-storage-active.barton-fna.workers.dev',
     appSlug: (import.meta.env?.VITE_GH_APP_SLUG as string | undefined) || 'pages-storage-bm',
   },
-  googleClientId: (import.meta.env?.VITE_GOOGLE_CLIENT_ID as string | undefined) || '',
+  googleClientId: (import.meta.env?.VITE_GOOGLE_CLIENT_ID as string | undefined) || '1066519369127-4oclk9p0gagaddikffekdu57hq49dulf.apps.googleusercontent.com', // public OAuth client ID, not a secret
 } as const;

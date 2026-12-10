@@ -3,11 +3,11 @@ import { BRAND } from './brand';
 
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
 // kept in sessionStorage. Nothing but calendar events and message headers is read; message bodies are never requested or stored.
-const SCOPES = [
-  'https://www.googleapis.com/auth/calendar.events',
-  'https://www.googleapis.com/auth/calendar.readonly',
-  'https://www.googleapis.com/auth/gmail.modify',
-].join(' ');
+const CAL = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.readonly'];
+// Gmail is opt-in: it needs the Gmail API enabled in the Google project.
+export const gmailOn = () => lsGet('gmail') === '1';
+export const setGmailOn = (on: boolean) => { lsSet('gmail', on ? '1' : '0'); lsSet('gconnected', '0'); ssSet('gtok', 'null'); };
+const scopes = () => [...CAL, ...(gmailOn() ? ['https://www.googleapis.com/auth/gmail.modify'] : [])].join(' ');
 
 interface TokenResponse { access_token?: string; expires_in?: number; error?: string }
 interface TokenClient { requestAccessToken(o?: { prompt?: string }): void }
@@ -46,7 +46,7 @@ export async function token(interactive = false): Promise<string> {
   return new Promise<string>((res, rej) => {
     const c = window.google!.accounts.oauth2.initTokenClient({
       client_id: id,
-      scope: SCOPES,
+      scope: scopes(),
       callback: (r) => {
         if (!r.access_token) return rej(new Error(r.error || 'Google sign-in failed.'));
         ssSet('gtok', JSON.stringify({ v: r.access_token, exp: Date.now() + (r.expires_in ?? 3600) * 1000 }));
