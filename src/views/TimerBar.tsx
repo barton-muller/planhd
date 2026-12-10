@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, dur, liveList, type Entry, type Task } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PRIO_COLOR, ProjIcon, ProjectPick, cvar, projName, useNow, useUi } from '../ui';
+import { IconBtn, PRIO_COLOR, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
 
 export function TimerBar() {
   const { s, start, stop } = useStore();
@@ -47,8 +47,8 @@ export function TimerBar() {
   if (r) {
     const task = r.task ? s.tasks[r.task] : undefined;
     return (
-      <div className="timer">
-        <ProjIcon s={s} id={r.project} size={22} />
+      <div className={`timer${r.project && s.projects[r.project] ? ' tinted' : ''}`} style={{ '--c': cvar(projColor(s, r.project)) } as React.CSSProperties}>
+        <ProjIcon s={s} id={r.project} size={24} />
         <div className="run"><b>{r.desc || task?.title || 'Working'}</b></div>
         <span className="clock num" role="timer" aria-label="Elapsed">{dur(now - r.start)}</span>
         <IconBtn n="stop" label="Stop timer" className="big stop" onClick={stop} />
@@ -67,8 +67,8 @@ export function TimerBar() {
   };
   return (
     <div className="timer">
-      <input value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setHl(-1); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey}
-        placeholder="What are you working on?" aria-label="What are you working on?" aria-expanded={open} role="combobox" aria-controls="task-pick" autoComplete="off" />
+      <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setHl(-1); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey}
+        placeholder="What are you working on?" aria-label="What are you working on?" aria-expanded={open} role="combobox" name="planhd-task-search" type="search" enterKeyHint="go" aria-controls="task-pick" />
       <ProjectPick s={s} value={project} onChange={setProject} side={wide ? 'down' : 'up'} />
       <button type="button" className="ib big rec" aria-label="Start timer" title="Start timer" onClick={free}><Ic n="play" size={20} /></button>
       {open && (

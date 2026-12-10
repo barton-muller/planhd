@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useStore } from '../store';
 import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveList, withTime, type Box, type Entry, type Id } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, ProjectPick, Sheet, cvar, projColor, useNow, useUi } from '../ui';
+import { IconBtn, ProjectPick, Sheet, Tip, cvar, projColor, useNow, useUi } from '../ui';
 import * as G from '../google';
 import { get, lsGet, lsSet, set } from '../storage';
 
@@ -353,14 +353,16 @@ export function Plan() {
   );
   return (
     <div>
+      <Tip id="day">Press and hold a block, then drag to move it; pull its bottom edge to resize. Tap a block to edit it, copy it into tracked time or continue it. Pinch to zoom.</Tip>
       <div className="planhead" ref={headRef}>
         <div className="dayhead">
-          <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
-          <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
-          <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
-          {date !== todayKey && <IconBtn n="today" label="Back to today" onClick={() => setDate(todayKey)} />}
-          <span className="sp" />
-          <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
+          <div className="dh-l">{date !== todayKey && <IconBtn n="today" label="Back to today" onClick={() => setDate(todayKey)} />}</div>
+          <div className="dh-c">
+            <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
+            <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 19, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 14 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
+            <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
+          </div>
+          <div className="dh-r"><IconBtn n="plus" label="Add a time entry" onClick={addEntry} /></div>
         </div>
         {err && <p className="err" role="alert">{err}</p>}
         {allDay.length > 0 && <div className="allday">All day: {allDay.map((e) => e.title).join(' · ')}</div>}
@@ -389,7 +391,7 @@ export function Plan() {
         <Sheet title="Tracked time" onClose={close}>
           <div className="row">
             <ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} />
-            <input aria-label="Description" placeholder="What was it?" style={{ flex: 1, minWidth: 0 }} value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
+            <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="Description" placeholder="What was it?" style={{ flex: 1, minWidth: 0 }} value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
             <IconBtn n="x" label="Close" onClick={close} />
           </div>
           <div className="fgrid one">

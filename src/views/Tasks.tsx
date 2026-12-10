@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, subtasks, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
 import { Est, TaskForm } from './TaskForm';
-import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projName, useUi, go } from '../ui';
+import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjChip, ProjectPick, Tip, cvar, useUi, go } from '../ui';
 
 export const fmtDue = (k: string, today: string) => {
   if (k === today) return 'Today';
@@ -27,7 +27,7 @@ function Row({ t, today }: { t: Task; today: string }) {
       <div className="body">
         <button className="t" aria-expanded={open} onClick={() => setOpen(!open)}>{t.title}</button>
         <div className="meta">
-          {t.project && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ProjIcon s={s} id={t.project} size={14} />{projName(s, t.project)}</span>}
+          <ProjChip s={s} id={t.project} />
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
           {t.est ? <span>{durShort(t.est * 60000)}</span> : null}
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
@@ -70,8 +70,9 @@ export function Tasks() {
   };
   return (
     <div>
+      <Tip id="tasks">Tap a task to edit it. <b>Date icon</b>: do it today. <b>Calendar-plus</b>: place it on the day. <b>Play</b>: start tracking it.</Tip>
       <form className="addbox" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input className="title" aria-label="New task" placeholder="Add a task" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore className="title" aria-label="New task" placeholder="Add a task" value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className="row">
           <PrioPick value={prio} onChange={setPrio} />
           <DatePick value={due} onChange={setDue} />
@@ -87,9 +88,9 @@ export function Tasks() {
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}><Ic n="today" size={16} />{open.filter(isToday).length}</button>
       </div>
       {groups.map((g) => (
-        <section key={g.prio} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
-          <div className="ghd" style={{ color: cvar(PRIO_COLOR[g.prio]) }}><Ic n="flag" size={14} />{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
-          {g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}
+        <section key={g.prio} className="pgroup" style={{ '--pc': cvar(PRIO_COLOR[g.prio]) } as React.CSSProperties} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
+          <div className="ghd"><Ic n="flag" size={18} />{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
+          <div className="prows">{g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}</div>
         </section>
       ))}
       {!groups.length && <p className="muted">{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</p>}

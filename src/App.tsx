@@ -71,11 +71,11 @@ export function App() {
       </UiCtx.Provider>
     );
   }
-  const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats', 'settings'];
+  const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats'];
   return (
     <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
       <div className="narrow">
-        <header className="head"><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}</header>
+        <header className="head"><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
         <main className="scroll" data-scroll>{body(tab)}</main>
         <TimerBar />
         <nav className="tabbar" aria-label="Main">

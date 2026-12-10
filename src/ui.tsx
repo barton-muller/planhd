@@ -152,3 +152,21 @@ export function DatePick({ value, onChange, label = 'Due date' }: { value?: stri
 }
 
 export const go = (t: string) => { location.hash = `#/${t}${/\bdemo\b/.test(location.search + location.hash) ? '?demo' : ''}`; };
+
+// A small dismissible tip, shown once per id. Dismissed tips are remembered on this device.
+export function Tip({ id, children }: { id: string; children: ReactNode }) {
+  const [gone, setGone] = useState(() => localStorage.getItem(`planhd:tip:${id}`) === '1');
+  if (gone) return null;
+  return (
+    <div className="tip" role="note">
+      <div className="tip-t">{children}</div>
+      <IconBtn n="x" size={16} label="Dismiss tip" className="tiny" onClick={() => { try { localStorage.setItem(`planhd:tip:${id}`, '1'); } catch { /* ignore */ } setGone(true); }} />
+    </div>
+  );
+}
+export const resetTips = () => { for (const k of Object.keys(localStorage)) if (k.startsWith('planhd:tip:') || k === 'planhd:peeked') localStorage.removeItem(k); };
+
+export function ProjChip({ s, id }: { s: State; id?: Id }) {
+  if (!id || !s.projects[id] || s.projects[id]!.deleted) return null;
+  return <span className="pp" style={{ '--c': cvar(projColor(s, id)) } as React.CSSProperties}><ProjIcon s={s} id={id} size={14} />{projName(s, id)}</span>;
+}

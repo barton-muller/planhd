@@ -81,4 +81,19 @@ assert.equal(m.daysBetween('2026-12-30', '2027-01-02').length, 4);
   const c = await syncState(store, S({ tasks: { d: T('d', 300) } }));
   assert.deepEqual(Object.keys(c.tasks).sort(), ['a', 'b', 'c', 'd']);
 }
+// a momentary GitHub 500 on the commit is retried; a real error is not
+{
+  const { syncState } = await import('../src/syncCore.ts');
+  const store = memoryStore();
+  await store.commit(null, {}, 'x').catch(() => {});
+  const real = store.commit.bind(store);
+  let fails = 1;
+  const flaky = { ...store, fetch: store.fetch.bind(store), read: store.read.bind(store), commit: async (...a) => { if (fails-- > 0) throw new Error('GitHub 500 for PATCH /git/refs/heads/main'); return real(...a); } };
+  const r = await syncState(flaky, S({ tasks: { f: T('f', 5) } }), {}, 0);
+  assert.ok(r.tasks.f);
+  assert.ok(store.files['data.json'].includes('"f"'));
+  fails = 1;
+  const bad = { ...flaky, commit: async () => { throw new Error('GitHub 403: no permission'); } };
+  await assert.rejects(() => syncState(bad, S({ tasks: { g: T('g', 6) } }), {}, 0), /403/);
+}
 console.log('model-check ok');

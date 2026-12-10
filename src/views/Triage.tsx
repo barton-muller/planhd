@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, withTime } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, useUi } from '../ui';
+import { IconBtn, Tip, useUi } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
 import { get, set } from '../storage';
@@ -159,16 +159,17 @@ export function Triage() {
         <span className="sp" />
         {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
       </div>
+      <Tip id="inbox">{wide ? 'Click a subject to read or reply. The icons on a row: make a to-do, mark read, archive, remind tomorrow, delete.' : 'Swipe a message right and hold to mark it read; swipe left for delete, archive and remind. Tap it to read, reply or make a to-do.'}</Tip>
       {note && <p className="status ok" role="status"><Ic n="check" size={16} />{note}</p>}
       {err && <p className="err" role="alert">{err}</p>}
       {editId && <TaskModal id={editId} onClose={() => setEditId(null)} />}
       {compose && <Compose onClose={() => setCompose(false)} onSend={sendNew} />}
       {openCard && <MailView subject={openCard.subject} from={openCard.from} full={full} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => markRead(openCard)} onArchive={() => archive(openCard)} onSnooze={() => snooze(openCard)} onTrash={() => trash(openCard)} onSend={sendReply} />}
       {!demo && !gmail && !gh && <p className="muted">Sign in with Google (Settings) to see your mail, or sign in with GitHub. Messages are fetched when you open them and are never saved.</p>}
-      {list.map((c) => wide
+      {list.map((c, i) => wide
         ? <article className="mail" key={c.key}>{body(c)}</article>
         : (
-          <SwipeRow key={c.key} id={c.key} openId={swipeOpen} setOpenId={setSwipeOpen} read={readBlock(c)} blocks={blocksFor(c)} onTap={() => void open(c)}>
+          <SwipeRow key={c.key} peek={i === 0} id={c.key} openId={swipeOpen} setOpenId={setSwipeOpen} read={readBlock(c)} blocks={blocksFor(c)} onTap={() => void open(c)}>
             <article className="mail">{body(c)}</article>
           </SwipeRow>
         ))}

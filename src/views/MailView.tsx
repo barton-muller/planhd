@@ -86,8 +86,8 @@ export function Compose({ onClose, onSend }: { onClose(): void; onSend(m: { to: 
         <button className="ib fill big" aria-label="Send" title="Send" disabled={!m.to.trim() || !m.body.trim() || sending} onClick={() => void send()}><Ic n="send" size={20} /></button>
       </div>
       <div className="mv-compose">
-        <input aria-label="To" placeholder="To" inputMode="email" autoCapitalize="none" value={m.to} onChange={(e) => setM({ ...m, to: e.target.value })} />
-        <input aria-label="Subject" placeholder="Subject" value={m.subject} onChange={(e) => setM({ ...m, subject: e.target.value })} />
+        <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="To" placeholder="To" inputMode="email" autoCapitalize="none" value={m.to} onChange={(e) => setM({ ...m, to: e.target.value })} />
+        <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="Subject" placeholder="Subject" value={m.subject} onChange={(e) => setM({ ...m, subject: e.target.value })} />
         <textarea aria-label="Message" placeholder="Message" value={m.body} onChange={(e) => setM({ ...m, body: e.target.value })} />
       </div>
     </Screen>

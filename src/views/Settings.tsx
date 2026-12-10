@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { COLORS, emptyState, liveList, mergeState, type Color, type State } from '../model';
 import { GithubMark, GoogleMark, Ic, type IconName } from '../icons';
-import { ColorPick, IconBtn } from '../ui';
+import { ColorPick, IconBtn, resetTips } from '../ui';
 import { authAvailable, clearAuth, installUrl, listRepos, loadAuth, rememberReturn, startSignIn, type AuthState, type RepoChoice } from '../auth';
 import { configured } from '../sync';
 import { BRAND } from '../brand';
@@ -79,7 +79,7 @@ export function Settings() {
         {liveList(s.projects).sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
           <div key={p.id} className="prow">
             <ColorPick name={p.name} value={p.color} onChange={(color) => put('projects', { id: p.id, color })} />
-            <input aria-label="Project name" value={p.name} onChange={(e) => put('projects', { id: p.id, name: e.target.value })} />
+            <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="Project name" value={p.name} onChange={(e) => put('projects', { id: p.id, name: e.target.value })} />
             <IconBtn n="trash" label={`Delete ${p.name}`} onClick={() => remove('projects', p.id)} />
           </div>
         ))}
@@ -142,8 +142,8 @@ export function Settings() {
         {!configured(settings.sync) && (
           <details style={{ marginTop: 10 }}>
             <summary>Advanced: connect with a token</summary>
-            <label className="f">Repository (owner/name)<input placeholder="owner/name" value={repo} onChange={(e) => setRepo(e.target.value)} /></label>
-            <label className="f">Branch (empty for default)<input value={branch} onChange={(e) => setBranch(e.target.value)} /></label>
+            <label className="f">Repository (owner/name)<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore placeholder="owner/name" value={repo} onChange={(e) => setRepo(e.target.value)} /></label>
+            <label className="f">Branch (empty for default)<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={branch} onChange={(e) => setBranch(e.target.value)} /></label>
             <label className="f">Fine-grained token (contents read and write on that repo)<input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
             <button className="btn pri" onClick={() => saveSync(false)} disabled={!token.trim()}>Connect</button>
           </details>
@@ -158,7 +158,7 @@ export function Settings() {
             <p className="muted" style={{ fontSize: 12.5, margin: '8px 0 0' }}>Shows your calendar events and your unread mail. Nothing is stored on a server. <a href="./privacy.html">Privacy</a></p>
             <details style={{ marginTop: 8 }}>
               <summary>Advanced: use another Google client ID</summary>
-              <label className="f">OAuth client ID<input value={gid} onChange={(e) => setGid(e.target.value)} /></label>
+              <label className="f">OAuth client ID<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={gid} onChange={(e) => setGid(e.target.value)} /></label>
             </details>
           </>
         ) : (
@@ -187,6 +187,11 @@ export function Settings() {
       <Sec icon="pr" title="GitHub inbox">
         <p className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>Review requests and assigned issues use your GitHub sign-in (the GitHub App needs read access to Issues and Pull requests). Or give an own token:</p>
         <label className="f">Token that can read issues and pull requests (optional)<input type="password" autoComplete="off" value={gh} onChange={(e) => { setGh(e.target.value); setGhToken(e.target.value); }} /></label>
+      </Sec>
+
+      <Sec icon="eye" title="Tips">
+        <p className="muted" style={{ margin: '0 0 8px', fontSize: 14 }}>Short how-to notes appear at the top of Inbox, Tasks and Day until you dismiss them.</p>
+        <div className="actgrid"><button className="btn wide" onClick={() => { resetTips(); setMsg('Tips will show again.'); }}><Ic n="eye" size={18} /> Show tips again</button></div>
       </Sec>
 
       <Sec icon="download" title="Backup">

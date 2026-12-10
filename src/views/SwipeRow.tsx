@@ -11,8 +11,8 @@ const MAX_RIGHT = 150;
 // A list row with swipe actions. Swipe left to reveal full-height colour blocks (tap one to act). Swipe right and hold to run
 // `read`: the colour fills when it is armed, and letting go early cancels. Vertical scrolling keeps working: a swipe only starts
 // when the move is clearly sideways.
-export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, children }: {
-  id: string; openId: string | null; setOpenId(id: string | null): void;
+export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, peek, children }: {
+  id: string; peek?: boolean; openId: string | null; setOpenId(id: string | null): void;
   read?: Block; blocks: Block[]; onTap?: () => void; children: ReactNode;
 }) {
   const W = blocks.length * BW;
@@ -66,6 +66,8 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, children 
     if (open) setOpenId(null); else onTap?.();
   };
 
+  // Once per device, the first row nudges sideways to show that it can be swiped.
+  const [peeking, setPeeking] = useState(() => !!peek && localStorage.getItem('planhd:peeked') !== '1');
   const reading = dx !== null && dx > 8;
   return (
     <div className="swipe">
@@ -81,7 +83,8 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, children 
           ))}
         </div>
       </div>
-      <div className="swipe-fg" style={{ transform: `translateX(${pos}px)`, transition: dx === null ? 'transform .18s ease' : 'none' }}
+      <div style={{ transform: `translateX(${pos}px)`, transition: dx === null ? 'transform .18s ease' : 'none' }}
+        className={`swipe-fg${peeking && dx === null && !open ? ' peek' : ''}`} onAnimationEnd={() => { setPeeking(false); try { localStorage.setItem('planhd:peeked', '1'); } catch { /* ignore */ } }}
         onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={click}>
         {children}
       </div>

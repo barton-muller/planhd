@@ -18,7 +18,7 @@ export function TaskForm({ t, onDeleted }: { t: Task; onDeleted?: () => void }) 
   const kids = subtasks(s, t.id);
   return (
     <div className="edit">
-      <input aria-label="Title" value={t.title} onChange={(e) => put('tasks', { id: t.id, title: e.target.value })} />
+      <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="Title" value={t.title} onChange={(e) => put('tasks', { id: t.id, title: e.target.value })} />
       <textarea aria-label="Notes" placeholder="Notes" value={t.notes ?? ''} onChange={(e) => put('tasks', { id: t.id, notes: e.target.value })} />
       <div className="row">
         <PrioPick value={t.prio} onChange={(prio: Prio) => put('tasks', { id: t.id, prio })} />
@@ -31,12 +31,12 @@ export function TaskForm({ t, onDeleted }: { t: Task; onDeleted?: () => void }) 
       {kids.map((k) => (
         <div className="sub" key={k.id}>
           <button className={`ring p0${k.done ? ' on' : ''}`} aria-label={k.done ? 'Mark subtask not done' : 'Mark subtask done'} onClick={() => put('tasks', { id: k.id, done: k.done ? undefined : Date.now() })}>{k.done && <Ic n="check" />}</button>
-          <input aria-label="Subtask" value={k.title} onChange={(e) => put('tasks', { id: k.id, title: e.target.value })} />
+          <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="Subtask" value={k.title} onChange={(e) => put('tasks', { id: k.id, title: e.target.value })} />
           <IconBtn n="x" size={16} label="Delete subtask" className="tiny" onClick={() => remove('tasks', k.id)} />
         </div>
       ))}
       <form className="sub" onSubmit={(e) => { e.preventDefault(); if (sub.trim()) { put('tasks', { title: sub.trim(), prio: 0, parent: t.id, project: t.project }); setSub(''); } }}>
-        <Ic n="plus" size={18} /><input aria-label="New subtask" placeholder="Add subtask" value={sub} onChange={(e) => setSub(e.target.value)} />
+        <Ic n="plus" size={18} /><input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore aria-label="New subtask" placeholder="Add subtask" value={sub} onChange={(e) => setSub(e.target.value)} />
       </form>
     </div>
   );

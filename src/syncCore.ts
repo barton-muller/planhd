@@ -13,7 +13,8 @@ async function readBlob(store: Store, id: string) {
 
 // Merges every planhd file in the repo into `local`, writes back the files that differ in one commit, returns the merged state.
 // `starters` are files the repo should have once (agent instructions and the editing helper); existing ones are never overwritten.
-export async function syncState(store: Store, local: State, starters: Record<string, string> = {}): Promise<State> {
+export async function syncState(store: Store, local: State, starters: Record<string, string> = {}, retryMs = 900): Promise<State> {
+  let transient = 0;
   for (let attempt = 0; ; attempt++) {
     const snap = await store.fetch();
     const remote: Record<string, string> = {};
@@ -28,6 +29,13 @@ export async function syncState(store: Store, local: State, starters: Record<str
       await store.commit(snap.revision, changed, 'Update planhd');
       return merged;
     } catch (e) {
+      // GitHub sometimes answers 5xx or drops the connection for a moment; try again before giving up.
+      if (!(e instanceof Conflict) && transient < 2 && /\b5\d\d\b|network|failed to fetch|timeout/i.test(e instanceof Error ? e.message : String(e))) {
+        transient++;
+        await new Promise((r) => setTimeout(r, retryMs * transient));
+        attempt--;
+        continue;
+      }
       if (!(e instanceof Conflict) || attempt >= 2) throw e;
       local = merged;
     }
