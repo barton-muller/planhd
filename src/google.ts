@@ -4,8 +4,8 @@ import { BRAND } from './brand';
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
 // kept in sessionStorage. Nothing but calendar events and message headers is read; message bodies are never requested or stored.
 const CAL = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.readonly'];
-// Gmail is opt-in: it needs the Gmail API enabled in the Google project.
-export const gmailOn = () => lsGet('gmail') === '1';
+// Gmail is included by default; it can be switched off in Settings.
+export const gmailOn = () => lsGet('gmail') !== '0';
 export const setGmailOn = (on: boolean) => { lsSet('gmail', on ? '1' : '0'); lsSet('gconnected', '0'); ssSet('gtok', 'null'); };
 const scopes = () => [...CAL, ...(gmailOn() ? ['https://www.googleapis.com/auth/gmail.modify'] : [])].join(' ');
 
