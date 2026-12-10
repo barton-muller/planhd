@@ -6,7 +6,7 @@ Data lives in the `planhd/` folder of a private repo you choose through [pages-s
 
 [Privacy policy](public/privacy.html) · [Terms](public/terms.html)
 
-Docs: [decisions](docs/DECISIONS.md), [architecture](docs/ARCHITECTURE.md), [research](docs/RESEARCH.md), [setup](docs/SETUP.md).
+Docs: [decisions](docs/DECISIONS.md), [architecture](docs/ARCHITECTURE.md), [research](docs/RESEARCH.md), [setup](docs/SETUP.md), [AI usage](docs/USAGE.md).
 
 ## Run
 
