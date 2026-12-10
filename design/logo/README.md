@@ -15,3 +15,7 @@ Mouse first, then fox. Sharp corners on the board and body, a flat triangle nose
 ## Round 3 (`round3/`)
 
 Hat rebuilt from reference mortarboards: a wide flat board (about 2.2 to 1), a crown narrower than the board with straight sides and a curved bottom (`cap`, `wide`, `short` widths), one tint for the whole hat, and outline, eyes and nose in one colour. `outline` has the tint inside a coloured outline; `solid` leaves a gap under the board and uses a darker shade for eyes and nose. Mouse with a tassel tail is the main animal; fox is the alternative.
+
+## Round 4 (`round4/`)
+
+From the owner's sketch: board about 1.5 to 1, crown width between cap and wide (`b`; `a` and `c` either side), a bigger nose whose two sides are not identical, eyes well inside the board, and tab icons whose eyes keep clear of the lines. `generate.py` here imports helpers from `../round3/generate.py`.
