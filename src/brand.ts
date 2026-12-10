@@ -1,6 +1,6 @@
 export const BRAND = {
-  name: 'planhd',
-  tagline: 'Plan, track and review a PhD day.',
+  name: 'PlanHD',
+  tagline: 'Plan, track and review a PhD day. Plan, high definition.',
   storage: 'planhd',
   folder: 'planhd',
   repo: 'https://github.com/barton-muller/planhd',

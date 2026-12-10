@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, subtasks, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
+import { Mascot } from '../brand/mascot';
 import { Est, TaskForm } from './TaskForm';
 import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjChip, ProjectPick, Tip, cvar, useUi, go } from '../ui';
 
@@ -46,7 +47,7 @@ function Row({ t, today }: { t: Task; today: string }) {
 }
 
 export function Tasks() {
-  const { s, put } = useStore();
+  const { s, put, settings } = useStore();
   const today = dateKey(Date.now());
   const [view, setView] = useState<'all' | 'today'>('all');
   const [title, setTitle] = useState('');
@@ -93,7 +94,7 @@ export function Tasks() {
           <div className="prows">{g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}</div>
         </section>
       ))}
-      {!groups.length && <p className="muted">{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</p>}
+      {!groups.length && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</span></div>}
       {done.length > 0 && (
         <>
           <div className="ghd"><IconBtn n={showDone ? 'chevd' : 'chevr'} size={16} className="tiny" label={showDone ? 'Hide completed' : 'Show completed'} onClick={() => setShowDone(!showDone)} />Completed<span className="n">{done.length}</span></div>

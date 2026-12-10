@@ -3,3 +3,7 @@ dist
 dev-dist
 *.local
 __pycache__/
+src-tauri/target
+src-tauri/gen
+*.apk
+*.aab

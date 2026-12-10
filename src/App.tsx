@@ -7,6 +7,7 @@ import { Stats } from './views/Stats';
 import { Settings } from './views/Settings';
 import { TimerBar } from './views/TimerBar';
 import { Ic, type IconName } from './icons';
+import { Mascot } from './brand/mascot';
 import { IconBtn, UiCtx, useWide } from './ui';
 import type { Id } from './model';
 
@@ -14,23 +15,19 @@ type Tab = 'work' | 'triage' | 'tasks' | 'plan' | 'stats' | 'settings';
 const ALL: Tab[] = ['work', 'triage', 'tasks', 'plan', 'stats', 'settings'];
 const META: Record<Tab, { label: string; icon: IconName }> = {
   work: { label: 'Workspace', icon: 'work' }, triage: { label: 'Inbox', icon: 'inbox' }, tasks: { label: 'Tasks', icon: 'tasks' },
-  plan: { label: 'Day', icon: 'calendar' }, stats: { label: 'Stats', icon: 'chart' }, settings: { label: 'Settings', icon: 'sliders' },
+  plan: { label: 'Day', icon: 'today' }, stats: { label: 'Stats', icon: 'chart' }, settings: { label: 'Settings', icon: 'sliders' },
 };
 const route = (): Tab => {
   const m = location.hash.match(/^#\/(\w+)/)?.[1] as Tab | undefined;
   return m && ALL.includes(m) ? m : 'tasks';
 };
 
-const Logo = () => (
-  <svg className="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="var(--bg2)" /><circle cx="256" cy="256" r="150" fill="none" stroke="var(--ui3)" strokeWidth="44" /><path d="M256 106A150 150 0 1 1 106 256" fill="none" stroke="var(--orange)" strokeWidth="44" strokeLinecap="round" /><circle cx="256" cy="256" r="34" fill="var(--blue)" /></svg>
-);
-
 function Zone({ tab, children }: { tab: Tab; children: ReactNode }) {
   return <section className="zone" aria-label={META[tab].label}><div className="zone-h"><Ic n={META[tab].icon} size={16} /><h1>{META[tab].label}</h1></div><div className="zone-b" data-scroll>{children}</div></section>;
 }
 
 export function App() {
-  const { ready, demo, sync_, sync } = useStore();
+  const { ready, demo, sync_, sync, settings } = useStore();
   const wide = useWide();
   const [raw, setRaw] = useState(route);
   const [armed, setArmed] = useState<Id | null>(null);
@@ -55,7 +52,7 @@ export function App() {
       <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
         <div className="shell">
           <nav className="rail" aria-label="Main">
-            <Logo />
+            <span className="logo"><Mascot team={settings.team} size={36} animate={spinning} label="PlanHD" /></span>
             {items.map((k) => <a key={k} href={`#/${k}${q}`} title={META[k].label} aria-label={META[k].label} aria-current={tab === k ? 'page' : undefined}><Ic n={META[k].icon} size={22} /></a>)}
             <span className="sp" />
             {syncBtn}
@@ -75,7 +72,7 @@ export function App() {
   return (
     <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
       <div className="narrow">
-        <header className="head"><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
+        <header className="head"><span className="logo"><Mascot team={settings.team} size={34} animate={spinning} label="PlanHD" /></span><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
         <main className="scroll" data-scroll>{body(tab)}</main>
         <TimerBar />
         <nav className="tabbar" aria-label="Main">

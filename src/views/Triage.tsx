@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, withTime } from '../model';
 import { Ic } from '../icons';
+import { Mascot } from '../brand/mascot';
 import { IconBtn, Tip, useUi } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
@@ -25,7 +26,7 @@ const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
 type Decision = 'todo' | 'read' | 'drop' | 'snooze';
 
 export function Triage() {
-  const { s, put, demo } = useStore();
+  const { s, put, demo, settings } = useStore();
   const { setRefreshing, wide } = useUi();
   const [cards, setCards] = useState<Card[]>(demo ? DEMO : []);
   const [err, setErr] = useState('');
@@ -173,7 +174,7 @@ export function Triage() {
             <article className="mail">{body(c)}</article>
           </SwipeRow>
         ))}
-      {!list.length && !busy && (demo || gmail || gh) && <p className="muted">Inbox zero.</p>}
+      {!list.length && !busy && (demo || gmail || gh) && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>Inbox zero.</span></div>}
     </div>
   );
 }

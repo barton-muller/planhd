@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 
 // Stroke icons on a 24px grid, drawn for this app.
 const P = {
-  inbox: <><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" /></>,
-  tasks: <><path d="m3 7 2 2 4-4" /><path d="m3 17 2 2 4-4" /><path d="M13 7h8M13 13h8M13 19h8" /></>,
-  calendar: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+  inbox: <><g transform="scale(.5)" strokeWidth="3.6"><rect x="5" y="9" width="38" height="29" rx="3" /><path d="M6 11 L24 27 L42 11" /><circle cx="17.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><circle cx="30.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><path d="M18.5 21.8 L29.5 21.8 L24 28.5 Z" fill="currentColor" stroke="none" /></g></>,
+  tasks: <><g transform="scale(.5)" strokeWidth="3.6"><path d="M6.4 25.6 L18 38 L42.5 11.7" /><circle cx="14.2" cy="26.2" r="2.5" fill="currentColor" stroke="none" /><circle cx="21.8" cy="26.2" r="2.5" fill="currentColor" stroke="none" /><path d="M13.6 33 L22.4 33 L18 39.8 Z" fill="currentColor" stroke="none" /></g></>,
+  calendar: <><g transform="scale(.5)" strokeWidth="3.6"><rect x="7" y="9" width="34" height="32" rx="4" /><path d="M16 5 V13 M32 5 V13 M7 18 H41" /><circle cx="19" cy="27" r="2.5" fill="currentColor" stroke="none" /><circle cx="29" cy="27" r="2.5" fill="currentColor" stroke="none" /><path d="M41 31 V41 H31 Z" fill="currentColor" stroke="none" /></g></>,
   calplus: <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18M12 13v6M9 16h6" /></>,
-  chart: <><path d="M3 3v18h18" /><path d="M8 17v-6M13 17V7M18 17v-4" /></>,
-  sliders: <><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0" /><circle cx="15" cy="6" r="2.4" /><circle cx="9" cy="12" r="2.4" /><circle cx="17" cy="18" r="2.4" /></>,
+  chart: <><g transform="scale(.5)" strokeWidth="3.6"><path d="M24 27 L12.7 15.7 A16 16 0 1 0 35.3 15.7 Z" /><circle cx="19" cy="13.8" r="2.6" fill="currentColor" stroke="none" /><circle cx="29" cy="13.8" r="2.6" fill="currentColor" stroke="none" /><path d="M19.4 22 L28.6 22 L24 27 Z" fill="currentColor" stroke="none" /></g></>,
+  sliders: <><g transform="scale(.5)" strokeWidth="3.6"><path d="M5 12 H43 M5 23 H43 M5 34 H43" /><circle cx="31" cy="12" r="4.6" fill="currentColor" stroke="none" /><circle cx="16" cy="23" r="4.6" fill="currentColor" stroke="none" /><path d="M16 28.5 L32 28.5 L24 40.5 Z" fill="currentColor" stroke="none" /></g></>,
   work: <><rect x="3" y="3" width="6.5" height="18" rx="1.6" /><rect x="13" y="3" width="8" height="8" rx="1.6" /><rect x="13" y="14" width="8" height="7" rx="1.6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
@@ -22,7 +22,7 @@ const P = {
   chevl: <path d="m15 6-6 6 6 6" />,
   chevr: <path d="m9 6 6 6-6 6" />,
   chevd: <path d="m6 9 6 6 6-6" />,
-  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  mail: <><g transform="scale(.5)" strokeWidth="3.6"><rect x="5" y="9" width="38" height="29" rx="3" /><path d="M6 11 L24 27 L42 11" /><circle cx="17.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><circle cx="30.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><path d="M18.5 21.8 L29.5 21.8 L24 28.5 Z" fill="currentColor" stroke="none" /></g></>,
   pr: <><circle cx="6" cy="6" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M6 8.2v7.6M18 15.8V10a3 3 0 0 0-3-3h-3" /></>,
   refresh: <><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5V13M12 16.5h.01" /></>,
@@ -38,12 +38,15 @@ const P = {
 
 export type IconName = keyof typeof P | 'play' | 'stop' | 'today';
 
-// A calendar page showing today's day of the month.
+// A calendar page showing today's day of the month, with the mascot's nose (and eyes, when large enough).
 function Today({ size }: { size: number }) {
+  const big = size >= 20;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 9.5h18" />
-      <text x="12" y="18.2" textAnchor="middle" fontSize="8.6" fontWeight="700" fontFamily="ui-sans-serif,system-ui,sans-serif" fill="currentColor" stroke="none">{new Date().getDate()}</text>
+      <rect x="3.5" y="4.5" width="17" height="16" rx="2" /><path d="M8 2.5v4M16 2.5v4M3.5 9h17" />
+      <text x={big ? 8.8 : 10.5} y="17.6" textAnchor="middle" fontSize={big ? 6.6 : 7.4} fontWeight="700" fontFamily="ui-sans-serif,system-ui,sans-serif" fill="currentColor" stroke="none">{new Date().getDate()}</text>
+      {big && <><circle cx="14.6" cy="13" r="1.1" fill="currentColor" stroke="none" /><circle cx="18" cy="13" r="1.1" fill="currentColor" stroke="none" /></>}
+      <path d="M20.5 15.5 V20.5 H15.5 Z" fill="currentColor" stroke="none" />
     </svg>
   );
 }

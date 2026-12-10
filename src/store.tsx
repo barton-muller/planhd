@@ -3,8 +3,8 @@ import { emptyState, hm, mergeState, now, startRunning, stopRunning, uid, type C
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
 
-export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
-const DEFAULTS: Settings = { sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
+export interface Settings { team: 'mouse' | 'fox'; sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
+const DEFAULTS: Settings = { team: 'mouse', sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
 const loadSettings = (): Settings => {
   try { return { ...DEFAULTS, ...JSON.parse(lsGet('settings') ?? '{}') }; } catch { return DEFAULTS; }
 };
@@ -50,6 +50,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setReady(true);
     })();
   }, [demo, commit]);
+
+  // Team mouse is blue, team fox is Flexoki orange: one attribute drives the accent colour everywhere.
+  useEffect(() => {
+    document.documentElement.dataset.team = settings.team;
+  }, [settings.team]);
 
   const setSettings = useCallback((p: Partial<Settings>) => {
     setSettingsState((s) => {

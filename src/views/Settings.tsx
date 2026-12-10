@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { COLORS, emptyState, liveList, mergeState, type Color, type State } from '../model';
 import { GithubMark, GoogleMark, Ic, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
+import { Mascot, Wordmark } from '../brand/mascot';
 import { authAvailable, clearAuth, installUrl, listRepos, loadAuth, rememberReturn, startSignIn, type AuthState, type RepoChoice } from '../auth';
 import { configured } from '../sync';
 import { BRAND } from '../brand';
@@ -75,6 +76,22 @@ export function Settings() {
 
   return (
     <div className="set">
+      <section className="sec" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+        <Mascot team={settings.team} size={64} animate label="PlanHD mascot" />
+        <div><Wordmark size={26} /><div className="muted" style={{ fontSize: 13 }}>Plan, high definition. Also PhD.</div></div>
+      </section>
+
+      <Sec icon="flag" title="Team">
+        <p className="muted" style={{ margin: '0 0 10px', fontSize: 14 }}>Picks the mascot and the main colour of the app. Mouse is blue, fox is Flexoki orange.</p>
+        <div className="teams">
+          {([['mouse', 'Team mouse', 'Blue', 'var(--blue)'], ['fox', 'Team fox', 'Orange', 'var(--orange)']] as const).map(([k, n, c, v]) => (
+            <button key={k} className="team" aria-pressed={settings.team === k} onClick={() => setSettings({ team: k })} style={{ '--accent': v } as React.CSSProperties}>
+              <Mascot team={k} size={84} /><b>{n}</b><small>{c}</small>
+            </button>
+          ))}
+        </div>
+      </Sec>
+
       <Sec icon="folder" title="Projects">
         {liveList(s.projects).sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
           <div key={p.id} className="prow">
@@ -200,7 +217,7 @@ export function Settings() {
           <label className="btn" style={{ margin: 0 }}><Ic n="upload" size={18} /> Import<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label>
         </div>
       </Sec>
-      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}>Version {__BUILD__} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
+      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · Version {__BUILD__} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
     </div>
   );
 }

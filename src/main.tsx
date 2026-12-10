@@ -6,7 +6,8 @@ import { StoreProvider } from './store';
 import { finishSignIn } from './auth';
 import { registerSW } from 'virtual:pwa-register';
 
-registerSW({
+// When the app runs from the bundled files inside the Tauri shell (tauri: / tauri.localhost) a service worker is not needed.
+if (location.protocol !== 'tauri:' && !/(^|\.)tauri\.localhost$/.test(location.hostname)) registerSW({
   immediate: true,
   onRegisteredSW(_url, reg) {
     if (!reg) return;
