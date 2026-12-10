@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" class="anim" style="overflow:visible" role="img" aria-label="planhd"><style>
+.anim .all{transform-origin:60px 100px;animation:pl-hop 2.4s cubic-bezier(.3,.7,.4,1) infinite}
+@keyframes pl-hop{0%,100%{transform:none}10%{transform:scale(1.07,.9)}34%{transform:translateY(-15px) scale(.95,1.07)}60%{transform:translateY(0) scale(1.08,.9)}72%{transform:scale(.98,1.03)}86%{transform:none}}
+.anim .eye{transform-box:fill-box;transform-origin:center;animation:pl-blink 4.4s infinite}
+@keyframes pl-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+.anim .tail{transform-origin:90px 84px;animation:pl-wag 1.4s ease-in-out infinite alternate}
+@keyframes pl-wag{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}
+.anim .ear-l,.anim .ear-r{transform-box:fill-box;transform-origin:50% 100%;animation:pl-twitch 6s infinite}
+.anim .ear-r{animation-delay:1.3s}
+@keyframes pl-twitch{0%,92%,100%{transform:none}95%{transform:rotate(-9deg)}98%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+</style><g class="all"><g class="tail"><path d="M92 78 C109 68 120 86 113 98 C107 104 100 98 92 90 Z" fill="#BC5215" stroke="none"/></g><path d="M27 64.0 L60 86 L93 64.0 V96 A33 9 0 0 1 27 96 Z" fill="#BC5215"/><path class="ear-l" d="M17 45 L22 14 L48 26 Z" fill="#BC5215" stroke="none"/><path class="ear-r" d="M103 45 L98 14 L72 26 Z" fill="#BC5215" stroke="none"/><path d="M60 16 L108 48 L60 80 L12 48 Z" fill="#BC5215" stroke="#FFFCF0" stroke-width="9" stroke-linejoin="miter" paint-order="stroke"/><circle class="eye" cx="46" cy="46" r="4" fill="#5d2d12"/><circle class="eye" cx="74" cy="46" r="4" fill="#5d2d12"/><path d="M46.5 71 L73.5 71 L60 80 Z" fill="#5d2d12"/></g></svg>

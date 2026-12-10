@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" class="anim" style="overflow:visible" role="img" aria-label="planhd"><style>
+.anim .all{transform-origin:60px 100px;animation:pl-hop 2.4s cubic-bezier(.3,.7,.4,1) infinite}
+@keyframes pl-hop{0%,100%{transform:none}10%{transform:scale(1.07,.9)}34%{transform:translateY(-15px) scale(.95,1.07)}60%{transform:translateY(0) scale(1.08,.9)}72%{transform:scale(.98,1.03)}86%{transform:none}}
+.anim .eye{transform-box:fill-box;transform-origin:center;animation:pl-blink 4.4s infinite}
+@keyframes pl-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+.anim .tail{transform-origin:90px 84px;animation:pl-wag 1.4s ease-in-out infinite alternate}
+@keyframes pl-wag{from{transform:rotate(-6deg)}to{transform:rotate(9deg)}}
+.anim .ear-l,.anim .ear-r{transform-box:fill-box;transform-origin:50% 100%;animation:pl-twitch 6s infinite}
+.anim .ear-r{animation-delay:1.3s}
+@keyframes pl-twitch{0%,92%,100%{transform:none}95%{transform:rotate(-9deg)}98%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+</style><g class="all"><g class="tail"><path d="M92 85 C108 86 112 94 106 101" fill="none" stroke="#205EA6" stroke-width="3.4" stroke-linecap="round"/><circle cx="106" cy="102" r="3.4" fill="#205EA6"/><path d="M103 104 L109 104 L112 112 Q106 114 100 112 Z" fill="#205EA6"/></g><path d="M27 56 V90 A33 9 0 0 0 93 90 V56 Z" fill="#d7e0e3" stroke="#205EA6" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="10"/><g class="ear-l"><circle cx="30" cy="27" r="11.5" fill="#d7e0e3" stroke="#205EA6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g><g class="ear-r"><circle cx="90" cy="27" r="11.5" fill="#d7e0e3" stroke="#205EA6" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M60 16 L108 48 L60 80 L12 48 Z" fill="#d7e0e3" stroke="#205EA6" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="10"/><circle class="eye" cx="46" cy="46" r="4" fill="#205EA6"/><circle class="eye" cx="74" cy="46" r="4" fill="#205EA6"/><path d="M46.5 71 L73.5 71 L60 80 Z" fill="#205EA6"/></g></svg>
