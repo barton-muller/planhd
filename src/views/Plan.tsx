@@ -225,7 +225,7 @@ export function Plan() {
         <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
         <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
         <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
-        {date !== todayKey && <IconBtn n="calendar" label="Back to today" onClick={() => setDate(todayKey)} />}
+        {date !== todayKey && <IconBtn n="today" label="Back to today" onClick={() => setDate(todayKey)} />}
         <span className="sp" />
         <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
       </div>

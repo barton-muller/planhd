@@ -64,7 +64,7 @@ function Row({ t, today }: { t: Task; today: string }) {
         )}
       </div>
       <div className="acts">
-        <IconBtn n="sun" label={flagged ? 'Remove from today' : 'Do today'} on={flagged} onClick={() => put('tasks', { id: t.id, today: flagged ? undefined : today })} />
+        <IconBtn n="today" label={flagged ? 'Remove from today' : 'Do today'} on={flagged} onClick={() => put('tasks', { id: t.id, today: flagged ? undefined : today })} />
         {!done && <IconBtn n="calplus" label="Place on the day" onClick={plan} />}
         {!done && <IconBtn n="play" size={18} label={`Start timer on ${t.title}`} className="rec-i" onClick={() => start({ task: t.id, project: t.project, desc: t.title })} />}
       </div>
@@ -104,14 +104,14 @@ export function Tasks() {
           <DatePick value={due} onChange={setDue} />
           <ProjectPick s={s} value={project} onChange={setProject} />
           <Est value={est} onChange={setEst} />
-          <IconBtn n="sun" label="Do today" on={flag} onClick={() => setFlag(!flag)} />
+          <IconBtn n="today" label="Do today" on={flag} onClick={() => setFlag(!flag)} />
           <span className="sp" />
           <button type="submit" className="ib fill" aria-label="Add task" title="Add task"><Ic n="plus" /></button>
         </div>
       </form>
       <div className="seg" role="group" aria-label="Filter">
         <button aria-pressed={view === 'all'} onClick={() => setView('all')}><Ic n="tasks" size={16} />{open.length}</button>
-        <button aria-pressed={view === 'today'} onClick={() => setView('today')}><Ic n="sun" size={16} />{open.filter(isToday).length}</button>
+        <button aria-pressed={view === 'today'} onClick={() => setView('today')}><Ic n="today" size={16} />{open.filter(isToday).length}</button>
       </div>
       {groups.map((g) => (
         <section key={g.prio} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
@@ -119,7 +119,7 @@ export function Tasks() {
           {g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}
         </section>
       ))}
-      {!groups.length && <p className="muted">{view === 'today' ? 'Nothing for today. Tap the sun on a task, or triage your inbox.' : 'No tasks yet.'}</p>}
+      {!groups.length && <p className="muted">{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</p>}
       {done.length > 0 && (
         <>
           <div className="ghd"><IconBtn n={showDone ? 'chevd' : 'chevr'} size={16} className="tiny" label={showDone ? 'Hide completed' : 'Show completed'} onClick={() => setShowDone(!showDone)} />Completed<span className="n">{done.length}</span></div>

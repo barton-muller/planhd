@@ -33,9 +33,20 @@ const P = {
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 } satisfies Record<string, ReactNode>;
 
-export type IconName = keyof typeof P | 'play' | 'stop';
+export type IconName = keyof typeof P | 'play' | 'stop' | 'today';
+
+// A calendar page showing today's day of the month.
+function Today({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 9.5h18" />
+      <text x="12" y="18.2" textAnchor="middle" fontSize="8.6" fontWeight="700" fontFamily="ui-sans-serif,system-ui,sans-serif" fill="currentColor" stroke="none">{new Date().getDate()}</text>
+    </svg>
+  );
+}
 
 export function Ic({ n, size = 20, tint = false }: { n: IconName; size?: number; tint?: boolean }) {
+  if (n === 'today') return <Today size={size} />;
   if (n === 'play') return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>;
   if (n === 'stop') return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
   return (
