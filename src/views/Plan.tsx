@@ -375,7 +375,7 @@ export function Plan() {
 
       {selBox && (
         <Sheet title="Timebox" onClose={close}>
-          <div className="row"><b style={{ flex: 1 }}>{taskTitle(selBox.task)}</b><IconBtn n="x" label="Close" onClick={close} /></div>
+          <div className="row"><ProjectPick s={s} value={s.tasks[selBox.task]?.project} onChange={(project) => put('tasks', { id: selBox.task, project })} /><b style={{ flex: 1 }}>{taskTitle(selBox.task)}</b><IconBtn n="x" label="Close" onClick={close} /></div>
           {times(selBox.start, selBox.end, (t) => saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }), (t) => { if (t > selBox.start) saveBox(selBox.id, { end: t }); })}
           <div className="actgrid">
             <button className="btn" onClick={() => { start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) }); close(); }}><Ic n="play" size={16} /> Track now</button>
@@ -387,13 +387,16 @@ export function Plan() {
       )}
       {selEntry && (
         <Sheet title="Tracked time" onClose={close}>
-          <div className="row"><b style={{ flex: 1 }}>Tracked time</b><span className="muted num">{dur(selEntry.end - selEntry.start)}</span><IconBtn n="x" label="Close" onClick={close} /></div>
-          <input aria-label="Description" placeholder="Description" value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
-          <div className="row"><span className="muted" style={{ fontSize: 13 }}>Project</span><ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} /></div>
+          <div className="row">
+            <ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} />
+            <input aria-label="Description" placeholder="What was it?" style={{ flex: 1, minWidth: 0 }} value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
+            <IconBtn n="x" label="Close" onClick={close} />
+          </div>
           <div className="fgrid one">
             <label className="f">Start<input type="datetime-local" value={toLocalInput(selEntry.start)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (!Number.isNaN(t)) put('entries', { id: selEntry.id, start: t, end: Math.max(selEntry.end - selEntry.start + t, t + 60000) } as Partial<Entry>); }} /></label>
             <label className="f">End<input type="datetime-local" value={toLocalInput(selEntry.end)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (t > selEntry.start) put('entries', { id: selEntry.id, end: t } as Partial<Entry>); }} /></label>
           </div>
+          <p className="muted num" style={{ margin: '0 0 2px', fontSize: 13 }}>{dur(selEntry.end - selEntry.start)}</p>
           <div className="actgrid">
             <button className="btn rec wide" onClick={() => { start({ desc: selEntry.desc, project: selEntry.project, task: selEntry.task }); close(); }}><Ic n="play" size={16} /> Continue this</button>
             <button className="btn danger wide" onClick={() => { remove('entries', selEntry.id); close(); }}><Ic n="trash" size={18} /> Delete entry</button>
@@ -408,9 +411,9 @@ export function Plan() {
       )}
       {selEvent && (
         <Sheet title="Calendar event" onClose={close}>
-          <div className="row"><b style={{ flex: 1 }}>{selEvent.title}</b><IconBtn n="x" label="Close" onClick={close} /></div>
+          <div className="row"><ProjectPick s={s} value={evProject(selEvent)} onChange={(project) => setEvProject(selEvent, project)} /><b style={{ flex: 1 }}>{selEvent.title}</b><IconBtn n="x" label="Close" onClick={close} /></div>
           {times(selEvent.start, selEvent.end, (t) => { if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }, (t) => { if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); })}
-          <div className="row"><span className="muted" style={{ fontSize: 13 }}>Project (also for future events with this name)</span><ProjectPick s={s} value={evProject(selEvent)} onChange={(project) => setEvProject(selEvent, project)} /></div>
+          <p className="muted" style={{ margin: '0 0 2px', fontSize: 12.5 }}>The project also applies to future events with this name.</p>
           <div className="actgrid">
             <button className="btn" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={16} /> Track now</button>
             <button className="btn" onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
