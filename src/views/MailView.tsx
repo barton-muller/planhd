@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from '../icons';
-import { IconBtn, PrioPick, ProjectPick } from '../ui';
+import { IconBtn } from '../ui';
 import type { FullMail } from '../google';
-import type { Prio, State } from '../model';
 
 // Mail from HTML conversion arrives with runs of blank lines, odd spaces and invisible characters.
 export const tidy = (t: string) =>
@@ -28,8 +27,7 @@ function Screen({ children }: { children: ReactNode }) {
 }
 
 interface ViewProps {
-  s: State; subject: string; from: string; full: FullMail | null;
-  prio: Prio; setPrio(p: Prio): void; project?: string; setProject(p: string | undefined): void;
+  subject: string; from: string; full: FullMail | null;
   onClose(): void; onTodo(): void; onRead(): void; onArchive(): void; onSnooze(): void; onTrash(): void;
   onSend(text: string): Promise<boolean>;
 }
@@ -50,8 +48,6 @@ export function MailView(p: ViewProps) {
       <div className="mv-bar">
         <IconBtn n="chevl" label="Back" onClick={p.onClose} />
         <span className="sp" />
-        <PrioPick value={p.prio} onChange={p.setPrio} />
-        <ProjectPick s={p.s} value={p.project} onChange={p.setProject} />
         <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={p.onTodo}><Ic n="plus" size={18} /></button>
         <IconBtn n="eye" label="Mark as read" onClick={p.onRead} />
         <IconBtn n="archive" label="Archive (moves to All Mail)" onClick={p.onArchive} />

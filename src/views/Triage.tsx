@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { addDays, dateKey, withTime, type Prio } from '../model';
+import { addDays, dateKey, withTime } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PrioPick, ProjectPick, useUi } from '../ui';
+import { IconBtn, useUi } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
 import { get, set } from '../storage';
 import { loadAuth } from '../auth';
 import { Compose, MailView } from './MailView';
+import { TaskModal } from './TaskForm';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
 const DEMO: Card[] = [
@@ -26,8 +27,7 @@ export function Triage() {
   const [cards, setCards] = useState<Card[]>(demo ? DEMO : []);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [prio, setPrio] = useState<Prio>(0);
-  const [project, setProject] = useState<string | undefined>();
+  const [editId, setEditId] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [full, setFull] = useState<G.FullMail | null>(null);
   const [note, setNote] = useState('');
@@ -77,7 +77,11 @@ export function Triage() {
     if (demo) { setCards((x) => x.filter((y) => y.key !== c.key)); return; }
     put('triage', { id: c.key, decision, subject: c.subject, from: c.from, task, until: decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined });
   };
-  const todo = (c: Card) => rec(c, 'todo', put('tasks', { title: c.subject, prio, project, source: { kind: c.kind, ref: c.key, url: c.url } }));
+  const todo = (c: Card) => {
+    const id = put('tasks', { title: c.subject, prio: 0, source: { kind: c.kind, ref: c.key, url: c.url } });
+    rec(c, 'todo', id);
+    setEditId(id);
+  };
   const guard = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } };
   const archive = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.archiveMail(c.mailId!)))) rec(c, 'read'); };
   const read = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.markRead(c.mailId!)))) rec(c, 'read'); };
@@ -106,16 +110,14 @@ export function Triage() {
     <div>
       <div className="row" style={{ margin: '8px 0 4px' }}>
         <span className="muted num" style={{ marginRight: 6 }}>{list.length}</span>
-        <span className="muted" style={{ fontSize: 12 }}>New to-do:</span>
-        <PrioPick value={prio} onChange={setPrio} />
-        <ProjectPick s={s} value={project} onChange={setProject} />
         <span className="sp" />
         {(gmail || demo) && <IconBtn n="edit" label="New email" onClick={() => setCompose(true)} />}
       </div>
       {note && <p className="status ok" role="status"><Ic n="check" size={16} />{note}</p>}
       {err && <p className="err" role="alert">{err}</p>}
+      {editId && <TaskModal id={editId} onClose={() => setEditId(null)} />}
       {compose && <Compose onClose={() => setCompose(false)} onSend={sendNew} />}
-      {openCard && <MailView s={s} subject={openCard.subject} from={openCard.from} full={full} prio={prio} setPrio={setPrio} project={project} setProject={setProject} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => void read(openCard)} onArchive={() => void archive(openCard)} onSnooze={() => rec(openCard, 'snooze')} onTrash={() => void trash(openCard)} onSend={sendReply} />}
+      {openCard && <MailView subject={openCard.subject} from={openCard.from} full={full} onClose={() => setOpenKey(null)} onTodo={() => todo(openCard)} onRead={() => void read(openCard)} onArchive={() => void archive(openCard)} onSnooze={() => rec(openCard, 'snooze')} onTrash={() => void trash(openCard)} onSend={sendReply} />}
       {!demo && !gmail && !gh && <p className="muted">Turn on Gmail under Google in <a href="#/settings">Settings</a>, or sign in with GitHub. Messages are fetched when you open them and are never saved.</p>}
       {list.map((c) => (
         <article className="mail" key={c.key}>

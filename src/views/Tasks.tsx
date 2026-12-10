@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, subtasks, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
+import { Est, TaskForm } from './TaskForm';
 import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projName, useUi, go } from '../ui';
 
 export const fmtDue = (k: string, today: string) => {
@@ -11,17 +12,10 @@ export const fmtDue = (k: string, today: string) => {
   return keyToDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-const Est = ({ value, onChange }: { value?: number; onChange: (v: number | undefined) => void }) => (
-  <label className="est" title="Estimate in minutes"><Ic n="clock" size={16} />
-    <input type="number" min={0} step={5} inputMode="numeric" aria-label="Estimate in minutes" placeholder="min" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : undefined)} />
-  </label>
-);
-
 function Row({ t, today }: { t: Task; today: string }) {
-  const { s, put, remove, start } = useStore();
+  const { s, put, start } = useStore();
   const { setArmed, wide } = useUi();
   const [open, setOpen] = useState(false);
-  const [sub, setSub] = useState('');
   const kids = subtasks(s, t.id);
   const flagged = !!t.today && t.today <= today;
   const done = !!t.done;
@@ -38,30 +32,7 @@ function Row({ t, today }: { t: Task; today: string }) {
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
           {t.source?.url && <a href={t.source.url} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source.kind}`}><Ic n={t.source.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}
         </div>
-        {open && (
-          <div className="edit">
-            <input aria-label="Title" value={t.title} onChange={(e) => put('tasks', { id: t.id, title: e.target.value })} />
-            <textarea aria-label="Notes" placeholder="Notes" value={t.notes ?? ''} onChange={(e) => put('tasks', { id: t.id, notes: e.target.value })} />
-            <div className="row">
-              <PrioPick value={t.prio} onChange={(prio) => put('tasks', { id: t.id, prio })} />
-              <DatePick value={t.due} onChange={(due) => put('tasks', { id: t.id, due })} />
-              <ProjectPick s={s} value={t.project} onChange={(project) => put('tasks', { id: t.id, project })} />
-              <Est value={t.est} onChange={(est) => put('tasks', { id: t.id, est })} />
-              <span className="sp" />
-              <IconBtn n="trash" label="Delete task" onClick={() => { remove('tasks', t.id); kids.forEach((k) => remove('tasks', k.id)); }} />
-            </div>
-            {kids.map((k) => (
-              <div className="sub" key={k.id}>
-                <button className={`ring p0${k.done ? ' on' : ''}`} aria-label={k.done ? 'Mark subtask not done' : 'Mark subtask done'} onClick={() => put('tasks', { id: k.id, done: k.done ? undefined : Date.now() })}>{k.done && <Ic n="check" />}</button>
-                <input aria-label="Subtask" value={k.title} onChange={(e) => put('tasks', { id: k.id, title: e.target.value })} />
-                <IconBtn n="x" size={16} label="Delete subtask" className="tiny" onClick={() => remove('tasks', k.id)} />
-              </div>
-            ))}
-            <form className="sub" onSubmit={(e) => { e.preventDefault(); if (sub.trim()) { put('tasks', { title: sub.trim(), prio: 0, parent: t.id, project: t.project }); setSub(''); } }}>
-              <Ic n="plus" size={18} /><input aria-label="New subtask" placeholder="Add subtask" value={sub} onChange={(e) => setSub(e.target.value)} />
-            </form>
-          </div>
-        )}
+        {open && <TaskForm t={t} />}
       </div>
       <div className="acts">
         <IconBtn n="today" label={flagged ? 'Remove from today' : 'Do today'} on={flagged} onClick={() => put('tasks', { id: t.id, today: flagged ? undefined : today })} />
