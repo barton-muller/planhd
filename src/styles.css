@@ -282,3 +282,6 @@ details summary{cursor:pointer;color:var(--tx2);padding:6px 0}
 .blk .rs{touch-action:pan-y}
 .blk.lifted{box-shadow:0 8px 22px rgba(0,0,0,.5);transform:scale(1.03);z-index:6}
 .shade{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--bg2) 70%,var(--bg));pointer-events:none}
+
+.colhead span{gap:5px;align-items:center}
+.colhead b{font-size:12px;font-weight:600;color:var(--tx)}

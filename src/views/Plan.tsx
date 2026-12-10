@@ -362,7 +362,6 @@ export function Plan() {
           <span className="sp" />
           <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
         </div>
-        <p className="sum num">{durShort(planned)} planned · {durShort(tracked)} tracked{busy > 0 && <> · {durShort(busy)} on calendar</>}</p>
         {err && <p className="err" role="alert">{err}</p>}
         {allDay.length > 0 && <div className="allday">All day: {allDay.map((e) => e.title).join(' · ')}</div>}
         {(tray.length > 0 || (armed && s.tasks[armed])) && (
@@ -371,7 +370,7 @@ export function Plan() {
             {armed && !tray.some((t) => t.id === armed) && s.tasks[armed] && <button className="chip" aria-pressed onClick={() => setArmed(null)}>{s.tasks[armed]!.title}</button>}
           </div>
         )}
-        <div className="colhead" aria-hidden="true"><span /><span title="Calendar"><Ic n="calendar" size={16} /></span><span title="Plan"><Ic n="calplus" size={16} /></span><span title="Tracked"><Ic n="clock" size={16} /></span></div>
+        <div className="colhead"><span /><span title="Calendar: time on your calendar"><Ic n="calendar" size={16} /><b className="num">{busy ? durShort(busy) : '–'}</b></span><span title="Plan: time planned"><Ic n="calplus" size={16} /><b className="num">{planned ? durShort(planned) : '–'}</b></span><span title="Tracked: time tracked"><Ic n="clock" size={16} /><b className="num">{tracked ? durShort(tracked) : '–'}</b></span></div>
       </div>
 
       {selBox && (

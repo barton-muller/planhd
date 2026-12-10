@@ -72,9 +72,11 @@ export const dur = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 3600)}:${p2(Math.floor((s % 3600) / 60))}:${p2(s % 60)}`;
 };
+// Rounded to the nearest minute: 45m, 2h, 7h 15m.
 export const durShort = (ms: number) => {
   const m = Math.round(ms / 60000);
-  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? p2(m % 60) : ''}`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return h === 0 ? `${m}m` : r === 0 ? `${h}h` : `${h}h ${r}m`;
 };
 
 // ---- merge: per record, newest updatedAt wins, deletes are tombstones ----
