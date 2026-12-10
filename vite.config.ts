@@ -1,7 +1,10 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
 import { BRAND } from './src/brand';
+
+const build = (() => { try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'dev'; } })();
 
 // Content Security Policy as a meta tag (GitHub Pages cannot set headers). Scripts only from this site and Google's sign-in script;
 // connections only to the services the app talks to. Data read from the repo is untrusted and is only ever rendered as text.
@@ -31,6 +34,7 @@ const csp = (): Plugin => {
 
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(build) },
   plugins: [
     react(),
     csp(),

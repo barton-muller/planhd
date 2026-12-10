@@ -58,6 +58,7 @@ export function Triage() {
   const todo = (c: Card) => rec(c, 'todo', put('tasks', { title: c.subject, prio, project, source: { kind: c.kind, ref: c.key, url: c.url } }));
   const guard = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } };
   const archive = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.archiveMail(c.mailId!)))) rec(c, 'read'); };
+  const read = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.markRead(c.mailId!)))) rec(c, 'read'); };
   const trash = async (c: Card) => { if (!c.mailId || demo || (await guard(() => G.trashMail(c.mailId!)))) rec(c, 'drop'); };
 
   const toggle = async (c: Card) => {
@@ -121,7 +122,8 @@ export function Triage() {
             )}
             <div className="acts">
               <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
-              <button className="ib" aria-label={c.kind === 'mail' ? 'Archive' : 'Mark read'} title={c.kind === 'mail' ? 'Archive' : 'Mark read'} onClick={() => void archive(c)}><Ic n="archive" size={18} /></button>
+              <button className="ib" aria-label="Mark as read" title="Mark as read (stays in the inbox)" onClick={() => void read(c)}><Ic n="eye" size={18} /></button>
+              {c.kind === 'mail' && <button className="ib" aria-label="Archive" title="Archive (moves to All Mail)" onClick={() => void archive(c)}><Ic n="archive" size={18} /></button>}
               <button className="ib" aria-label="Snooze until tomorrow" title="Snooze until tomorrow" onClick={() => rec(c, 'snooze')}><Ic n="clock" size={18} /></button>
               {c.kind === 'mail' ? <button className="ib" aria-label="Delete (move to Trash)" title="Delete (move to Trash)" onClick={() => void trash(c)}><Ic n="trash" size={18} /></button>
                 : <button className="ib" aria-label="Drop" title="Drop" onClick={() => rec(c, 'drop')}><Ic n="x" size={18} /></button>}

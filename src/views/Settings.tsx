@@ -136,6 +136,7 @@ export function Settings() {
 
       <h2>Data</h2>
       <div className="row"><button className="btn" onClick={exportJson}>Export JSON</button><label className="btn" style={{ margin: 0 }}>Import JSON<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label></div>
+      <p className="muted" style={{ fontSize: 12, marginTop: 24 }}>Version {__BUILD__}</p>
     </div>
   );
 }

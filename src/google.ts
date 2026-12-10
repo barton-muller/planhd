@@ -146,6 +146,9 @@ export async function sendMail(o: { to: string; subject: string; body: string; t
   return api<{ id: string }>(`${G}/messages/send`, { method: 'POST', body: JSON.stringify({ raw, threadId: o.threadId }) });
 }
 export const trashMail = (id: string) => api<unknown>(`${G}/messages/${id}/trash`, { method: 'POST' });
+export const markRead = (id: string) =>
+  api<unknown>(`${G}/messages/${id}/modify`, { method: 'POST', body: JSON.stringify({ removeLabelIds: ['UNREAD'] }) });
+// Archive = out of the inbox (it stays under All Mail in Gmail).
 export const archiveMail = (id: string) =>
   api<unknown>(`${G}/messages/${id}/modify`, { method: 'POST', body: JSON.stringify({ removeLabelIds: ['INBOX', 'UNREAD'] }) });
 export const mailUrl = (id: string) => `https://mail.google.com/mail/u/0/#inbox/${id}`;
