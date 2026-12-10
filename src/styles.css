@@ -241,3 +241,7 @@ details summary{cursor:pointer;color:var(--tx2);padding:6px 0}
 @media(prefers-color-scheme:dark){.gbtn{background:#131314;color:#e3e3e3;border-color:#8e918f}}
 .repolist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .repolist .btn{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}
+
+.planhead{position:sticky;top:0;z-index:25;background:var(--bg);margin:0 -14px 6px;padding:0 14px 6px;box-shadow:0 1px 0 var(--ui)}
+@media(min-width:1000px){.planhead{margin:0 -16px 6px;padding:0 16px 6px}}
+.pinch{touch-action:pan-y}

@@ -1,18 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveList, withTime, type Box, type Entry, type Id } from '../model';
 import { Ic } from '../icons';
 import { IconBtn, Pop, ProjectPick, cvar, projColor, useNow, useUi } from '../ui';
 import * as G from '../google';
-import { get, set } from '../storage';
+import { get, lsGet, lsSet, set } from '../storage';
 
 // Events by calendars and day, kept on this device so the day opens without waiting for Google.
 const evCache = new Map<string, G.CalEvent[]>();
 const evReady = get<Record<string, G.CalEvent[]>>('evcache').then((o) => { for (const [k, v] of Object.entries(o ?? {})) if (!evCache.has(k)) evCache.set(k, v); }).catch(() => {});
 const persist = () => void set('evcache', Object.fromEntries([...evCache].slice(-24)));
 
-const START_H = 6, END_H = 24, HH = 52, SNAP = 15;
-const H = (END_H - START_H) * HH;
+const SNAP = 15, MIN_HH = 24, MAX_HH = 160;
 const snap = (ms: number) => Math.round(ms / (SNAP * 60000)) * SNAP * 60000;
 const toLocalInput = (ts: number) => `${dateKey(ts)}T${hm(ts)}`;
 const fromLocalInput = (v: string) => { const [d, t] = v.split('T'); return d && t ? withTime(d, t) : NaN; };
@@ -39,6 +38,13 @@ function layout(items: Item[]): Placed[] {
 
 export function Plan() {
   const { s, put, remove, start, stop, settings, demo } = useStore();
+  const START_H = settings.dayStart, END_H = settings.dayEnd;
+  const [HH, setHh] = useState(() => Math.min(MAX_HH, Math.max(MIN_HH, Number(lsGet('planhh')) || 52)));
+  const H = (END_H - START_H) * HH;
+  const hhRef = useRef(HH);
+  hhRef.current = HH;
+  const anchor = useRef<number | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const todayKey = dateKey(Date.now());
   const [date, setDate] = useState(todayKey);
   const { armed, setArmed } = useUi();
@@ -187,7 +193,8 @@ export function Plan() {
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); setEvents((xs) => xs.map((x) => (same(x) ? ev : x))); }
   };
 
-  const lane = (items: Item[], kind: 'plan' | 'track' | 'cal') => layout(items).map((it) => {
+  const winA = a + START_H * 3600000, winB = a + END_H * 3600000;
+  const lane = (items: Item[], kind: 'plan' | 'track' | 'cal') => layout(items.filter((i) => i.end > winA && i.start < winB)).map((it) => {
     const top = yClamp(it.start), h = Math.max(16, yClamp(it.end) - top);
     const style: CSSProperties & Record<string, string | number> = { top, height: h, left: `calc(${(it.col / it.cols) * 100}% + 3px)`, width: `calc(${100 / it.cols}% - 6px)`, right: 'auto', '--c': it.color ?? 'var(--base)' };
     const selected = sel?.kind === it.kind && sel.id === it.id;
@@ -221,8 +228,46 @@ export function Plan() {
     );
   });
 
+  // Pinch (two fingers) or ctrl + wheel changes the hour height, keeping the middle of the screen in place.
+  const zoomTo = (next: number) => {
+    const el = wrapRef.current;
+    const sc = el?.closest('[data-scroll]') as HTMLElement | null;
+    const clamped = Math.min(MAX_HH, Math.max(MIN_HH, next));
+    if (!el || !sc || clamped === hhRef.current) return;
+    const gridTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    anchor.current = (sc.scrollTop + sc.clientHeight / 2 - gridTop) / hhRef.current;
+    hhRef.current = clamped;
+    setHh(clamped);
+  };
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    const sc = el?.closest('[data-scroll]') as HTMLElement | null;
+    if (el && sc && anchor.current !== null) {
+      const gridTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      sc.scrollTop = gridTop + anchor.current * HH - sc.clientHeight / 2;
+      anchor.current = null;
+    }
+  }, [HH]);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    let d0 = 0, h0 = 0;
+    const dist = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const ts = (e: TouchEvent) => { if (e.touches.length === 2) { d0 = dist(e.touches); h0 = hhRef.current; } };
+    const tm = (e: TouchEvent) => { if (e.touches.length === 2 && d0) { if (e.cancelable) e.preventDefault(); zoomTo(h0 * (dist(e.touches) / d0)); } };
+    const te = () => { if (d0) { d0 = 0; lsSet('planhh', String(Math.round(hhRef.current))); } };
+    const wh = (e: WheelEvent) => { if (e.ctrlKey) { e.preventDefault(); zoomTo(hhRef.current * Math.exp(-e.deltaY / 400)); lsSet('planhh', String(Math.round(hhRef.current))); } };
+    el.addEventListener('touchstart', ts, { passive: true });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', te);
+    el.addEventListener('touchcancel', te);
+    el.addEventListener('wheel', wh, { passive: false });
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te); el.removeEventListener('wheel', wh); };
+  }, []);
+
   const hours = Array.from({ length: END_H - START_H }, (_, i) => START_H + i);
-  const nowY = date === todayKey ? ((now - a) / 3600000 - START_H) * HH : -1;
+  const nowRaw = date === todayKey ? ((now - a) / 3600000 - START_H) * HH : -1;
+  const nowY = nowRaw >= 0 && nowRaw <= H ? nowRaw : -1;
   const selBox = sel?.kind === 'box' ? s.boxes[sel.id] : undefined;
   const selEntry = sel?.kind === 'entry' ? s.entries[sel.id] : undefined;
   const selEvent = sel?.kind === 'event' ? events.find((e) => evKey(e) === sel.id) : undefined;
@@ -237,6 +282,7 @@ export function Plan() {
   const dayLabel = date === todayKey ? 'Today' : keyToDate(date).toLocaleDateString(undefined, { weekday: 'long' });
   return (
     <div>
+      <div className="planhead">
       <div className="dayhead">
         <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
         <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
@@ -299,6 +345,9 @@ export function Plan() {
         </div>
       )}
 
+      </div>
+
+      <div className="pinch" ref={wrapRef}>
       <div className="grid" ref={gridRef}>
         <div className="lh" />
         <div className="lh" title="Calendar" aria-label="Calendar column"><Ic n="calendar" size={16} /></div>
@@ -308,6 +357,7 @@ export function Plan() {
         <div className="lane" style={laneVars}>{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
         <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
         <div className="lane" style={laneVars}>{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
+      </div>
       </div>
       {!connected && !demo && <p className="hint">Connect Google Calendar in Settings to see meetings in the calendar column.</p>}
     </div>

@@ -5,8 +5,8 @@ import { get, lsGet, lsSet, set } from './storage';
 import { listRepos, loadAuth } from './auth';
 import { BRAND } from './brand';
 
-export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean }
-const DEFAULTS: Settings = { sync: null, cals: [], mirror: false };
+export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
+const DEFAULTS: Settings = { sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
 const loadSettings = (): Settings => {
   try { return { ...DEFAULTS, ...JSON.parse(lsGet('settings') ?? '{}') }; } catch { return DEFAULTS; }
 };
