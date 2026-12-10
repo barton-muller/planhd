@@ -33,18 +33,19 @@ export function Stats() {
 
   return (
     <div className="stats">
-      <div className="row" style={{ margin: '14px 0' }}>
-        {[7, 14, 30, 90].map((n) => <button key={n} className="chip" aria-pressed={from === addDays(today, -(n - 1)) && to === today} onClick={() => preset(n)}>{n} days</button>)}
+      <div className="row" style={{ margin: '10px 0' }}>
+        <div className="seg" role="group" aria-label="Range">
+          {[7, 14, 30, 90].map((n) => <button key={n} aria-pressed={from === addDays(today, -(n - 1)) && to === today} onClick={() => preset(n)}>{n}d</button>)}
+        </div>
         <input type="date" aria-label="From" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
-        <span>to</span>
         <input type="date" aria-label="To" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
       </div>
-      <div className="row" style={{ gap: 28, margin: '8px 0 12px' }}>
-        <div><div className="muted" style={{ fontSize: 12 }}>Total</div><b className="num" style={{ fontSize: 24 }}>{hours(st.total)}</b></div>
-        <div><div className="muted" style={{ fontSize: 12 }}>Average per day</div><b className="num" style={{ fontSize: 24 }}>{hours(st.total / st.days.length)}</b></div>
-        <div><div className="muted" style={{ fontSize: 12 }}>Days tracked</div><b className="num" style={{ fontSize: 24 }}>{active}/{st.days.length}</b></div>
+      <div className="kpis">
+        <div><small>Total</small><b className="num">{hours(st.total)}</b></div>
+        <div><small>Per day</small><b className="num">{hours(st.total / st.days.length)}</b></div>
+        <div><small>Days tracked</small><b className="num">{active}/{st.days.length}</b></div>
       </div>
-      <div className="card">
+      <div>
         <svg viewBox={`0 0 ${W} ${Ht}`} role="img" aria-label={`Hours tracked per day, ${from} to ${to}, ${hours(st.total)} in total`}>
           {[0, 1, 2, 3, 4].map((i) => { const h = (max / 4) * i; return <g key={i}><line className="gridl" x1={L} x2={W} y1={y(h)} y2={y(h)} /><text x={L - 6} y={y(h) + 4} textAnchor="end">{Number.isInteger(h) ? h : h.toFixed(1)}h</text></g>; })}
           {st.days.map((d, i) => {
@@ -64,7 +65,7 @@ export function Stats() {
           })}
         </svg>
       </div>
-      <h2>By project</h2>
+      <h2>Projects</h2>
       <table>
         <thead><tr><th>Project</th><th className="r">Hours</th><th className="r">Share</th></tr></thead>
         <tbody>

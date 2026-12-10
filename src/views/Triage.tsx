@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, addDays, dateKey, withTime, type Prio } from '../model';
-import { ProjectSelect } from '../ui';
+import { addDays, dateKey, withTime, type Prio } from '../model';
+import { Ic } from '../icons';
+import { IconBtn, PrioPick, ProjectPick } from '../ui';
 import * as G from '../google';
 import { ghToken, listGithub, type GhItem } from '../github';
 
@@ -43,50 +44,45 @@ export function Triage() {
   const hidden = (k: string) => { const r = s.triage[k]; return !!r && !r.deleted && (r.decision !== 'snooze' || (r.until ?? 0) > t); };
   const list = cards.filter((c) => !hidden(c.key));
   const rec = (c: Card, decision: 'todo' | 'read' | 'drop' | 'snooze', task?: string) => {
-    const until = decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined;
     if (demo) { setCards((x) => x.filter((y) => y.key !== c.key)); return; }
-    put('triage', { id: c.key, decision, subject: c.subject, from: c.from, task, until });
+    put('triage', { id: c.key, decision, subject: c.subject, from: c.from, task, until: decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined });
   };
-  const todo = (c: Card) => {
-    const id = put('tasks', { title: c.subject, prio, project, source: { kind: c.kind, ref: c.key, url: c.url } });
-    rec(c, 'todo', id);
-  };
+  const todo = (c: Card) => rec(c, 'todo', put('tasks', { title: c.subject, prio, project, source: { kind: c.kind, ref: c.key, url: c.url } }));
   const read = async (c: Card) => {
     try { if (c.mailId) await G.archiveMail(c.mailId); rec(c, 'read'); }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
   };
 
-  if (!demo && !mail && !gh) {
-    return (
-      <div className="card" style={{ marginTop: 14 }}>
-        <p style={{ marginTop: 0 }}><b>Triage turns your inbox into decisions.</b> Each item becomes a to-do, is read and archived, snoozed to tomorrow, or dropped. Message bodies are never read or stored: only sender and subject.</p>
-        <p>Connect Gmail and Google Calendar, or add a GitHub token for review requests and assigned issues, in <a href="#/settings">Settings</a>.</p>
-      </div>
-    );
-  }
   return (
     <div>
-      <div className="row" style={{ margin: '14px 0 4px' }}>
-        <span className="muted">{list.length} to triage</span>
-        <button className="btn sm" onClick={() => void load()} disabled={busy}>{busy ? 'Loading…' : 'Refresh'}</button>
-        <span style={{ flex: 1 }} />
-        <select aria-label="Priority for new to-dos" value={prio} onChange={(e) => setPrio(Number(e.target.value) as Prio)}>{[3, 2, 1, 0].map((p) => <option key={p} value={p}>{PRIO_LABEL[p]} priority</option>)}</select>
-        <ProjectSelect s={s} value={project} onChange={setProject} label="Project for new to-dos" />
+      <div className="row" style={{ margin: '8px 0 4px' }}>
+        <span className="muted num" style={{ marginRight: 6 }}>{list.length}</span>
+        <span className="muted" style={{ fontSize: 12 }}>new to-dos get</span>
+        <PrioPick value={prio} onChange={setPrio} />
+        <ProjectPick s={s} value={project} onChange={setProject} />
+        <span className="sp" />
+        {!demo && <IconBtn n="refresh" label="Refresh inbox" onClick={() => void load()} disabled={busy} className={busy ? 'spin' : ''} />}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
+      {!demo && !mail && !gh && (
+        <p className="muted">Connect Gmail or a GitHub token in <a href="#/settings">Settings</a> to fill this inbox. Only sender and subject are read, never message bodies.</p>
+      )}
       {list.map((c) => (
         <article className="mail" key={c.key}>
-          <div><span className="badge">{c.badge}</span><span className="muted" style={{ fontSize: 13 }}>{c.from}</span></div>
-          <a href={c.url} target="_blank" rel="noreferrer" style={{ color: 'var(--tx)', fontWeight: 600, textDecoration: 'none' }}>{c.subject}</a>
-          <div className="acts">
-            <button className="btn sm pri" onClick={() => todo(c)}>To-do</button>
-            <button className="btn sm" onClick={() => void read(c)}>{c.kind === 'mail' ? 'Read, archive' : 'Read'}</button>
-            <button className="btn sm" onClick={() => rec(c, 'snooze')}>Snooze</button>
-            <button className="btn sm" onClick={() => rec(c, 'drop')}>Drop</button>
+          <span className="ico" title={c.badge}><Ic n={c.kind === 'mail' ? 'mail' : 'pr'} size={18} /></span>
+          <div className="body">
+            <div className="from">{c.from}{c.kind === 'github' ? ` · ${c.badge}` : ''}</div>
+            <a className="subj" href={c.url} target="_blank" rel="noreferrer">{c.subject}</a>
+            <div className="acts">
+              <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
+              <button className="ib" aria-label={c.kind === 'mail' ? 'Read and archive' : 'Mark read'} title={c.kind === 'mail' ? 'Read and archive' : 'Mark read'} onClick={() => void read(c)}><Ic n="archive" size={18} /></button>
+              <button className="ib" aria-label="Snooze until tomorrow" title="Snooze until tomorrow" onClick={() => rec(c, 'snooze')}><Ic n="clock" size={18} /></button>
+              <button className="ib" aria-label="Drop" title="Drop" onClick={() => rec(c, 'drop')}><Ic n="x" size={18} /></button>
+            </div>
           </div>
         </article>
       ))}
-      {!list.length && !busy && <p className="muted">Inbox zero. Nothing to triage.</p>}
+      {!list.length && !busy && (demo || mail || gh) && <p className="muted">Inbox zero.</p>}
     </div>
   );
 }

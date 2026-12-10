@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveList, withTime, type Box, type Entry, type Id } from '../model';
-import { Play, ProjectDot, ProjectSelect, cvar, projColor, useNow } from '../ui';
+import { Ic } from '../icons';
+import { IconBtn, Pop, ProjectPick, cvar, projColor, useNow, useUi } from '../ui';
 import * as G from '../google';
 
 const START_H = 6, END_H = 24, HH = 52, SNAP = 15;
@@ -34,7 +35,7 @@ export function Plan() {
   const { s, put, remove, start, stop, settings, demo } = useStore();
   const todayKey = dateKey(Date.now());
   const [date, setDate] = useState(todayKey);
-  const [armed, setArmed] = useState<Id | null>(null);
+  const { armed, setArmed } = useUi();
   const [sel, setSel] = useState<{ kind: Item['kind']; id: Id } | null>(null);
   const [events, setEvents] = useState<G.CalEvent[]>([]);
   const [err, setErr] = useState('');
@@ -62,7 +63,9 @@ export function Plan() {
 
   useEffect(() => {
     const y = date === todayKey ? ((Date.now() - a) / 3600000 - START_H) * HH : 2 * HH;
-    window.scrollTo({ top: Math.max(0, (gridRef.current?.offsetTop ?? 0) + y - 220) });
+    const sc = gridRef.current?.closest('[data-scroll]');
+    const top = Math.max(0, (gridRef.current?.offsetTop ?? 0) + y - 200);
+    if (sc && sc !== document.body) (sc as HTMLElement).scrollTo({ top }); else window.scrollTo({ top });
   }, [date, todayKey, a]);
 
   // ---- mirroring timeboxes to Google Calendar (one way, only when switched on) ----
@@ -190,67 +193,73 @@ export function Plan() {
     setSel({ kind: 'entry', id });
   };
 
+  const dayLabel = date === todayKey ? 'Today' : keyToDate(date).toLocaleDateString(undefined, { weekday: 'long' });
   return (
     <div>
       <div className="dayhead">
-        <button className="btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
-        <span className="ttl">{date === todayKey ? 'Today' : keyToDate(date).toLocaleDateString(undefined, { weekday: 'long' })}<span className="muted" style={{ fontWeight: 400, fontSize: 14 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></span>
-        <button className="btn" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>›</button>
-        {date !== todayKey && <button className="btn sm" onClick={() => setDate(todayKey)}>Today</button>}
-        <span className="sum num">Planned {durShort(planned)} · Tracked {durShort(tracked)}{busy > 0 && <> · Calendar {durShort(busy)}</>}</span>
+        <IconBtn n="chevl" label="Previous day" onClick={() => setDate(addDays(date, -1))} />
+        <h2 className="ttl" style={{ textTransform: 'none', letterSpacing: '-.01em', fontSize: 18, color: 'var(--tx)', margin: 0 }}>{dayLabel}<span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · {keyToDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></h2>
+        <IconBtn n="chevr" label="Next day" onClick={() => setDate(addDays(date, 1))} />
+        {date !== todayKey && <IconBtn n="calendar" label="Back to today" onClick={() => setDate(todayKey)} />}
+        <span className="sp" />
+        <IconBtn n="plus" label="Add a time entry" onClick={addEntry} />
       </div>
+      <p className="sum num">{durShort(planned)} planned · {durShort(tracked)} tracked{busy > 0 && <> · {durShort(busy)} in meetings</>}</p>
       {err && <p className="err" role="alert">{err}</p>}
       {allDay.length > 0 && <div className="allday">All day: {allDay.map((e) => e.title).join(' · ')}</div>}
 
       <div className="chips" aria-label="To plan">
         {tray.map((t) => <button key={t.id} className="chip" aria-pressed={armed === t.id} onClick={() => setArmed(armed === t.id ? null : t.id)}>{t.title}{t.est ? ` · ${durShort(t.est * 60000)}` : ''}</button>)}
-        <select aria-label="Add a task to this day" value="" onChange={(e) => { if (e.target.value) { put('tasks', { id: e.target.value, today: date }); setArmed(e.target.value); } }}>
-          <option value="">+ Add task to day…</option>
-          {others.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-        </select>
-        <button className="btn sm" onClick={addEntry}>+ Manual entry</button>
+        {armed && !tray.some((t) => t.id === armed) && s.tasks[armed] && <button className="chip" aria-pressed onClick={() => setArmed(null)}>{s.tasks[armed]!.title}</button>}
+        <Pop label="Add a task to this day" trigger={<Ic n="calplus" size={18} />}>
+          {(close) => (
+            <div className="menu">
+              {others.map((t) => <button key={t.id} className="mi" onClick={() => { put('tasks', { id: t.id, today: date }); setArmed(t.id); close(); }}>{t.title}</button>)}
+              {!others.length && <span className="muted" style={{ padding: 10 }}>No other open tasks</span>}
+            </div>
+          )}
+        </Pop>
       </div>
-      <p className="muted" style={{ fontSize: 13, margin: '4px 0 8px' }}>{armed ? `Tap a free spot in the Plan column to place “${taskTitle(armed)}”.` : 'Pick a task above, then tap the Plan column. Drag boxes to move, pull the bottom edge to resize. Solid = tracked.'}</p>
+      <p className="hint">{armed ? `Tap a free spot in the plan column to place “${taskTitle(armed)}”.` : 'Pick a task, then tap the plan column. Drag to move, pull the bottom edge to resize.'}</p>
 
       {selBox && (
-        <div className="card detail">
-          <div className="row"><b>{taskTitle(selBox.task)}</b><span className="muted"><ProjectDot s={s} id={s.tasks[selBox.task]?.project} /></span></div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <input type="time" aria-label="Start" value={hm(selBox.start)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }); }} />
-            <span>to</span>
-            <input type="time" aria-label="End" value={hm(selBox.end)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); if (t > selBox.start) saveBox(selBox.id, { end: t }); }} />
-            <button className="btn sm rec" onClick={() => start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) })}><Play /> Start</button>
-            <button className="btn sm" onClick={() => put('tasks', { id: selBox.task, done: Date.now() })}>Done</button>
-            <button className="btn sm" onClick={() => dropBox(selBox.id)}>Remove box</button>
-            <button className="btn sm ghost" onClick={() => setSel(null)}>Close</button>
-          </div>
+        <div className="detail">
+          <b style={{ flex: 1, minWidth: 120 }}>{taskTitle(selBox.task)}</b>
+          <input type="time" aria-label="Start" value={hm(selBox.start)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }); }} />
+          <input type="time" aria-label="End" value={hm(selBox.end)} onChange={(e) => { const t = withTime(dateKey(selBox.start), e.target.value); if (t > selBox.start) saveBox(selBox.id, { end: t }); }} />
+          <IconBtn n="play" size={18} label="Start timer" className="rec" onClick={() => start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) })} />
+          <IconBtn n="check" label="Mark task done" onClick={() => put('tasks', { id: selBox.task, done: Date.now() })} />
+          <IconBtn n="trash" label="Remove timebox" onClick={() => dropBox(selBox.id)} />
+          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
         </div>
       )}
       {selEntry && (
-        <div className="card detail"><div className="row">
-          <input aria-label="Description" style={{ flex: 1, minWidth: 140 }} placeholder="Description" value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
-          <ProjectSelect s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} />
+        <div className="detail">
+          <input aria-label="Description" style={{ flex: 1, minWidth: 130 }} placeholder="Description" value={selEntry.desc} onChange={(e) => put('entries', { id: selEntry.id, desc: e.target.value })} />
+          <ProjectPick s={s} value={selEntry.project} onChange={(project) => put('entries', { id: selEntry.id, project })} />
           <input type="datetime-local" aria-label="Start" defaultValue={toLocalInput(selEntry.start)} key={`s${selEntry.id}`} onBlur={(e) => { const t = fromLocalInput(e.target.value); if (t < selEntry.end) put('entries', { id: selEntry.id, start: t } as Partial<Entry>); }} />
           <input type="datetime-local" aria-label="End" defaultValue={toLocalInput(selEntry.end)} key={`e${selEntry.id}`} onBlur={(e) => { const t = fromLocalInput(e.target.value); if (t > selEntry.start) put('entries', { id: selEntry.id, end: t } as Partial<Entry>); }} />
           <span className="muted num">{dur(selEntry.end - selEntry.start)}</span>
-          <button className="btn sm" onClick={() => { remove('entries', selEntry.id); setSel(null); }}>Delete</button>
-          <button className="btn sm ghost" onClick={() => setSel(null)}>Close</button>
-        </div></div>
+          <IconBtn n="trash" label="Delete entry" onClick={() => { remove('entries', selEntry.id); setSel(null); }} />
+          <IconBtn n="x" label="Close" onClick={() => setSel(null)} />
+        </div>
       )}
       {sel?.kind === 'run' && run && (
-        <div className="card detail row"><b>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><button className="btn sm rec" onClick={() => { stop(); setSel(null); }}>Stop</button><button className="btn sm ghost" onClick={() => setSel(null)}>Close</button></div>
+        <div className="detail"><b style={{ flex: 1 }}>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><IconBtn n="stop" label="Stop timer" className="stop" onClick={() => { stop(); setSel(null); }} /><IconBtn n="x" label="Close" onClick={() => setSel(null)} /></div>
       )}
-      {selEvent && <div className="card detail row"><b>{selEvent.title}</b><span className="muted">{hm(selEvent.start)}–{hm(selEvent.end)} · Google Calendar</span><button className="btn sm ghost" onClick={() => setSel(null)}>Close</button></div>}
+      {selEvent && <div className="detail"><b style={{ flex: 1 }}>{selEvent.title}</b><span className="muted">{hm(selEvent.start)}–{hm(selEvent.end)}</span><IconBtn n="x" label="Close" onClick={() => setSel(null)} /></div>}
 
       <div className="grid" ref={gridRef}>
         <div className="lh" />
-        <div className="lh">Calendar</div><div className="lh">Plan</div><div className="lh">Tracked</div>
+        <div className="lh" title="Calendar" aria-label="Calendar column"><Ic n="calendar" size={16} /></div>
+        <div className="lh" title="Plan" aria-label="Plan column"><Ic n="calplus" size={16} /></div>
+        <div className="lh" title="Tracked" aria-label="Tracked column"><Ic n="clock" size={16} /></div>
         <div className="hours" style={laneVars}>{hours.map((h) => <span key={h} style={{ top: (h - START_H) * HH }}>{h === START_H ? '' : String(h).padStart(2, '0')}</span>)}</div>
         <div className="lane" style={laneVars}>{lane(evItems, 'cal')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
         <div className={`lane plan${armed ? ' armed' : ''}`} style={laneVars} onClick={placeAt}>{lane(planItems, 'plan')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
         <div className="lane" style={laneVars}>{lane(trItems, 'track')}{nowY >= 0 && <div className="nowline" style={{ top: nowY }} />}</div>
       </div>
-      {!connected && !demo && <p className="muted" style={{ fontSize: 13 }}>Connect Google Calendar in Settings to see your events in the Calendar column.</p>}
+      {!connected && !demo && <p className="hint">Connect Google Calendar in Settings to see meetings in the calendar column.</p>}
     </div>
   );
 }

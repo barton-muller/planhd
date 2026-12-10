@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from './store';
 import { Tasks } from './views/Tasks';
 import { Plan } from './views/Plan';
@@ -6,39 +6,80 @@ import { Triage } from './views/Triage';
 import { Stats } from './views/Stats';
 import { Settings } from './views/Settings';
 import { TimerBar } from './views/TimerBar';
+import { Ic, type IconName } from './icons';
+import { IconBtn, UiCtx, useWide } from './ui';
+import type { Id } from './model';
 
-const TABS = [['tasks', 'Tasks'], ['plan', 'Plan'], ['triage', 'Triage'], ['stats', 'Stats'], ['settings', 'Settings']] as const;
-const route = () => {
-  const m = location.hash.match(/^#\/(\w+)/)?.[1];
-  return TABS.some(([k]) => k === m) ? m! : 'tasks';
+type Tab = 'work' | 'triage' | 'tasks' | 'plan' | 'stats' | 'settings';
+const ALL: Tab[] = ['work', 'triage', 'tasks', 'plan', 'stats', 'settings'];
+const META: Record<Tab, { label: string; icon: IconName }> = {
+  work: { label: 'Workspace', icon: 'work' }, triage: { label: 'Inbox', icon: 'inbox' }, tasks: { label: 'Tasks', icon: 'tasks' },
+  plan: { label: 'Day', icon: 'calendar' }, stats: { label: 'Stats', icon: 'chart' }, settings: { label: 'Settings', icon: 'sliders' },
+};
+const route = (): Tab => {
+  const m = location.hash.match(/^#\/(\w+)/)?.[1] as Tab | undefined;
+  return m && ALL.includes(m) ? m : 'tasks';
 };
 
+const Logo = () => (
+  <svg className="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="110" fill="var(--bg2)" /><circle cx="256" cy="256" r="150" fill="none" stroke="var(--ui3)" strokeWidth="44" /><path d="M256 106A150 150 0 1 1 106 256" fill="none" stroke="var(--orange)" strokeWidth="44" strokeLinecap="round" /><circle cx="256" cy="256" r="34" fill="var(--blue)" /></svg>
+);
+
+function Zone({ tab, children }: { tab: Tab; children: ReactNode }) {
+  return <section className="zone" aria-label={META[tab].label}><div className="zone-h"><Ic n={META[tab].icon} size={16} /><h1>{META[tab].label}</h1></div><div className="zone-b" data-scroll>{children}</div></section>;
+}
+
 export function App() {
-  const { ready, demo, sync_ } = useStore();
-  const [tab, setTab] = useState(route);
+  const { ready, demo, sync_, sync } = useStore();
+  const wide = useWide();
+  const [raw, setRaw] = useState(route);
+  const [armed, setArmed] = useState<Id | null>(null);
   useEffect(() => {
-    const f = () => setTab(route());
+    const f = () => setRaw(route());
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
   if (!ready) return null;
+
+  const zones = raw === 'work' || raw === 'tasks' || raw === 'plan' || raw === 'triage';
+  const tab: Tab = wide ? (zones ? 'work' : raw) : raw === 'work' ? 'tasks' : raw;
+  const q = demo ? '?demo' : '';
+  const syncBtn = <IconBtn n="refresh" label={sync_.busy ? 'Syncing' : sync_.msg || 'Sync now'} onClick={() => void sync()} className={sync_.busy ? 'spin' : sync_.msg && !sync_.msg.startsWith('Synced') ? 'err' : ''} />;
+  const body = (t: Tab) => ({ triage: <Triage />, tasks: <Tasks />, plan: <Plan />, stats: <Stats />, settings: <Settings />, work: null })[t];
+
+  if (wide) {
+    const items: Tab[] = ['work', 'stats'];
+    return (
+      <UiCtx.Provider value={{ armed, setArmed, wide }}>
+        <div className="shell">
+          <nav className="rail" aria-label="Main">
+            <Logo />
+            {items.map((k) => <a key={k} href={`#/${k}${q}`} title={META[k].label} aria-label={META[k].label} aria-current={tab === k ? 'page' : undefined}><Ic n={META[k].icon} size={22} /></a>)}
+            <span className="sp" />
+            {syncBtn}
+            <a href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a>
+          </nav>
+          <main className="main">
+            <div className="topbar"><TimerBar />{demo && <span className="demo">Demo data</span>}</div>
+            {tab === 'work'
+              ? <div className="work"><Zone tab="triage"><Triage /></Zone><Zone tab="tasks"><Tasks /></Zone><Zone tab="plan"><Plan /></Zone></div>
+              : <div className="page" data-scroll><div>{body(tab)}</div></div>}
+          </main>
+        </div>
+      </UiCtx.Provider>
+    );
+  }
+  const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats', 'settings'];
   return (
-    <>
-      <div className="app">
-        <nav className="nav" aria-label="Main">
-          <b>planhd</b>
-          {TABS.map(([k, l]) => <a key={k} href={`#/${k}${demo ? '?demo' : ''}`} aria-current={tab === k ? 'page' : undefined}>{l}</a>)}
-          <span className="sp" />
-          <span className="muted" style={{ fontSize: 12 }} role="status">{sync_.busy ? 'Syncing…' : sync_.msg}</span>
+    <UiCtx.Provider value={{ armed, setArmed, wide }}>
+      <div className="narrow">
+        <header className="head"><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}</header>
+        <main className="scroll" data-scroll>{body(tab)}</main>
+        <TimerBar />
+        <nav className="tabbar" aria-label="Main">
+          {tabs.map((k) => <a key={k} href={`#/${k}${q}`} title={META[k].label} aria-label={META[k].label} aria-current={tab === k ? 'page' : undefined}><Ic n={META[k].icon} size={24} /></a>)}
         </nav>
-        {demo && <div className="demo">Demo data. Nothing is saved or synced.</div>}
-        {tab === 'tasks' && <Tasks />}
-        {tab === 'plan' && <Plan />}
-        {tab === 'triage' && <Triage />}
-        {tab === 'stats' && <Stats />}
-        {tab === 'settings' && <Settings />}
       </div>
-      <TimerBar />
-    </>
+    </UiCtx.Provider>
   );
 }
