@@ -23,3 +23,7 @@ From the owner's sketch: board about 1.5 to 1, crown width between cap and wide 
 ## Round 5 (`round5/`)
 
 Corrections: stats is Pac-Man facing up with the two eyes and nose inside his mouth; every tab icon is left-right symmetric except tick, calendar and settings; mail eyes are round dots; the nose is a symmetric triangle everywhere; the fox tail is a plain blob.
+
+## Round 6 (`round6/`)
+
+Crown B fixed. Mouse leads in outline; solid mouse gets lighter inner ears with a gap between ear and board; fox is solid in calmer hues (`clay`, `rust`, `sand`) instead of Flexoki orange; the tick has a wider angle with the eyes on its bisector.
