@@ -89,7 +89,7 @@ export function Tasks() {
       </div>
       {groups.map((g) => (
         <section key={g.prio} className="pgroup" style={{ '--pc': cvar(PRIO_COLOR[g.prio]) } as React.CSSProperties} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
-          <div className="ghd"><Ic n="flag" size={18} />{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
+          <div className="ghd">{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
           <div className="prows">{g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}</div>
         </section>
       ))}

@@ -331,3 +331,11 @@ h2{font-size:13px}
 .tip-t{flex:1}
 @keyframes peek{0%{transform:translateX(0)}30%{transform:translateX(-64px)}55%{transform:translateX(26px)}75%{transform:translateX(-10px)}100%{transform:translateX(0)}}
 .swipe-fg.peek{animation:peek 1.4s ease .6s 1}
+
+/* priority group: one pole down the whole group, with the flag's triangle built on top of it */
+.pgroup{position:relative;margin:16px 0 0 3px;border-left:3px solid var(--pc);padding:0}
+.pgroup .ghd{position:relative;margin:0;padding:2px 0 4px 26px;min-height:30px;display:flex;align-items:center;color:var(--pc)}
+.pgroup .ghd::before{content:"";position:absolute;left:0;top:0;border-style:solid;border-width:13px 0 13px 21px;border-color:transparent transparent transparent var(--pc)}
+.pgroup .ghd{height:26px;padding-top:0;padding-bottom:0;align-items:center}
+.pgroup .ghd .n{margin-left:auto;padding-right:2px}
+.pgroup .prows{margin:0;padding-left:14px;border-left:0}
