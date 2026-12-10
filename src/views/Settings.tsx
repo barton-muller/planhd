@@ -122,7 +122,7 @@ export function Settings() {
           <li>Paste it above. In Testing mode Google may ask you to reconnect about weekly.</li>
         </ol>
       </details>
-      <label className="inline"><input type="checkbox" checked={gmail} onChange={(e) => { G.setGmailOn(e.target.checked); setGmail(e.target.checked); setConnected(false); setCals([]); setMsg('Press Connect again to apply.'); }} />Also read Gmail inbox headers for triage (needs the Gmail API enabled)</label>
+      <label className="inline"><input type="checkbox" checked={gmail} onChange={(e) => { G.setGmailOn(e.target.checked); setGmail(e.target.checked); setConnected(false); setCals([]); setMsg('Press Connect again to apply.'); }} />Gmail for triage: read, reply, archive, delete to Trash (needs the Gmail API enabled)</label>
       {cals.length > 0 && (
         <>
           <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Calendars in the day view</div>

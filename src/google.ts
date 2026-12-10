@@ -112,6 +112,40 @@ export async function listInbox(max = 30): Promise<Mail[]> {
   }));
   return out.sort((a, b) => b.date - a.date);
 }
+export interface FullMail { id: string; threadId: string; from: string; to: string; replyTo: string; subject: string; messageId: string; references: string; date: number; body: string }
+interface Part { mimeType: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] }
+const b64 = (d: string) => new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+const findPart = (p: Part, type: string): string | null => {
+  if (p.mimeType === type && p.body?.data) return b64(p.body.data);
+  for (const c of p.parts ?? []) { const r = findPart(c, type); if (r !== null) return r; }
+  return null;
+};
+// Inert parse: no scripts run, nothing is loaded; only the text is kept.
+const htmlText = (html: string) => {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  d.querySelectorAll('script,style,head').forEach((n) => n.remove());
+  d.querySelectorAll('br').forEach((n) => n.replaceWith('\n'));
+  d.querySelectorAll('p,div,li,tr,h1,h2,h3,h4,blockquote').forEach((n) => n.append('\n'));
+  return (d.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
+};
+// Read in full for display. The text is kept in component state only, never saved or synced.
+export async function getMail(id: string): Promise<FullMail> {
+  const m = await api<{ id: string; threadId: string; internalDate: string; payload: Part }>(`${G}/messages/${id}?format=full`);
+  const h = (n: string) => m.payload.headers?.find((x) => x.name.toLowerCase() === n)?.value ?? '';
+  const plain = findPart(m.payload, 'text/plain');
+  const html = plain === null ? findPart(m.payload, 'text/html') : null;
+  return { id, threadId: m.threadId, from: h('from'), to: h('to'), replyTo: h('reply-to'), subject: h('subject'), messageId: h('message-id'), references: h('references'), date: Number(m.internalDate), body: plain ?? (html !== null ? htmlText(html) : '(no text content)') };
+}
+const clean = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
+const subj = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`);
+export async function sendMail(o: { to: string; subject: string; body: string; threadId?: string; inReplyTo?: string; references?: string }) {
+  const head = [`To: ${clean(o.to)}`, `Subject: ${subj(clean(o.subject))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: 8bit',
+    ...(o.inReplyTo ? [`In-Reply-To: ${clean(o.inReplyTo)}`, `References: ${clean(`${o.references ?? ''} ${o.inReplyTo}`)}`] : [])];
+  const bytes = new TextEncoder().encode(`${head.join('\r\n')}\r\n\r\n${o.body}`);
+  const raw = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return api<{ id: string }>(`${G}/messages/send`, { method: 'POST', body: JSON.stringify({ raw, threadId: o.threadId }) });
+}
+export const trashMail = (id: string) => api<unknown>(`${G}/messages/${id}/trash`, { method: 'POST' });
 export const archiveMail = (id: string) =>
   api<unknown>(`${G}/messages/${id}/modify`, { method: 'POST', body: JSON.stringify({ removeLabelIds: ['INBOX', 'UNREAD'] }) });
 export const mailUrl = (id: string) => `https://mail.google.com/mail/u/0/#inbox/${id}`;

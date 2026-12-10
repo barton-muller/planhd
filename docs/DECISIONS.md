@@ -11,7 +11,7 @@ Running log. Newest decision wins; change an entry when a decision changes.
 - **Calendar events are interactive:** drag to move, pull the bottom edge to resize, or edit times in the detail card (written back to Google Calendar). A project can be assigned to an event; that mapping is stored in planhd (`evmeta`), not in Google, and the event can be tracked in one tap.
 - **Sync setup follows find-your-self:** sign in, pick a repo from the list (or add one), see a status line. If signed in with no repo chosen, the default data repo is picked automatically.
 - **Colours:** Flexoki, 600 accents on light, 400 on dark, follows the system theme (no manual switch).
-- **Triage is a classifier, not a mail client.** Message bodies are never read, stored or logged: sender, subject, id and the decision only. Quick-reply is wanted later, via the mail app's reply command, body typed in planhd and not stored.
+- **Triage is a classifier first, with light mail actions.** The list shows sender and subject only. Opening a message fetches it in full (plain text, HTML reduced to text) for display; nothing is stored, synced or logged. Triage records keep sender, subject, id and the decision. Actions: archive, delete (move to Trash, recoverable), reply and compose short plain-text emails. All through the single Gmail scope `gmail.modify`; the broader full-mailbox scope is not used, so permanent delete is not possible from the app.
 - **Auto-tracking from Screen Time:** wanted, maybe too ambitious. Apple has no public API and a PWA cannot reach it. Plan: suggestions only (ActivityWatch on Mac, `UsageStatsManager` on Android), accepted by the user. Phase 3.
 
 ## Platforms
