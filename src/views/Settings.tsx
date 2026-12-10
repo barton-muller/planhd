@@ -45,11 +45,11 @@ export function Settings() {
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
   const saveSync = (viaGitHub: boolean) => {
-    setSettings({ sync: { repo: repo.trim(), branch: branch.trim(), token: viaGitHub ? '' : token.trim(), viaGitHub } });
+    setSettings({ sync: { repo: repo.trim(), branch: branch.trim(), token: viaGitHub ? '' : token.trim(), viaGitHub }, noAuto: false });
     setTimeout(() => void sync(), 0);
   };
   const connectRepo = (r: RepoChoice) => {
-    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', viaGitHub: true } });
+    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', viaGitHub: true }, noAuto: false });
     setTimeout(() => void sync(), 0);
   };
   const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
@@ -122,10 +122,10 @@ export function Settings() {
             <div className="actgrid">
               <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="refresh" size={18} /> Sync now</button>
               <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
-              <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="folder" size={18} /> Choose another repo</button>
+              <button className="btn" onClick={() => setSettings({ sync: null, noAuto: true })}><Ic n="folder" size={18} /> Choose another repo</button>
               {settings.sync.viaGitHub
-                ? <button className="btn danger" onClick={() => { if (confirm('Sign out of GitHub on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="x" size={18} /> Sign out</button>
-                : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="x" size={18} /> Disconnect</button>}
+                ? <button className="btn danger" onClick={() => { if (confirm('Sign out of GitHub on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null, noAuto: false }); }); }}><Ic n="x" size={18} /> Sign out</button>
+                : <button className="btn danger" onClick={() => setSettings({ sync: null, noAuto: true })}><Ic n="x" size={18} /> Disconnect</button>}
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>

@@ -5,8 +5,8 @@ import { get, lsGet, lsSet, set } from './storage';
 import { listRepos, loadAuth } from './auth';
 import { BRAND } from './brand';
 
-export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
-const DEFAULTS: Settings = { sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
+export interface Settings { sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number; noAuto: boolean }
+const DEFAULTS: Settings = { sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22, noAuto: false };
 const loadSettings = (): Settings => {
   try { return { ...DEFAULTS, ...JSON.parse(lsGet('settings') ?? '{}') }; } catch { return DEFAULTS; }
 };
@@ -63,13 +63,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // Signed in with GitHub but no repo chosen yet: use the default data repo when the sign-in can reach it.
   useEffect(() => {
-    if (!ready || demo || configured(settings.sync)) return;
+    if (!ready || demo || settings.noAuto || configured(settings.sync)) return;
     (async () => {
       if (!(await loadAuth())) return;
       const hit = (await listRepos()).find((r) => r.full === BRAND.defaultRepo);
       if (hit) setSettings({ sync: { repo: hit.full, branch: hit.branch, token: '', viaGitHub: true } });
     })().catch(() => {});
-  }, [ready, demo, settings.sync, setSettings]);
+  }, [ready, demo, settings.sync, settings.noAuto, setSettings]);
 
   const put = useCallback(<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id => {
     const cur = sRef.current;
