@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, dur, liveList, type Task } from '../model';
+import { PRIO_LABEL, dur, liveList, type Entry, type Task } from '../model';
 import { Ic } from '../icons';
 import { IconBtn, PRIO_COLOR, ProjIcon, ProjectPick, cvar, projName, useNow, useUi } from '../ui';
 
@@ -24,6 +24,26 @@ export function TimerBar() {
       .slice(0, 80);
   }, [s, text]);
 
+  // Past activities (latest first, each description once), for things you track that are not a task.
+  const past = useMemo(() => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const seen = new Set<string>();
+    const out: Entry[] = [];
+    for (const e of liveList(s.entries).sort((a, b) => b.start - a.start)) {
+      const desc = e.desc.trim();
+      const linked = e.task ? s.tasks[e.task] : undefined;
+      if (!desc || (linked && !linked.deleted && !linked.done)) continue;
+      const key = `${desc.toLowerCase()}|${e.project ?? ''}`;
+      if (seen.has(key)) continue;
+      const hay = [desc, projName(s, e.project)].map((x) => x.toLowerCase());
+      if (!words.every((w) => hay.some((f) => f.includes(w)))) continue;
+      seen.add(key);
+      out.push(e);
+      if (out.length >= 40) break;
+    }
+    return out;
+  }, [s, text]);
+
   if (r) {
     const task = r.task ? s.tasks[r.task] : undefined;
     return (
@@ -36,6 +56,7 @@ export function TimerBar() {
     );
   }
   const reset = () => { setText(''); setOpen(false); setHl(-1); (document.activeElement as HTMLElement | null)?.blur?.(); };
+  const again = (e: Entry) => { start({ desc: e.desc, project: e.project, task: e.task }); reset(); };
   const pick = (t: Task) => { start({ task: t.id, project: t.project, desc: t.title }); reset(); };
   const free = () => { start({ desc: text.trim(), project }); reset(); };
   const onKey = (e: React.KeyboardEvent) => {
@@ -60,8 +81,16 @@ export function TimerBar() {
               {t.project && <span className="tp"><ProjIcon s={s} id={t.project} size={14} />{projName(s, t.project)}</span>}
             </button>
           ))}
-          {!list.length && !text.trim() && <span className="muted" style={{ padding: 12 }}>No open tasks</span>}
-          {!list.length && text.trim() && <span className="muted" style={{ padding: '4px 12px 10px', fontSize: 13 }}>No matching task</span>}
+          {past.length > 0 && <div className="tgroup">Recent</div>}
+          {past.map((e) => (
+            <button key={e.id} className="trow2" role="option" onClick={() => again(e)}>
+              <span style={{ color: 'var(--tx2)', display: 'flex' }}><Ic n="clock" size={15} /></span>
+              <span className="tt">{e.desc}</span>
+              {e.project && <span className="tp"><ProjIcon s={s} id={e.project} size={14} />{projName(s, e.project)}</span>}
+            </button>
+          ))}
+          {!list.length && !past.length && !text.trim() && <span className="muted" style={{ padding: 12 }}>Nothing to pick yet</span>}
+          {!list.length && !past.length && text.trim() && <span className="muted" style={{ padding: '4px 12px 10px', fontSize: 13 }}>No matching task</span>}
         </div>
       )}
     </div>

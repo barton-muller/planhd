@@ -285,3 +285,6 @@ details summary{cursor:pointer;color:var(--tx2);padding:6px 0}
 
 .colhead span{gap:5px;align-items:center}
 .colhead b{font-size:12px;font-weight:600;color:var(--tx)}
+
+.tgroup{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);padding:10px 10px 2px}
+.btn.rec{background:var(--orange);border-color:var(--orange);color:var(--bg)}

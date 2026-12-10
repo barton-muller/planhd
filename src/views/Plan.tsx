@@ -394,7 +394,10 @@ export function Plan() {
             <label className="f">Start<input type="datetime-local" value={toLocalInput(selEntry.start)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (!Number.isNaN(t)) put('entries', { id: selEntry.id, start: t, end: Math.max(selEntry.end - selEntry.start + t, t + 60000) } as Partial<Entry>); }} /></label>
             <label className="f">End<input type="datetime-local" value={toLocalInput(selEntry.end)} onChange={(e) => { const t = fromLocalInput(e.target.value); if (t > selEntry.start) put('entries', { id: selEntry.id, end: t } as Partial<Entry>); }} /></label>
           </div>
-          <div className="actgrid"><button className="btn danger wide" onClick={() => { remove('entries', selEntry.id); close(); }}><Ic n="trash" size={18} /> Delete entry</button></div>
+          <div className="actgrid">
+            <button className="btn rec wide" onClick={() => { start({ desc: selEntry.desc, project: selEntry.project, task: selEntry.task }); close(); }}><Ic n="play" size={16} /> Continue this</button>
+            <button className="btn danger wide" onClick={() => { remove('entries', selEntry.id); close(); }}><Ic n="trash" size={18} /> Delete entry</button>
+          </div>
         </Sheet>
       )}
       {sel?.kind === 'run' && run && (
