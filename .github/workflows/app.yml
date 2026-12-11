@@ -1,12 +1,14 @@
 name: App builds
-# Builds the Tauri shell: an Android APK you can sideload and a macOS app. Every push to main that changes more than docs builds both and
+# Builds the Tauri shell: an Android APK you can sideload and a macOS app. Every push to main that changes the shell itself builds both and
 # publishes a GitHub Release with them (tag app-v0.1.<run number>). A hand-made tag like app-v0.2.0 releases under that name. A manual run
 # from the Actions tab only attaches the files to the run.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'design/**', '**.md']
+    # Only what ends up inside the apps: the shell, its Android extras, this workflow and the build tooling. The web app itself is loaded
+    # live by the shells, so changes to it need no new app.
+    paths: ['src-tauri/**', '.github/workflows/app.yml', 'package.json', 'package-lock.json']
     tags: ['app-v*']
 concurrency:
   group: app-builds
