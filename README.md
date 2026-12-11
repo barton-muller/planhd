@@ -8,9 +8,7 @@
 <img alt="Local first, no server" src="https://img.shields.io/badge/data-your%20git%20repo-orange">
 <img alt="Built with Claude" src="https://img.shields.io/badge/built%20with-Claude-blueviolet">
 <a href="docs/USAGE.md"><img alt="AI tokens used" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Ftokens.json"></a>
-<a href="docs/USAGE.md"><img alt="AI cost" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fcost.json"></a>
-<a href="docs/USAGE.md#estimated-footprint"><img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fenergy.json"></a>
-<a href="docs/USAGE.md#estimated-footprint"><img alt="Estimated CO2e" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fco2.json"></a>
+<a href="docs/USAGE.md#estimated-energy"><img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fenergy.json"></a>
 </p>
 
 Your tasks, your time and your inbox, **stored in a git repo of your choice**: private, versioned, on every device, and editable by you or an AI agent. No account and no server.
@@ -69,7 +67,7 @@ Keep that repo private: it holds your tasks and, for triaged mail, the sender an
 
 ## About this project
 
-PlanHD is one person's planner, built to replace a pile of apps; TickTick and Toggl Track each cover a slice of what it does together. Most of the code was written by Claude, an AI assistant, from the author's instructions. The badges above are generated from a log of that work: [AI usage](docs/USAGE.md) lists tokens and cost, and estimates the energy, carbon and water behind them, with the assumptions spelled out. The data model and sync have automated tests; the interface is checked by hand, so expect rough edges and keep a backup (*Settings, Backup*). Issues and pull requests are welcome.
+PlanHD is one person's planner, built to replace a pile of apps; TickTick and Toggl Track each cover a slice of what it does together. Most of the code was written by Claude, an AI assistant, from the author's instructions. The badges above are generated from a log of that work: [AI usage](docs/USAGE.md) lists the tokens and estimates the energy behind them, with the assumptions spelled out. The data model and sync have automated tests; the interface is checked by hand, so expect rough edges and keep a backup (*Settings, Backup*). Issues and pull requests are welcome.
 
 ## For developers
 

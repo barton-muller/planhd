@@ -42,12 +42,12 @@ const PANELS = [
   await shot('raw-team.png', 'settings', { team: 'fox', run: toSection('Team') });
   await shot('wide.png', 'work', { wide: true, viewport: { width: 1440, height: 860 }, scale: 1.5, run: dayScroll('.zone[aria-label=Day] [data-scroll]') });
 
-  const pc = await (await browser.newContext({ viewport: { width: 640, height: 1000 }, deviceScaleFactor: 1.5 })).newPage();
+  const pc = await (await browser.newContext({ viewport: { width: 640, height: 1080 }, deviceScaleFactor: 1.5 })).newPage();
   for (const [name, raw, h, sub] of PANELS) {
-    await pc.setContent(`<body style="margin:0;width:640px;height:1000px;overflow:hidden;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#FFFCF0,#E6E4D9);position:relative">
-      <div style="padding:52px 48px 0"><div style="font-size:46px;font-weight:700;letter-spacing:-1.5px;line-height:1.08;color:#100F0F">${h}</div>
+    await pc.setContent(`<body style="margin:0;width:640px;height:1080px;overflow:hidden;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#FFFCF0,#E6E4D9);position:relative">
+      <div style="position:absolute;left:48px;right:48px;top:96px;height:230px"><div style="font-size:46px;font-weight:700;letter-spacing:-1.5px;line-height:1.08;color:#100F0F">${h}</div>
       <div style="font-size:24px;line-height:1.35;color:#575653;margin-top:16px">${sub}</div></div>
-      <img src="${b64(raw)}" style="position:absolute;left:120px;top:290px;width:400px;border-radius:30px 30px 0 0;border:7px solid #100F0F;border-bottom:0;box-shadow:0 20px 50px rgba(16,15,15,.25)">
+      <img src="${b64(raw)}" style="position:absolute;left:120px;top:380px;width:400px;border-radius:30px 30px 0 0;border:7px solid #100F0F;border-bottom:0;box-shadow:0 20px 50px rgba(16,15,15,.25)">
     </body>`);
     await pc.waitForTimeout(300);
     await pc.screenshot({ path: path.join(out, name) });
