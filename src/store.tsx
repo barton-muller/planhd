@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { dateKey, dayEnd, dayStart, emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { dateKey, dayEnd, dayStart, emptyState, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
 import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
@@ -97,8 +97,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (a.t === 'stop') commit(stopRunning(cur, a.ts));
       else if (a.t === 'done') { const t = cur.tasks[a.id]; if (t && !t.deleted && !t.done) put('tasks', { id: a.id, done: a.ts }); }
       else if (a.t === 'start') { const t = cur.tasks[a.id]; if (t && !t.deleted) start({ task: t.id, project: t.project, desc: t.title, start: a.ts }); }
-      else if (a.t === 'track') start({ desc: a.title, start: a.ts });
-      else if (a.t === 'add') put('tasks', { title: a.title, prio: 0, today: dateKey(a.ts) });
+      else if (a.t === 'track') start({ desc: a.title, start: a.ts, project: a.project && cur.projects[a.project] ? a.project : undefined });
+      else if (a.t === 'add') {
+        const project = a.project && cur.projects[a.project] ? a.project : undefined;
+        const prio = ([0, 1, 2, 3].includes(a.prio as number) ? a.prio : 0) as Prio;
+        const due = typeof a.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.due) ? a.due : undefined;
+        put('tasks', { title: a.title, prio, project, due, est: typeof a.est === 'number' ? a.est : undefined, today: a.today ? dateKey(a.ts) : undefined });
+      } else if (a.t === 'route' && ['plan', 'tasks', 'triage', 'stats'].includes(a.route)) location.hash = `#/${a.route}`;
     }
   }, [commit, put, start]);
 

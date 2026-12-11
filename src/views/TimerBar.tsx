@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, dur, liveList, type Entry, type Task } from '../model';
+import { PRIO_LABEL, dateKey, dur, liveList, type Entry, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PRIO_COLOR, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
+import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
+import { Est } from './TaskForm';
 
 export function TimerBar() {
   const { s, start, stop, put } = useStore();
@@ -11,7 +12,18 @@ export function TimerBar() {
   const now = useNow(1000, !!r);
   const [text, setText] = useState('');
   const [project, setProject] = useState<string | undefined>();
+  const [prio, setPrio] = useState<Prio>(0);
+  const [due, setDue] = useState<string | undefined>();
+  const [est, setEst] = useState<number | undefined>();
+  const [flag, setFlag] = useState(false);
   const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  // The Mac shortcut (and anything else) asks for the box with this event.
+  useEffect(() => {
+    const f = () => input.current?.focus();
+    window.addEventListener('planhd:quick', f);
+    return () => window.removeEventListener('planhd:quick', f);
+  }, []);
   const [hl, setHl] = useState(-1);
 
   // Open tasks, searchable by title, project name or priority ("high", "p3"). Every word typed must match something.
@@ -55,24 +67,35 @@ export function TimerBar() {
       </div>
     );
   }
-  const reset = () => { setText(''); setOpen(false); setHl(-1); (document.activeElement as HTMLElement | null)?.blur?.(); };
+  const reset = () => { setText(''); setProject(undefined); setPrio(0); setDue(undefined); setEst(undefined); setFlag(false); setOpen(false); setHl(-1); (document.activeElement as HTMLElement | null)?.blur?.(); };
+  const options = open || !!text.trim() || prio > 0 || !!due || !!est || flag || !!project;
   const again = (e: Entry) => { start({ desc: e.desc, project: e.project, task: e.task }); reset(); };
   const pick = (t: Task) => { start({ task: t.id, project: t.project, desc: t.title }); reset(); };
   const free = () => { start({ desc: text.trim(), project }); reset(); };
-  const addTask = () => { if (text.trim()) put('tasks', { title: text.trim(), prio: 0, project }); reset(); };
+  const addTask = () => { if (text.trim()) put('tasks', { title: text.trim(), prio, due, project, est, today: flag ? dateKey(Date.now()) : undefined }); reset(); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHl((h) => Math.min(list.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(-1, h - 1)); }
     else if (e.key === 'Escape') reset();
-    else if (e.key === 'Enter') { e.preventDefault(); if (hl >= 0 && list[hl]) pick(list[hl]!); else free(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (hl >= 0 && list[hl]) pick(list[hl]!); else addTask(); }
   };
   return (
-    <div className="timer">
-      <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setHl(-1); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey}
-        placeholder="What do you need to do?" aria-label="New task or time entry" aria-expanded={open} role="combobox" name="planhd-task-search" type="search" enterKeyHint="go" aria-controls="task-pick" />
-      <ProjectPick s={s} value={project} onChange={setProject} side={wide ? 'down' : 'up'} />
-      <button type="button" className="ib big fill" aria-label="Add as a task" title="Add as a task" disabled={!text.trim()} onClick={addTask}><Ic n="plus" size={20} /></button>
-      <button type="button" className="ib big rec" aria-label="Start timer" title="Start timer" onClick={free}><Ic n="play" size={20} /></button>
+    <div className="timer compose" onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
+      <div className="cin">
+        <input ref={input} autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setHl(-1); }} onKeyDown={onKey}
+          placeholder="What do you need to do?" aria-label="New task or time entry" aria-expanded={open} role="combobox" name="planhd-task-search" type="search" enterKeyHint="done" aria-controls="task-pick" />
+        <button type="button" className="ib big fill" aria-label="Add as a task" title="Add as a task" disabled={!text.trim()} onClick={addTask}><Ic n="plus" size={20} /></button>
+        <button type="button" className="ib big rec" aria-label="Start timer" title="Start timer" onClick={free}><Ic n="play" size={20} /></button>
+      </div>
+      {options && (
+        <div className="copts">
+          <PrioPick value={prio} onChange={setPrio} side={wide ? 'down' : 'up'} />
+          <DatePick value={due} onChange={setDue} />
+          <ProjectPick s={s} value={project} onChange={setProject} side={wide ? 'down' : 'up'} />
+          <Est value={est} onChange={setEst} />
+          <IconBtn n="today" label="Do today" on={flag} onClick={() => setFlag(!flag)} />
+        </div>
+      )}
       {open && (
         <div id="task-pick" className={`tpick ${wide ? 'below' : 'above'}`} role="listbox" onPointerDown={(e) => e.preventDefault()}>
           {text.trim() && <button className="trow2" role="option" onClick={addTask}><Ic n="plus" size={16} /><span>Add task “{text.trim()}”</span></button>}

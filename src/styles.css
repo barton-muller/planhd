@@ -366,3 +366,17 @@ h2{font-size:13px}
 
 .ghd.tap{cursor:pointer;gap:6px;align-items:center;padding-top:8px;padding-bottom:8px;-webkit-tap-highlight-color:transparent}
 .ghd.tap:focus-visible{outline:2px solid var(--accent);border-radius:8px}
+
+/* Composer: one line with + and play, and the task options on the line below. */
+.timer.compose{flex-direction:column;align-items:stretch;gap:6px;padding:6px 8px 8px 14px}
+.timer.compose .cin{display:flex;align-items:center;gap:6px}
+.timer.compose .cin input{flex:1;min-width:0}
+.copts{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-right:4px}
+/* Settings buttons never push the page sideways */
+.actgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.actgrid .btn,.actgrid a.btn{min-width:0;white-space:normal;text-align:center;padding:8px 10px;line-height:1.2}
+.syncsum>div{min-width:0;overflow-wrap:anywhere}
+.set{overflow-x:hidden}
+/* With the keyboard open the page bar goes away; only the composer stays above the keyboard. */
+.kb .narrow .tabbar{display:none}
+.kb .narrow .timer{bottom:calc(8px + env(safe-area-inset-bottom))}

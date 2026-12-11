@@ -1,6 +1,8 @@
 package __PKG__
 
+import android.content.Intent
 import android.os.Bundle
+import org.json.JSONObject
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -12,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    if (savedInstanceState == null) queueRoute(intent)
     WindowCompat.setDecorFitsSystemWindows(window, false)
     val content = findViewById<View>(android.R.id.content)
     // Keep the page below the status bar, above the gesture bar, and above the keyboard when it is open.
@@ -28,6 +31,18 @@ class MainActivity : TauriActivity() {
         PlanHDBridge.install(web)
       }
     })
+  }
+
+  // A tap on part of the widget asks the app to open at a certain page; the page picks the request up like any other widget action.
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    queueRoute(intent)
+  }
+
+  private fun queueRoute(i: Intent?) {
+    val route = i?.getStringExtra("planhd_route") ?: return
+    i.removeExtra("planhd_route")
+    WidgetStore.push(this, JSONObject().put("t", "route").put("route", route).put("ts", System.currentTimeMillis()))
   }
 
   private fun findWebView(v: View): WebView? {

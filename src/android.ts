@@ -8,7 +8,8 @@ export const hasWidget = () => !!bridge();
 
 export type WidgetAction =
   | { t: 'start'; id: Id; ts: number } | { t: 'stop'; ts: number } | { t: 'done'; id: Id; ts: number }
-  | { t: 'add'; title: string; ts: number } | { t: 'track'; title: string; ts: number };
+  | { t: 'add'; title: string; ts: number; prio?: number; project?: Id; due?: string; est?: number; today?: boolean }
+  | { t: 'track'; title: string; ts: number; project?: Id } | { t: 'route'; route: string; ts: number };
 
 const dueLabel = (k: string, today: string) =>
   k === today ? 'Today' : k === addDays(today, 1) ? 'Tomorrow' : k === addDays(today, -1) ? 'Yesterday'
@@ -40,7 +41,8 @@ export function snapshot(s: State, nowTs: number) {
   const trk = liveList(s.entries).reduce((n, e) => n + overlap(e.start, e.end, from, to), 0) + (r ? overlap(r.start, nowTs, from, to) : 0);
   return {
     v: 1, tasks, tot: { cal: calMs ?? -1, plan, trk },
-    running: r ? { desc: r.desc || (r.task ? s.tasks[r.task]?.title : '') || '', start: r.start, color: proj(r.project)?.color ?? 'blue' } : null,
+    projects: liveList(projects).sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ id: p.id, name: p.name, color: p.color })),
+    running: r ? { desc: r.desc || (r.task ? s.tasks[r.task]?.title : '') || '', start: r.start, color: proj(r.project)?.color ?? 'blue', task: r.task ?? '' } : null,
   };
 }
 

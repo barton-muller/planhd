@@ -22,6 +22,7 @@ fun flexoki(name: String): Int = Color.parseColor(
   }
 )
 private val PRIO = arrayOf("base", "blue", "yellow", "red")
+private val RINGS = intArrayOf(R.drawable.ring_0, R.drawable.ring_1, R.drawable.ring_2, R.drawable.ring_3)
 private val PRIO_LABEL = arrayOf("NO PRIORITY", "LOW", "MEDIUM", "HIGH")
 
 fun hours(ms: Long): String {
@@ -61,8 +62,11 @@ class TodayWidget : AppWidgetProvider() {
       mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)
     }
 
-    private fun launch(ctx: Context): PendingIntent =
-      PendingIntent.getActivity(ctx, 0, ctx.packageManager.getLaunchIntentForPackage(ctx.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun launch(ctx: Context, route: String?): PendingIntent {
+      val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!
+      if (route != null) i.putExtra("planhd_route", route)
+      return PendingIntent.getActivity(ctx, if (route == null) 0 else 2, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 
     private fun broadcast(ctx: Context, action: String, mutable: Boolean): PendingIntent =
       PendingIntent.getBroadcast(ctx, 0, Intent(ctx, ActionReceiver::class.java).setAction(action),
@@ -75,7 +79,7 @@ class TodayWidget : AppWidgetProvider() {
       v.setTextViewText(R.id.t_cal, hours(m.cal))
       v.setTextViewText(R.id.t_plan, hours(m.plan))
       v.setTextViewText(R.id.t_trk, hours(m.tracked))
-      v.setOnClickPendingIntent(R.id.head, launch(ctx))
+      v.setOnClickPendingIntent(R.id.head, launch(ctx, "plan"))
       v.setOnClickPendingIntent(R.id.input, quick)
 
       val r = m.running
@@ -113,6 +117,7 @@ class ActionReceiver : BroadcastReceiver() {
         when (intent.getStringExtra("op")) {
           "done" -> WidgetStore.push(ctx, JSONObject().put("t", "done").put("id", id).put("ts", now))
           "start" -> WidgetStore.push(ctx, JSONObject().put("t", "start").put("id", id).put("ts", now))
+          "stop" -> WidgetStore.push(ctx, JSONObject().put("t", "stop").put("ts", now))
           "open" -> ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
       }
@@ -127,8 +132,9 @@ class TodayService : RemoteViewsService() {
 
   private class Factory(private val ctx: Context) : RemoteViewsFactory {
     private var items: List<Item> = emptyList()
+    private var tracking: String = ""
     override fun onCreate() {}
-    override fun onDataSetChanged() { items = grouped(WidgetStore.model(ctx).rows) }
+    override fun onDataSetChanged() { val m = WidgetStore.model(ctx); items = grouped(m.rows); tracking = m.running?.task ?: "" }
     override fun onDestroy() {}
     override fun getCount() = items.size
     override fun getLoadingView(): RemoteViews? = null
@@ -153,10 +159,12 @@ class TodayService : RemoteViewsService() {
           v.setTextViewText(R.id.meta, r.meta)
           v.setViewVisibility(R.id.meta, if (r.meta.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
           v.setTextColor(R.id.meta, if (r.over) flexoki("red") else flexoki(r.project))
-          v.setInt(R.id.ring, "setColorFilter", flexoki(PRIO[r.prio.coerceIn(0, 3)]))
+          v.setImageViewResource(R.id.ring, RINGS[r.prio.coerceIn(0, 3)])
+          val on = tracking.isNotEmpty() && tracking == r.id
+          v.setImageViewResource(R.id.play, if (on) R.drawable.ic_stop_orange else R.drawable.ic_play)
           fun fill(op: String) = Intent().putExtra("op", op).putExtra("id", r.id)
           v.setOnClickFillInIntent(R.id.ring, fill("done"))
-          v.setOnClickFillInIntent(R.id.play, fill("start"))
+          v.setOnClickFillInIntent(R.id.play, fill(if (on) "stop" else "start"))
           v.setOnClickFillInIntent(R.id.text, fill("open"))
           v
         }

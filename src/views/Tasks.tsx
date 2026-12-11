@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Prio, type Task } from '../model';
+import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Task } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
-import { Est, TaskForm } from './TaskForm';
-import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjChip, ProjectPick, Tip, cvar, useUi, go } from '../ui';
+import { TaskForm } from './TaskForm';
+import { IconBtn, PRIO_COLOR, ProjChip, Tip, cvar, useUi, go } from '../ui';
 
 export const fmtDue = (k: string, today: string) => {
   if (k === today) return 'Today';
@@ -47,15 +47,9 @@ function Row({ t, today }: { t: Task; today: string }) {
 }
 
 export function Tasks() {
-  const { s, put, settings } = useStore();
+  const { s, settings } = useStore();
   const today = dateKey(Date.now());
   const [view, setView] = useState<'all' | 'today'>('all');
-  const [title, setTitle] = useState('');
-  const [prio, setPrio] = useState<Prio>(0);
-  const [due, setDue] = useState<string | undefined>();
-  const [project, setProject] = useState<string | undefined>();
-  const [est, setEst] = useState<number | undefined>();
-  const [flag, setFlag] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
   const all = liveList(s.tasks).filter((t) => !t.parent);
@@ -64,26 +58,9 @@ export function Tasks() {
   const shown = view === 'today' ? open.filter(isToday) : open;
   const groups = groupTasks(shown);
   const done = all.filter((t) => t.done).sort((a, b) => b.done! - a.done!).slice(0, 20);
-  const add = () => {
-    if (!title.trim()) return;
-    put('tasks', { title: title.trim(), prio, due, project, est, today: flag ? today : undefined });
-    setTitle(''); setEst(undefined); setDue(undefined); setFlag(false);
-  };
   return (
     <div>
-      <Tip id="tasks">Tap a task to edit it. <b>Date icon</b>: do it today. <b>Calendar-plus</b>: place it on the day. <b>Play</b>: start tracking it.</Tip>
-      <form className="addbox" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore className="title" aria-label="New task" placeholder="Add a task" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <div className="row">
-          <PrioPick value={prio} onChange={setPrio} />
-          <DatePick value={due} onChange={setDue} />
-          <ProjectPick s={s} value={project} onChange={setProject} />
-          <Est value={est} onChange={setEst} />
-          <IconBtn n="today" label="Do today" on={flag} onClick={() => setFlag(!flag)} />
-          <span className="sp" />
-          <button type="submit" className="ib fill" aria-label="Add task" title="Add task"><Ic n="plus" /></button>
-        </div>
-      </form>
+      <Tip id="tasks">Add tasks with the bar at the bottom. Tap a task to edit it. <b>Date icon</b>: do it today. <b>Calendar-plus</b>: place it on the day. <b>Play</b>: start tracking it.</Tip>
       <div className="seg" role="group" aria-label="Filter">
         <button aria-pressed={view === 'all'} onClick={() => setView('all')}><Ic n="tasks" size={16} />{open.length}</button>
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}><Ic n="today" size={16} />{open.filter(isToday).length}</button>

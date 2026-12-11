@@ -37,6 +37,16 @@ export function App() {
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
+  // Mark the page while a text box has the keyboard, so the bottom bar can get out of the way.
+  useEffect(() => {
+    const text = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|file|range|color)$/.test((el as HTMLInputElement).type)));
+    let t: number | undefined;
+    const on = (e: FocusEvent) => { if (text(e.target)) { clearTimeout(t); document.documentElement.classList.add('kb'); } };
+    const off = () => { clearTimeout(t); t = window.setTimeout(() => { if (!text(document.activeElement)) document.documentElement.classList.remove('kb'); }, 150); };
+    document.addEventListener('focusin', on);
+    document.addEventListener('focusout', off);
+    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); };
+  }, []);
   if (!ready) return null;
 
   const zones = raw === 'work' || raw === 'tasks' || raw === 'plan' || raw === 'triage';
