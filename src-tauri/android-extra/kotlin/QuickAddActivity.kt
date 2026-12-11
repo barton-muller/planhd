@@ -8,10 +8,12 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.PopupMenu
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.util.Calendar
 
-// The sheet behind the widget's input line: it rises above the keyboard like the app's own bar, with the same options on the line below
+// The sheet behind the widget's input line: it sits at the top of the screen, with the same options on the line below
 // (priority, date, project, time, today). + makes a task, play starts tracking. Nothing here opens the app; the widget updates at once
 // and the app picks the action up later.
 class QuickAddActivity : Activity() {
@@ -24,6 +26,13 @@ class QuickAddActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.activity_quick_add)
+    // The sheet sits at the top, below the status bar, so neither the keyboard nor the gesture bar can ever cover it.
+    val gap = (10 * resources.displayMetrics.density).toInt()
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      v.setPadding(bars.left + gap, bars.top + gap, bars.right + gap, 0)
+      insets
+    }
     val box = findViewById<EditText>(R.id.q)
     val projects = WidgetStore.model(this).projects
     val oPrio = findViewById<TextView>(R.id.o_prio)
