@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { dateKey, emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
+import { hasWidget, publish, pull, type WidgetAction } from './android';
 
 export interface Settings { team: 'mouse' | 'fox'; sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
 const DEFAULTS: Settings = { team: 'mouse', sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
@@ -82,10 +83,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [put]);
 
   const start = useCallback((r: Partial<Running>) => {
-    const t = now();
+    const t = r.start ?? now();
     commit(startRunning(sRef.current, { start: t, desc: '', ...r }, t));
   }, [commit]);
   const stop = useCallback(() => commit(stopRunning(sRef.current, now())), [commit]);
+
+  // What was done on the Android widget while the app was closed, replayed with the time it happened.
+  const applyWidget = useCallback((acts: WidgetAction[]) => {
+    for (const a of acts) {
+      const cur = sRef.current;
+      if (a.t === 'stop') commit(stopRunning(cur, a.ts));
+      else if (a.t === 'done') { const t = cur.tasks[a.id]; if (t && !t.deleted && !t.done) put('tasks', { id: a.id, done: a.ts }); }
+      else if (a.t === 'start') { const t = cur.tasks[a.id]; if (t && !t.deleted) start({ task: t.id, project: t.project, desc: t.title, start: a.ts }); }
+      else if (a.t === 'track') start({ desc: a.title, start: a.ts });
+      else if (a.t === 'add') put('tasks', { title: a.title, prio: 0, today: dateKey(a.ts) });
+    }
+  }, [commit, put, start]);
 
   const save = useCallback(() => {
     if (!demo) set('state', sRef.current).catch(() => setSync({ busy: false, msg: 'Could not save on this device (storage full or blocked). Sync to keep your data safe.' }));
@@ -132,6 +145,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => void sync(), 4000);
     return () => clearTimeout(t);
   }, [ver, ready, sync]);
+
+  // Android widget: collect its actions on start and whenever the app comes to the front, and keep its snapshot current.
+  useEffect(() => {
+    if (!ready || demo || !hasWidget()) return;
+    const go = () => pull(applyWidget);
+    go();
+    const onVis = () => document.visibilityState === 'visible' && go();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [ready, demo, applyWidget]);
+  const snap = sRef.current;
+  useEffect(() => {
+    if (!ready || demo || !hasWidget()) return;
+    const t = setTimeout(() => publish(snap, now()), 600);
+    return () => clearTimeout(t);
+  }, [snap, ready, demo]);
 
   useEffect(() => {
     if (!ready) return;

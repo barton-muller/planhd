@@ -1,0 +1,55 @@
+package __PKG__
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Row(val id: String, val title: String, val prio: Int, val meta: String, val over: Boolean, val project: String)
+data class Running(val desc: String, val start: Long, val color: String)
+data class Model(val running: Running?, val rows: List<Row>, val date: String)
+
+// What the widget shows. The app writes a snapshot; taps on the widget are queued as actions with their time and applied to the
+// snapshot here at once, so the widget reacts instantly, and handed to the app the next time it opens.
+object WidgetStore {
+  private fun prefs(c: Context) = c.getSharedPreferences("planhd_widget", Context.MODE_PRIVATE)
+
+  fun setSnapshot(c: Context, json: String) { prefs(c).edit().putString("snap", json).apply() }
+
+  fun push(c: Context, op: JSONObject) = synchronized(this) {
+    val q = queue(c)
+    q.put(op)
+    prefs(c).edit().putString("queue", q.toString()).apply()
+  }
+
+  fun drain(c: Context): String = synchronized(this) {
+    val s = prefs(c).getString("queue", "[]") ?: "[]"
+    prefs(c).edit().putString("queue", "[]").apply()
+    s
+  }
+
+  private fun queue(c: Context): JSONArray = try { JSONArray(prefs(c).getString("queue", "[]")) } catch (e: Exception) { JSONArray() }
+
+  fun model(c: Context): Model {
+    val snap = try { JSONObject(prefs(c).getString("snap", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+    val rows = ArrayList<Row>()
+    val ts = snap.optJSONArray("tasks") ?: JSONArray()
+    for (i in 0 until ts.length()) {
+      val t = ts.getJSONObject(i)
+      rows.add(Row(t.optString("id"), t.optString("title"), t.optInt("prio"), t.optString("meta"), t.optBoolean("over"), t.optString("pc", "base")))
+    }
+    var running: Running? = snap.optJSONObject("running")?.let { Running(it.optString("desc"), it.optLong("start"), it.optString("color", "blue")) }
+    val q = queue(c)
+    for (i in 0 until q.length()) {
+      val a = q.getJSONObject(i)
+      val at = a.optLong("ts")
+      when (a.optString("t")) {
+        "start" -> rows.firstOrNull { it.id == a.optString("id") }?.let { running = Running(it.title, at, it.project) }
+        "track" -> running = Running(a.optString("title"), at, "blue")
+        "stop" -> running = null
+        "done" -> rows.removeAll { it.id == a.optString("id") }
+        "add" -> rows.add(Row("q$at", a.optString("title"), 0, "", false, "base"))
+      }
+    }
+    return Model(running, rows, snap.optString("date"))
+  }
+}

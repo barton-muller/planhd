@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run after `tauri android init`: adds the PlanHD launcher icons, the status-bar padding, and the home-screen widget (with its
+# page bridge) to the generated Android project in src-tauri/gen/android, which is not kept in git.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+app="$here/../gen/android/app"
+main=$(find "$here/../gen/android" -name MainActivity.kt | head -1)
+pkg=$(grep -m1 '^package' "$main" | awk '{print $2}')
+dir=$(dirname "$main")
+for f in "$here"/kotlin/*.kt; do sed "s/__PKG__/$pkg/g" "$f" > "$dir/$(basename "$f")"; done
+cp -r "$here/../icons/android/." "$app/src/main/res/"
+cp -r "$here/res/." "$app/src/main/res/"
+python3 - "$app" "$here" <<'PY'
+import re, sys
+app, here = sys.argv[1], sys.argv[2]
+mf = f'{app}/src/main/AndroidManifest.xml'
+s = open(mf).read()
+if 'TodayWidget' not in s:
+    s = s.replace('</application>', open(f'{here}/manifest-additions.xml').read() + '\n    </application>')
+    open(mf, 'w').write(s)
+gf = f'{app}/build.gradle.kts'
+g = open(gf).read()
+if 'androidx.webkit' not in g:
+    g = re.sub(r'dependencies\s*\{', 'dependencies {\n    implementation("androidx.webkit:webkit:1.12.1")', g, count=1)
+    open(gf, 'w').write(g)
+PY
+echo "android extras applied for package $pkg"

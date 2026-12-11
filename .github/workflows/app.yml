@@ -32,31 +32,8 @@ jobs:
         run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
       - name: Create the Android project
         run: npx tauri android init --ci
-      - name: Use the PlanHD launcher icons and keep the page below the status bar
-        run: |
-          cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
-          f=$(find src-tauri/gen/android -name MainActivity.kt | head -1)
-          pkg=$(grep -m1 '^package' "$f")
-          cat > "$f" <<KT
-          $pkg
-
-          import android.os.Bundle
-          import android.view.View
-          import androidx.core.view.ViewCompat
-          import androidx.core.view.WindowInsetsCompat
-
-          class MainActivity : TauriActivity() {
-            override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              val content = findViewById<View>(android.R.id.content)
-              ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
-                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                WindowInsetsCompat.CONSUMED
-              }
-            }
-          }
-          KT
+      - name: Add the launcher icons, status-bar padding and the home-screen widget
+        run: bash src-tauri/android-extra/apply.sh
       - name: Build the APK (debug-signed, installable)
         run: npx tauri android build --apk --debug --target aarch64
       - uses: actions/upload-artifact@v6
