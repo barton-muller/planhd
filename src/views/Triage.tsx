@@ -98,7 +98,7 @@ export function Triage() {
     if (!call || demo) { rec(c, decision); return; }
     setGone((g) => new Set(g).add(c.key));
     const back = () => setGone((g) => { const n = new Set(g); n.delete(c.key); return n; });
-    call().then(() => { rec(c, decision); forget(c); back(); })
+    call().then(() => { rec(c, decision); forget(c); setCards((x) => x.filter((y) => y.key !== c.key)); })
       .catch((e) => { back(); setErr(`Could not ${what} “${c.subject}”: ${e instanceof Error ? e.message : String(e)}. It is back in your inbox.`); });
   };
   const todo = (c: Card) => {
