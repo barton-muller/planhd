@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { COLORS, liveList, mergeState, sanitizeState, type Color } from '../model';
-import { GoogleMark, Ic, type IconName } from '../icons';
+import { GoogleMark, Ic, SwapIcon, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
 import { authAvailable, clearAuth, createRepo, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
@@ -148,7 +148,7 @@ export function Settings() {
             <div className="actgrid">
               <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="sync" size={18} /> Sync now</button>
               <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
-              <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="swap" size={18} /> Change repo</button>
+              <button className="btn" aria-label="Change repo" title="Change repo" onClick={() => setSettings({ sync: null })}><SwapIcon /></button>
               {providerOf(settings.sync)
                 ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="signout" size={18} /> Sign out</button>
                 : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="signout" size={18} /> Disconnect</button>}
