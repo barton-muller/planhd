@@ -1,6 +1,6 @@
 import { del, get, lsGet, lsSet, set, ssGet, ssSet } from './storage';
 import { BRAND } from './brand';
-import { hasWidget } from './android';
+import { hasWidget, nativeGoogleToken } from './android';
 
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
 // kept in sessionStorage. Nothing but calendar events and message headers is read; message bodies are never requested or stored.
@@ -71,6 +71,13 @@ export function finishGoogleRedirect() {
 async function fetchToken(interactive: boolean): Promise<string> {
   const id = clientId();
   if (!id) throw new Error('Add a Google client ID in Settings first.');
+  if (hasWidget()) {
+    // Android app: the accounts already on the phone, through Google Play services.
+    const tok = await nativeGoogleToken(scopes().split(' '), interactive);
+    ssSet('gtok', JSON.stringify({ v: tok, exp: Date.now() + 55 * 60_000 }));
+    lsSet('gconnected', '1');
+    return tok;
+  }
   if (inShell()) {
     if (!interactive) throw new Error('Google needs you to sign in again (tap Sign in with Google in Settings).');
     return startRedirect(id);

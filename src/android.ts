@@ -50,15 +50,45 @@ export function publish(s: State, nowTs: number) {
   bridge()?.postMessage(JSON.stringify({ t: 'snapshot', data: snapshot(s, nowTs) }));
 }
 
-// Asks for the actions taken on the widget since the app last looked; the answer arrives once, in order of time.
-export function pull(onActions: (a: WidgetAction[]) => void) {
+// One handler for everything the app sends back: the widget actions (a list) and Google answers (an object).
+let onActions: ((a: WidgetAction[]) => void) | null = null;
+let pendingGoogle: { ok(t: string): void; fail(e: Error): void } | null = null;
+function listen() {
   const b = bridge();
-  if (!b) return;
+  if (!b || b.onmessage) return;
   b.onmessage = (e) => {
     try {
-      const list = JSON.parse(e.data) as WidgetAction[];
-      if (Array.isArray(list) && list.length) onActions(list.filter((a) => a && typeof a.ts === 'number').sort((x, y) => x.ts - y.ts));
+      const m = JSON.parse(e.data) as unknown;
+      if (Array.isArray(m)) {
+        const list = (m as WidgetAction[]).filter((a) => a && typeof a.ts === 'number').sort((x, y) => x.ts - y.ts);
+        if (list.length) onActions?.(list);
+      } else if (m && typeof m === 'object' && (m as { t?: string }).t === 'google') {
+        const g = m as { token?: string | null; error?: string | null };
+        const p = pendingGoogle; pendingGoogle = null;
+        if (g.token) p?.ok(g.token);
+        else p?.fail(new Error(g.error === 'needs_sign_in' ? 'Google needs you to sign in again (tap Sign in with Google in Settings).' : g.error || 'Google sign-in failed.'));
+      }
     } catch { /* not for us */ }
   };
+}
+
+// Asks for the actions taken on the widget since the app last looked; the answer arrives once, in order of time.
+export function pull(cb: (a: WidgetAction[]) => void) {
+  const b = bridge();
+  if (!b) return;
+  onActions = cb;
+  listen();
   b.postMessage(JSON.stringify({ t: 'pull' }));
+}
+
+// A Google access token from the accounts on the phone. Silent when the app was allowed before; `interactive` may show the consent screen.
+export function nativeGoogleToken(scopes: string[], interactive: boolean): Promise<string> {
+  const b = bridge();
+  if (!b) return Promise.reject(new Error('Not in the Android app.'));
+  listen();
+  return new Promise((ok, fail) => {
+    pendingGoogle = { ok, fail };
+    b.postMessage(JSON.stringify({ t: 'google', scopes, interactive }));
+    setTimeout(() => { if (pendingGoogle?.ok === ok) { pendingGoogle = null; fail(new Error('Google sign-in timed out.')); } }, 180_000);
+  });
 }

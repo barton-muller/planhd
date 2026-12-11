@@ -20,8 +20,8 @@ if 'TodayWidget' not in s:
     open(mf, 'w').write(s)
 gf = f'{app}/build.gradle.kts'
 g = open(gf).read()
-if 'androidx.webkit' not in g:
-    g = re.sub(r'dependencies\s*\{', 'dependencies {\n    implementation("androidx.webkit:webkit:1.12.1")', g, count=1)
+if 'play-services-auth' not in g:
+    g = re.sub(r'dependencies\s*\{', 'dependencies {\n    implementation("androidx.webkit:webkit:1.12.1")\n    implementation("com.google.android.gms:play-services-auth:21.3.0")', g, count=1)
     open(gf, 'w').write(g)
 PY
 echo "android extras applied for package $pkg"

@@ -12,7 +12,9 @@ import org.json.JSONObject
 // plain JavaScript interface, which every page loaded in the web view could call.
 //   page -> app: {"t":"snapshot","data":{...}}  today's list and the running timer, for the widget to show
 //   page -> app: {"t":"pull"}                    the app answers with the actions taken on the widget since last time
+//   page -> app: {"t":"google","scopes":[...],"interactive":bool}   the app answers with a Google access token
 object PlanHDBridge {
+  var activity: android.app.Activity? = null
   private val ORIGINS = setOf("https://barton-muller.github.io")
   private var installed = false
 
@@ -26,6 +28,12 @@ object PlanHDBridge {
         when (o?.optString("t")) {
           "snapshot" -> o.optJSONObject("data")?.let { WidgetStore.setSnapshot(ctx, it.toString()); TodayWidget.refresh(ctx) }
           "pull" -> reply.postMessage(WidgetStore.drain(ctx))
+          "google" -> {
+            val list = o.optJSONArray("scopes")
+            val scopes = (0 until (list?.length() ?: 0)).map { list!!.getString(it) }
+            val act = activity
+            if (act != null) PlanHDGoogle.authorize(act, scopes, o.optBoolean("interactive"), reply)
+          }
         }
       }
     }

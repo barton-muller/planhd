@@ -28,9 +28,16 @@ class MainActivity : TauriActivity() {
       override fun onGlobalLayout() {
         val web = findWebView(content) ?: return
         content.viewTreeObserver.removeOnGlobalLayoutListener(this)
+        PlanHDBridge.activity = this@MainActivity
         PlanHDBridge.install(web)
       }
     })
+  }
+
+  @Deprecated("Deprecated in Java")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == PlanHDGoogle.REQUEST) PlanHDGoogle.onResult(this, data)
   }
 
   // A tap on part of the widget asks the app to open at a certain page; the page picks the request up like any other widget action.
