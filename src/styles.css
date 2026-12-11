@@ -388,6 +388,14 @@ h2{font-size:13px}
 .trow.sub{margin-left:22px;padding-left:10px;border-left:2px solid var(--ui2);border-bottom-color:transparent}
 .trow.sub .task{padding:6px 0}
 .trow.sub .ring{transform:scale(.85)}
-.task{touch-action:pan-y}
-.task.lifted{position:relative;z-index:5;background:var(--bg);box-shadow:var(--shadow);border-radius:12px;padding-left:8px;padding-right:8px;user-select:none;-webkit-user-select:none}
-.trow.dropon{background:var(--bg2);border-radius:10px;outline:2px solid var(--accent)}
+.task{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.trow{position:relative}
+.task.lifted{position:relative;z-index:20;background:var(--bg);box-shadow:0 10px 28px rgba(0,0,0,.28);border-radius:12px;padding-left:8px;padding-right:8px;pointer-events:none}
+
+
+/* While dragging: the row follows the pointer, a dashed slot shows where it will land, and a bar marks the task it will be nested under. */
+.slot{position:absolute;inset:4px 0;border:2px dashed var(--ui3);border-radius:10px;transition:margin-left .15s ease,border-color .15s;pointer-events:none}
+.slot.nest{margin-left:22px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.slot.out{margin-left:-32px;border-color:var(--accent)}
+.slot.target{border-color:var(--ui2);opacity:.6}
+.trow.dropon::after{content:'';position:absolute;left:22px;right:0;bottom:-2px;height:3px;border-radius:2px;background:var(--accent)}

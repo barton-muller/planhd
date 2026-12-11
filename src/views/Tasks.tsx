@@ -14,14 +14,14 @@ export const fmtDue = (k: string, today: string) => {
 };
 
 interface RowProps {
-  t: Task; today: string; sub?: boolean; open: boolean; onToggle(): void;
+  t: Task; today: string; sub?: boolean; canIndent?: boolean; open: boolean; onToggle(): void;
   dropOn: string | null; setDropOn(id: string | null): void; onMove(id: string, dx: number, target: string | null): void;
 }
 
-function Row({ t, today, sub, open, onToggle, dropOn, setDropOn, onMove }: RowProps) {
+function Row({ t, today, sub, canIndent, open, onToggle, dropOn, setDropOn, onMove }: RowProps) {
   const { s, put, start } = useStore();
   const { setArmed, wide } = useUi();
-  const [lift, setLift] = useState<number | null>(null);
+  const [lift, setLift] = useState<{ dx: number; dy: number; intent: 'nest' | 'out' | 'target' | null } | null>(null);
   const justDragged = useRef(false);
   const kids = subtasks(s, t.id);
   const flagged = !!t.today && t.today <= today;
@@ -35,14 +35,18 @@ function Row({ t, today, sub, open, onToggle, dropOn, setDropOn, onMove }: RowPr
     const el = e.currentTarget, pid = e.pointerId, x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse';
     let active = false, dead = false, dx = 0, target: string | null = null;
     const noScroll = (ev: TouchEvent) => ev.preventDefault();
+    const noSelect = (ev: Event) => ev.preventDefault();
     const finish = () => {
       clearTimeout(timer);
       el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel);
       document.removeEventListener('touchmove', noScroll);
+      document.removeEventListener('selectstart', noSelect); document.removeEventListener('contextmenu', noSelect);
       setLift(null); setDropOn(null);
     };
     const begin = () => {
-      active = true; setLift(0); navigator.vibrate?.(12);
+      active = true; setLift({ dx: 0, dy: 0, intent: null }); navigator.vibrate?.(12);
+      window.getSelection()?.removeAllRanges();
+      document.addEventListener('selectstart', noSelect); document.addEventListener('contextmenu', noSelect);
       if (touch) document.addEventListener('touchmove', noScroll, { passive: false });
       try { el.setPointerCapture(pid); } catch { /* pointer already gone */ }
     };
@@ -54,10 +58,10 @@ function Row({ t, today, sub, open, onToggle, dropOn, setDropOn, onMove }: RowPr
         return;
       }
       dx = ev.clientX - x0;
-      setLift(dx);
       const under = document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => (n as HTMLElement).closest?.('[data-task-id]')).find(Boolean) as HTMLElement | undefined;
       target = under && under.dataset.taskId !== t.id ? under.dataset.taskId ?? null : null;
       setDropOn(target);
+      setLift({ dx, dy: ev.clientY - y0, intent: target ? 'target' : dx > 40 && canIndent ? 'nest' : dx < -40 && sub ? 'out' : null });
     }
     function up(ev: PointerEvent) {
       if (ev.pointerId !== pid || dead) return;
@@ -74,7 +78,8 @@ function Row({ t, today, sub, open, onToggle, dropOn, setDropOn, onMove }: RowPr
 
   return (
     <div className={`trow${sub ? ' sub' : ''}${dropOn === t.id ? ' dropon' : ''}`} data-task-id={t.id}>
-    <div className={`task${done ? ' done' : ''}${lift !== null ? ' lifted' : ''}`} style={lift !== null ? { transform: `translateX(${Math.max(-60, Math.min(60, lift))}px)` } : undefined} onPointerDown={down}>
+    {lift && <div className={`slot ${lift.intent ?? ''}`} aria-hidden />}
+    <div className={`task${done ? ' done' : ''}${lift !== null ? ' lifted' : ''}`} style={lift ? { transform: `translate(${lift.dx}px, ${lift.dy}px) rotate(.6deg)` } : undefined} onPointerDown={down}>
       <button className={`ring p${t.prio}${done ? ' on' : ''}`} aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => put('tasks', { id: t.id, done: done ? undefined : Date.now() })}>{done && <Ic n="check" />}</button>
       <div className="body">
         <button className="t" aria-expanded={open} onClick={() => { if (!justDragged.current) onToggle(); }}>{t.title}</button>
@@ -139,7 +144,7 @@ export function Tasks() {
           <div className="ghd">{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
           <div className="prows">{g.tasks.map((t) => (
             <div key={t.id}>
-              <Row t={t} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />
+              <Row t={t} today={today} canIndent={!!above[t.id]} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />
               {subtasks(s, t.id).map((k) => <Row key={k.id} t={k} sub today={today} open={openId === k.id} onToggle={() => setOpenId(openId === k.id ? null : k.id)} {...rowProps} />)}
             </div>
           ))}</div>
