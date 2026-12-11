@@ -71,7 +71,7 @@ export function Plan() {
   useEffect(() => {
     if (demo) {
       const ev = (id: string, title: string, a1: string, b1: string) => ({ id, cal: 'demo', title, start: withTime(date, a1), end: withTime(date, b1), allDay: false });
-      setEvents([ev('d1', 'Lab meeting', '13:00', '14:00'), ev('d2', 'Seminar: Dr Lemma', '15:30', '17:00')]);
+      setEvents([ev('d0', 'Team stand-up', '08:30', '08:45'), ev('d3', 'Design review', '10:00', '11:00'), ev('d4', 'Lunch with Sam', '12:15', '13:00'), ev('d1', 'Planning meeting', '13:00', '14:00'), ev('d2', 'Customer call', '15:30', '16:30'), ev('d5', 'Gym', '18:00', '19:00')]);
       return;
     }
     if (!connected) { setEvents([]); return; }

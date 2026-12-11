@@ -80,7 +80,7 @@ export function Settings() {
     <div className="set">
       <section className="sec" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <Mascot team={settings.team} size={64} animate label="PlanHD mascot" />
-        <div><Wordmark size={26} /><div className="muted" style={{ fontSize: 13 }}>Plan, high definition. Also PhD.</div></div>
+        <div><Wordmark size={26} /><div className="muted" style={{ fontSize: 13 }}>Tasks, time and inbox in one calm day.</div></div>
       </section>
 
       <Sec icon="flag" title="Team">

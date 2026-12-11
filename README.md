@@ -1,35 +1,31 @@
-<p align="center"><img src="docs/img/hero.png" alt="PlanHD: plan, high definition. Tasks, time and inbox in one calm day." width="100%"></p>
+<p align="center"><img src="docs/img/hero.png" alt="PlanHD: tasks, time and inbox in one calm day, with your data in a git repo of your choice" width="100%"></p>
 
 # PlanHD
 
-Plan, high definition. Also PhD. One app for the daily loop of a busy researcher: **triage the inbox into tasks, put them on the day, track the time you actually spend, and see where it went.** Tasks, calendar, timer and inbox sit side by side instead of in four apps.
+<p>
+<a href="https://github.com/barton-muller/planhd/actions/workflows/deploy.yml"><img alt="Deploy" src="https://github.com/barton-muller/planhd/actions/workflows/deploy.yml/badge.svg"></a>
+<a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+<img alt="Local first, no server" src="https://img.shields.io/badge/data-your%20git%20repo-orange">
+<img alt="Built with Claude" src="https://img.shields.io/badge/built%20with-Claude-blueviolet">
+<a href="docs/USAGE.md"><img alt="AI tokens used" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Ftokens.json"></a>
+<a href="docs/USAGE.md"><img alt="AI cost" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fcost.json"></a>
+<a href="docs/USAGE.md#estimated-footprint"><img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fenergy.json"></a>
+<a href="docs/USAGE.md#estimated-footprint"><img alt="Estimated CO2e" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fco2.json"></a>
+</p>
+
+Your tasks, your time and your inbox, **stored in a git repo of your choice**: private, versioned, on every device, and editable by you or an AI agent. No account and no server.
 
 **[Open the app](https://barton-muller.github.io/planhd/)** &nbsp;·&nbsp; [Install it](#install) &nbsp;·&nbsp; [Your data](#your-data-lives-in-your-own-git-repo) &nbsp;·&nbsp; [Coming next](#coming-next) &nbsp;·&nbsp; [For developers](#for-developers)
 
-Free and open source. Apps like TickTick and Toggl Track each cover a slice of this; PlanHD puts the slices in one loop and keeps your data in a repo you own.
-
 <p align="center">
-<img src="docs/img/panel-tasks.png" width="24%" alt="Tasks grouped by priority flags">
-<img src="docs/img/panel-day.png" width="24%" alt="Day view: calendar, plan and tracked time in three columns">
-<img src="docs/img/panel-inbox.png" width="24%" alt="Inbox triage with swipe actions">
-<img src="docs/img/panel-stats.png" width="24%" alt="Hours per day and per project">
-</p>
-
-## What is new
-
-- **Planned and tracked, side by side.** The day view has three columns: your calendar, what you planned, what you tracked. Outline means planned, solid means tracked, hatched means a fixed calendar event. Nothing overlaps, so a glance shows how the day went against the plan. Drag, resize, copy a plan into tracked time, or continue an earlier entry.
-- **Inbox to task in one swipe.** Gmail and GitHub review requests and assigned issues arrive in one inbox. Swipe right and hold to mark read; swipe left to delete, archive or remind tomorrow; tap to read and reply. Message text is fetched when you open it and never stored.
-- **One timer, one tap.** Pick a task, a recent activity or type anything. One timer at a time, so the numbers add up.
-- **Your data, your repo, no server.** Everything lives on your device and syncs to a private git repo you own. Every change is a commit, every device converges, and an AI agent such as Claude Code can edit your plan from the repo with the rules already written.
-- **Two teams, one palette.** [Flexoki](https://stephango.com/flexoki) colours in light and dark. Pick **team mouse** (blue) or **team fox** (orange) in Settings and the whole app takes that accent. The mortarboard mascot is also the face on the tick, the calendar and the other icons.
-
-<p align="center">
-<img src="docs/img/wide.png" width="100%" alt="Laptop workspace: inbox, tasks and day side by side">
+<img src="docs/img/panel-tasks.png" width="32%" alt="Your to-do list, by priority">
+<img src="docs/img/panel-day.png" width="32%" alt="Plan the day, then see how it went">
+<img src="docs/img/panel-inbox.png" width="32%" alt="Turn your inbox into tasks">
 </p>
 <p align="center">
-<img src="docs/img/panel-fox.png" width="24%" alt="Team fox accent">
-<img src="docs/img/panel-dark.png" width="24%" alt="Dark mode">
-<img src="docs/img/panel-settings.png" width="24%" alt="Settings with the team choice">
+<img src="docs/img/panel-stats.png" width="32%" alt="See where the time went">
+<img src="docs/img/panel-sync.png" width="32%" alt="Your data in your own git repo">
+<img src="docs/img/panel-team.png" width="32%" alt="Pick your team">
 </p>
 
 ## Install
@@ -38,40 +34,42 @@ It is a web app: open it and install it from the browser. It then opens like any
 
 - **Android:** Chrome menu, *Install app*. A sideloadable APK and a macOS app are also built by CI: [Android and macOS apps](docs/APPS.md).
 - **iPhone or iPad:** Safari, *Share*, *Add to Home Screen*.
-- **Computer:** any current browser; the laptop layout shows inbox, tasks and day at once.
+- **Computer:** any current browser. A wide window shows inbox, tasks and day side by side.
 
-Try it without signing in: add `?demo` to the address (`/#/tasks?demo`). Demo data is never saved or synced.
+Try it first with sample data: add `?demo` to the address. Demo data is never saved or synced.
 
 ## Your data lives in your own git repo
 
-No account, no server. Data is saved in the browser and, optionally, to a **private GitHub repo you choose** (folder `planhd/`) through [pages-storage](https://github.com/barton-muller/pages-storage). Sign in with GitHub, tap the repo, done; or paste a fine-grained token. A second device signs in and sees the same data. Two devices editing at once merge record by record, the newest edit wins.
+Data is saved on your device and, optionally, to a **private GitHub repo you choose** (folder `planhd/`) through [pages-storage](https://github.com/barton-muller/pages-storage). Sign in with GitHub and tap the repo, or paste a fine-grained token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
 
-On first sync the app adds an `AGENTS.md` and a safe editing script to the data folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
+On first sync the app adds an `AGENTS.md` and a safe editing script to the folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
 
-Keep that repo private: it holds your tasks and, for triaged mail, the sender and subject. Message text is never saved. Details: [privacy](public/privacy.html), [setup](docs/SETUP.md).
+Keep that repo private: it holds your tasks and, for triaged mail, the sender and subject. Message text is never saved. See [privacy](public/privacy.html) and [setup](docs/SETUP.md).
 
 ## Features
 
-- **Tasks.** Priority flags, deadlines, subtasks, projects with colours, estimates, "do today", completed list.
-- **Day.** Whole 24 hours, pinch to zoom, press-and-hold then drag on touch, working hours shaded, totals in a pinned header. Google Calendar events can be moved and resized, and timeboxes can be mirrored to a calendar.
-- **Timer.** Docked bar on the phone, top bar on the laptop. Search tasks by title, project or priority.
-- **Inbox.** Gmail (read, reply, compose, archive, delete to Trash, mark read) and GitHub review requests and assigned issues and pull requests.
-- **Stats.** Hours per day stacked by project for any date range, and a project table.
-- **Offline first.** Everything works without a connection and syncs when back.
-- **Backup.** Export and import as a file.
+<p align="center"><img src="docs/img/wide.png" width="100%" alt="Laptop layout: inbox, tasks and day side by side"></p>
+
+- **Tasks:** priority flags, deadlines, subtasks, coloured projects, estimates, "do today".
+- **Day:** the whole 24 hours with your calendar, your plan and your tracked time in three columns. Pinch to zoom, press and hold to drag, resize blocks, continue an earlier entry. Google Calendar events can be moved too, and plans mirrored to a calendar.
+- **Timer:** one at a time. Pick a task, a recent activity or type anything.
+- **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items, with swipe actions on a phone.
+- **Stats:** hours per day stacked by project for any date range, plus a project table.
+- **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting, mouse or fox accent.
+- **Offline first**, with export and import as a file.
 
 ## Coming next
 
-- Mac app with a menu-bar timer, and Mail.app and Calendar.app access through the Mac for work and IMAP accounts.
+- A Mac app with a menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts.
 - Android home-screen widgets: today's list and the running timer.
-- Google sign-in that works inside the Android and Mac apps (embedded browsers are blocked by Google today; the web app is fine).
+- Google sign-in inside the Android and Mac apps (Google blocks embedded browsers today; the web app is fine).
 - Suggested time entries from computer and phone usage, accepted by you, never automatic.
 - GitLab issues and merge requests in the inbox.
 - A short first-run walkthrough.
 
 ## About this project
 
-PlanHD is one researcher's planner, built to replace a pile of apps. Most of the code was written by Claude, an AI assistant, from the author's instructions, and the cost of doing so is logged in [AI usage](docs/USAGE.md). The data model and sync have automated tests; the interface is checked by hand, so expect rough edges and keep a backup (*Settings, Backup*). Issues and pull requests are welcome.
+PlanHD is one person's planner, built to replace a pile of apps; TickTick and Toggl Track each cover a slice of what it does together. Most of the code was written by Claude, an AI assistant, from the author's instructions. The badges above are generated from a log of that work: [AI usage](docs/USAGE.md) lists tokens and cost, and estimates the energy, carbon and water behind them, with the assumptions spelled out. The data model and sync have automated tests; the interface is checked by hand, so expect rough edges and keep a backup (*Settings, Backup*). Issues and pull requests are welcome.
 
 ## For developers
 
@@ -91,7 +89,7 @@ npm run build
 | `src/google.ts`, `src/github.ts`, `src/auth.ts` | Calendar and Gmail, GitHub inbox, GitHub sign-in |
 | `src/views/` | Tasks, Plan (day), Triage, MailView, Stats, Settings, TimerBar |
 | `src/brand.ts`, `src/brand/mascot.tsx`, `src/icons.tsx` | Name, mascot and the face icons |
-| `src-tauri/` | Android and macOS shell; built by `.github/workflows/app.yml` |
+| `src-tauri/` | Android and macOS shell, built by `.github/workflows/app.yml` |
 | `data-template/` | Starter files written once into the data folder for AI agents |
 | `scripts/` | Tests, icon and screenshot generators, usage log |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [setup](docs/SETUP.md), [apps](docs/APPS.md), [design](docs/DESIGN.md), [AI usage](docs/USAGE.md) |
@@ -100,7 +98,7 @@ Fork it, turn on Pages (*Settings, Pages, Source: GitHub Actions*) and every pus
 
 ## Credits
 
-[Flexoki](https://stephango.com/flexoki) colours. [pages-storage](https://github.com/barton-muller/pages-storage) for sync. Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
+[Flexoki](https://stephango.com/flexoki) colours, [pages-storage](https://github.com/barton-muller/pages-storage) for sync, Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
 
 ## Licence
 

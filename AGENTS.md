@@ -15,6 +15,7 @@ The owner wants to see what building planhd costs in AI usage. `docs/USAGE.md` (
 
 - **Every time the context is auto-compacted, run `python3 scripts/usage.py snapshot --note "auto-compact"` as your first action afterwards.** You will know it happened because the conversation begins with a summary of earlier work. Do the same when you finish a work session or before a large push.
 - If the script says no transcript was found, call `get_session` (claude-code-remote MCP, no arguments) and pass its `external_metadata.usage` values: `python3 scripts/usage.py add --session <id> --cost <cost_usd> --input <input_tokens> --output <output_tokens> --cache-read <cache_read_tokens> --cache-write <cache_write_tokens> --note "auto-compact"`.
+- The report also estimates energy, carbon and water from the token counts (assumptions at the top of `scripts/usage.py`) and writes the badge files in `docs/badges/` that the README shows. Commit those with the two files.
 - Commit the two files with your normal work. Pushes that only touch `docs/`, `design/` or Markdown do not redeploy the site.
 - `.claude/settings.json` also runs a snapshot automatically before each compaction and at session end when Claude Code is started inside this repo. The rule above still applies for sessions started elsewhere, where that hook does not load.
 - Other numbers worth recording in `--note` when relevant: what the session built, and any retries or dead ends that burned a lot (for example a long debugging loop).

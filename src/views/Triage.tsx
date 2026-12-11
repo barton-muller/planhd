@@ -14,11 +14,11 @@ import { SwipeRow, type Block } from './SwipeRow';
 
 interface Card { key: string; kind: 'mail' | 'github'; from: string; subject: string; url: string; mailId?: string; badge: string }
 const DEMO: Card[] = [
-  { key: 'm:1', kind: 'mail', from: 'Supervisor', subject: 'Comments on draft ch.3', url: '#', mailId: 'demo', badge: 'Mail' },
-  { key: 'm:2', kind: 'mail', from: 'Departmental office', subject: 'Seminar room change, Thursday', url: '#', mailId: 'demo2', badge: 'Mail' },
-  { key: 'g:1', kind: 'github', from: 'barton-muller/sim-core', subject: 'Fix solver tolerance', url: '#', badge: 'Review requested' },
+  { key: 'm:1', kind: 'mail', from: 'Maya Chen', subject: 'Pricing page feedback', url: '#', mailId: 'demo', badge: 'Mail' },
+  { key: 'm:2', kind: 'mail', from: 'Office manager', subject: 'Meeting room change, Thursday', url: '#', mailId: 'demo2', badge: 'Mail' },
+  { key: 'g:1', kind: 'github', from: 'acme/web', subject: 'Fix flaky checkout test', url: '#', badge: 'Review requested' },
 ];
-const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you address the normalisation point in 3.2 before Friday?\n\n\n\n \n\nBest,\nSupervisor\n\nOn Mon, 7 Dec 2026 at 09:12, Me <me@example.org> wrote:\n> Dear all,\n> please find the draft of chapter 3 attached.\n> Cheers';
+const DEMO_BODY = 'Hi,\n\nThanks for the draft. Can you look at the plan names on the pricing page before Friday?\n\n\n\n \n\nBest,\nMaya\n\nOn Mon, 7 Dec 2026 at 09:12, Me <me@example.org> wrote:\n> Hi all,\n> here is the draft of the pricing page.\n> Cheers';
 // Headers of the last fetch, on this device only. Shown at once, then refreshed in the background.
 let memo: Card[] | null = null;
 const addr = (s: string) => s.match(/<([^>]+)>/)?.[1] ?? s.trim();
@@ -107,7 +107,7 @@ export function Triage() {
   const open = async (c: Card) => {
     if (c.kind !== 'mail') { const u = safeUrl(c.url); if (u) window.open(u, '_blank', 'noreferrer'); return; }
     setOpenKey(c.key); setFull(null); setNote('');
-    if (demo) { setFull({ id: 'demo', threadId: '', from: `${c.from} <sup@example.org>`, to: 'me', replyTo: '', subject: c.subject, messageId: '', references: '', date: Date.now(), body: DEMO_BODY }); return; }
+    if (demo) { setFull({ id: 'demo', threadId: '', from: `${c.from} <maya@example.org>`, to: 'me', replyTo: '', subject: c.subject, messageId: '', references: '', date: Date.now(), body: DEMO_BODY }); return; }
     try { setFull(await G.getMail(c.mailId!)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setOpenKey(null); }
   };
   const guard = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { setErr(e instanceof Error ? e.message : String(e)); return false; } };
