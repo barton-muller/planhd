@@ -399,3 +399,24 @@ h2{font-size:13px}
 .slot.out{margin-left:-32px;border-color:var(--accent)}
 .slot.target{border-color:var(--ui2);opacity:.6}
 .trow.dropon::after{content:'';position:absolute;left:22px;right:0;bottom:-2px;height:3px;border-radius:2px;background:var(--accent)}
+.trow.dropon{background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:10px}
+
+/* Tasks page: nothing to select, and filter pills */
+.tpage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tpage input,.tpage textarea,.tpage select{user-select:text;-webkit-user-select:text}
+.pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 0;margin:2px 0}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ui2);background:none;border-radius:999px;padding:5px 12px;min-height:34px;font-size:14px;color:var(--tx2);white-space:nowrap}
+.pill .n{font-size:12px;opacity:.7}
+.pill .dot{width:9px;height:9px;border-radius:50%}
+.pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.pill[style*="--pc"][aria-pressed=true]{background:var(--pc);border-color:var(--pc)}
+.pill.clear{border-style:dashed}
+.tnote{margin:6px 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);font-size:14px}
+/* Drag feedback: a bar where it will land, a red slot where it cannot */
+.tgrp{position:relative}
+.tgrp.m-before::before,.trow.m-before::before,.tgrp.m-after::after,.trow.m-after::after{content:'';position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--accent);z-index:15}
+.tgrp.m-before::before,.trow.m-before::before{top:-2px}
+.tgrp.m-after::after,.trow.m-after::after{bottom:-2px}
+.slot.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
+.slot.reorder{border-color:var(--ui3)}

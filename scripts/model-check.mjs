@@ -33,6 +33,14 @@ const S = (patch) => ({ ...m.emptyState(), ...patch });
   assert.deepEqual(g[0].tasks.map((t) => t.id), ['b', 'a', 'c']);
 }
 
+// order within a group: manual positions first, then due date, then when it was made, then title
+{
+  const g = m.groupTasks([T('a', 1, { prio: 1, due: '2026-12-20', created: 5 }), T('b', 1, { prio: 1, created: 3 }), T('c', 1, { prio: 1, created: 1 }), T('d', 1, { prio: 1, due: '2026-12-11', created: 9 })])[0].tasks.map((x) => x.id);
+  assert.deepEqual(g, ['d', 'a', 'c', 'b']);
+  const o = m.groupTasks([T('a', 1, { prio: 1, order: 2000 }), T('b', 1, { prio: 1, order: 1000 }), T('c', 1, { prio: 1, due: '2026-12-01' })])[0].tasks.map((x) => x.id);
+  assert.deepEqual(o, ['b', 'a', 'c']);
+}
+
 // timer: start, switch, stop; very short runs are dropped; stop beats start in merge by clock
 {
   let s = m.startRunning(S(), { start: 1000, desc: 'a' }, 1000);

@@ -74,7 +74,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const map = cur[coll] as Record<Id, Rec>;
     const id = rec.id ?? uid(PREFIX[coll]);
     const prev = map[id];
-    const next = { ...prev, ...rec, id, updatedAt: Math.max(now(), (prev?.updatedAt ?? 0) + 1) };
+    const next = { ...prev, ...rec, id, updatedAt: Math.max(now(), (prev?.updatedAt ?? 0) + 1) } as Rec & { created?: number };
+    // A task remembers when it was made, so editing it does not move it in the list.
+    if (coll === 'tasks') next.created = (prev as { created?: number } | undefined)?.created ?? (rec as { created?: number }).created ?? (prev ? prev.updatedAt : now());
     commit({ ...cur, [coll]: { ...map, [id]: next } });
     return id;
   }, [commit]);

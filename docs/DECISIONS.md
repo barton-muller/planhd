@@ -4,7 +4,7 @@ Running log of choices and why. Change an entry when a decision changes.
 
 ## Product
 - **One daily loop:** triage the inbox into to-dos, flag today's, put them on a calendar, track against them, review. TickTick (tasks) and Toggl Track (time) cover slices of this; PlanHD is one app for the loop and does not bridge to them. A one-off CSV import is acceptable, live translators are not.
-- **Plain UI, effort in planning and tracking.** Grouped list by priority then date; no boards or matrices. Analytics are a date range, one chart and a project table.
+- **Plain UI, effort in planning and tracking.** Grouped list by priority; within a group manual order (set by dragging) comes first, then due date, then when the task was made (oldest first), then title. No boards or matrices. Filter pills: date (all, today, overdue, next 7 days, no date) plus priority and project, remembered on the device. Subtasks go one level deep; dragging shows where a task will land and says why when it cannot go there. Analytics are a date range, one chart and a project table.
 - **One timer at a time.** Entries need not link to a to-do.
 - **Planned and tracked share one grammar:** outline is planned, fill is tracked, hatch is a fixed calendar event; three columns (Calendar, Plan, Tracked) so nothing overlaps.
 - **Layout:** icons, not words. Phone: bottom bar (inbox, tasks, day, stats) with the timer docked above and settings in the header. Laptop: three zones side by side, Inbox | Tasks | Day, so the flow reads left to right; a slim rail holds Workspace, Stats and Settings, the timer is in the top bar. A task's calendar-plus icon arms it and drops it onto the day.

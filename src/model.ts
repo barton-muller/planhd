@@ -12,6 +12,8 @@ export interface Source { kind: 'mail' | 'github'; ref: string; url?: string }
 export interface Task extends Rec {
   title: string; notes?: string; prio: Prio; due?: string; project?: Id; est?: number;
   today?: string; done?: number; parent?: Id; source?: Source;
+  order?: number;     // manual position among its siblings; tasks without one follow, in date order
+  created?: number;   // epoch ms; the tie-break after the due date
 }
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
@@ -132,7 +134,7 @@ const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof R
   projects: (r) => ({ name: str(r.name, 'Project'), color: COLORS.includes(r.color as Color) ? (r.color as Color) : 'base' }),
   tasks: (r) => ({
     title: str(r.title, '(untitled)'), notes: optStr(r.notes), prio: ([0, 1, 2, 3].includes(r.prio as number) ? r.prio : 0) as Prio, due: optDate(r.due), project: optStr(r.project),
-    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent),
+    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created),
     source: isObj(r.source) && (r.source.kind === 'mail' || r.source.kind === 'github') ? { kind: r.source.kind, ref: str(r.source.ref), url: optStr(r.source.url) } : undefined,
   }),
   boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),
@@ -182,14 +184,21 @@ export const safeUrl = (u: string | undefined): string | undefined => (u && /^ht
 // ---- tasks ----
 export const isLive = <T extends Rec>(r: T) => !r.deleted;
 export const liveList = <T extends Rec>(m: Record<Id, T>) => Object.values(m).filter(isLive);
-export const cmpTask = (a: Task, b: Task) =>
-  (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.title.localeCompare(b.title);
+// Manual order first (set by dragging); after that by due date, then by when it was made (oldest first), then by title.
+export const cmpTask = (a: Task, b: Task) => {
+  if (a.order !== undefined || b.order !== undefined) {
+    if (a.order === undefined) return 1;
+    if (b.order === undefined) return -1;
+    if (a.order !== b.order) return a.order - b.order;
+  }
+  return (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.created ?? a.updatedAt) - (b.created ?? b.updatedAt) || a.title.localeCompare(b.title);
+};
 
 export interface Group { prio: Prio; tasks: Task[] }
 export function groupTasks(tasks: Task[]): Group[] {
   return ([3, 2, 1, 0] as Prio[]).map((prio) => ({ prio, tasks: tasks.filter((t) => t.prio === prio).sort(cmpTask) })).filter((g) => g.tasks.length);
 }
-export const subtasks = (s: State, id: Id) => liveList(s.tasks).filter((t) => t.parent === id).sort((a, b) => a.updatedAt - b.updatedAt);
+export const subtasks = (s: State, id: Id) => liveList(s.tasks).filter((t) => t.parent === id).sort(cmpTask);
 
 // ---- stats ----
 export interface DayStats { days: string[]; byDay: Record<string, Record<string, number>>; total: number }
