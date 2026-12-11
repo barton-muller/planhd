@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Task } from '../model';
 import { Ic } from '../icons';
@@ -13,20 +13,71 @@ export const fmtDue = (k: string, today: string) => {
   return keyToDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-function Row({ t, today }: { t: Task; today: string }) {
+interface RowProps {
+  t: Task; today: string; sub?: boolean; open: boolean; onToggle(): void;
+  dropOn: string | null; setDropOn(id: string | null): void; onMove(id: string, dx: number, target: string | null): void;
+}
+
+function Row({ t, today, sub, open, onToggle, dropOn, setDropOn, onMove }: RowProps) {
   const { s, put, start } = useStore();
   const { setArmed, wide } = useUi();
-  const [open, setOpen] = useState(false);
+  const [lift, setLift] = useState<number | null>(null);
+  const justDragged = useRef(false);
   const kids = subtasks(s, t.id);
   const flagged = !!t.today && t.today <= today;
   const done = !!t.done;
   const plan = () => { put('tasks', { id: t.id, today: flagged ? t.today : today }); setArmed(t.id); if (!wide) go('plan'); };
+
+  // Press and hold (touch) or just drag (mouse): sideways makes it a subtask of the task above, back again undoes it, and dropping it
+  // on another task makes it that task's subtask. A plain tap still opens it.
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('.acts,.ring,a,input,textarea,select')) return;
+    const el = e.currentTarget, pid = e.pointerId, x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse';
+    let active = false, dead = false, dx = 0, target: string | null = null;
+    const noScroll = (ev: TouchEvent) => ev.preventDefault();
+    const finish = () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('touchmove', noScroll);
+      setLift(null); setDropOn(null);
+    };
+    const begin = () => {
+      active = true; setLift(0); navigator.vibrate?.(12);
+      if (touch) document.addEventListener('touchmove', noScroll, { passive: false });
+      try { el.setPointerCapture(pid); } catch { /* pointer already gone */ }
+    };
+    const timer = window.setTimeout(() => { if (touch) begin(); }, 350);
+    function mv(ev: PointerEvent) {
+      if (ev.pointerId !== pid) return;
+      if (!active) {
+        if (touch ? Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10 : Math.abs(ev.clientX - x0) > 8) { if (touch) { dead = true; finish(); } else begin(); }
+        return;
+      }
+      dx = ev.clientX - x0;
+      setLift(dx);
+      const under = document.elementsFromPoint(ev.clientX, ev.clientY).map((n) => (n as HTMLElement).closest?.('[data-task-id]')).find(Boolean) as HTMLElement | undefined;
+      target = under && under.dataset.taskId !== t.id ? under.dataset.taskId ?? null : null;
+      setDropOn(target);
+    }
+    function up(ev: PointerEvent) {
+      if (ev.pointerId !== pid || dead) return;
+      const was = active;
+      finish();
+      if (!was) return;
+      justDragged.current = true;
+      setTimeout(() => { justDragged.current = false; }, 400);
+      onMove(t.id, dx, target);
+    }
+    function cancel(ev: PointerEvent) { if (ev.pointerId === pid) { dead = true; finish(); } }
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', cancel);
+  };
+
   return (
-    <div className="trow">
-    <div className={`task${done ? ' done' : ''}`}>
+    <div className={`trow${sub ? ' sub' : ''}${dropOn === t.id ? ' dropon' : ''}`} data-task-id={t.id}>
+    <div className={`task${done ? ' done' : ''}${lift !== null ? ' lifted' : ''}`} style={lift !== null ? { transform: `translateX(${Math.max(-60, Math.min(60, lift))}px)` } : undefined} onPointerDown={down}>
       <button className={`ring p${t.prio}${done ? ' on' : ''}`} aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => put('tasks', { id: t.id, done: done ? undefined : Date.now() })}>{done && <Ic n="check" />}</button>
       <div className="body">
-        <button className="t" aria-expanded={open} onClick={() => setOpen(!open)}>{t.title}</button>
+        <button className="t" aria-expanded={open} onClick={() => { if (!justDragged.current) onToggle(); }}>{t.title}</button>
         <div className="meta">
           <ProjChip s={s} id={t.project} />
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
@@ -47,20 +98,38 @@ function Row({ t, today }: { t: Task; today: string }) {
 }
 
 export function Tasks() {
-  const { s, settings } = useStore();
+  const { s, settings, put } = useStore();
   const today = dateKey(Date.now());
   const [view, setView] = useState<'all' | 'today'>('all');
   const [showDone, setShowDone] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [dropOn, setDropOn] = useState<string | null>(null);
 
   const all = liveList(s.tasks).filter((t) => !t.parent);
   const open = all.filter((t) => !t.done);
   const isToday = (t: Task) => (!!t.today && t.today <= today) || (!!t.due && t.due <= today);
   const shown = view === 'today' ? open.filter(isToday) : open;
   const groups = groupTasks(shown);
+  // The task directly above, within the same priority group, that a sideways drag turns into the parent.
+  const above: Record<string, string> = {};
+  for (const g of groups) g.tasks.forEach((t, i) => { if (i > 0) above[t.id] = g.tasks[i - 1]!.id; });
+  const move = (id: string, dx: number, target: string | null) => {
+    const t = s.tasks[id];
+    if (!t || t.deleted) return;
+    const hasKids = subtasks(s, id).length > 0;
+    if (target) {
+      const tt = s.tasks[target];
+      if (!tt || tt.deleted || hasKids) return;
+      const parent = tt.parent ?? tt.id;
+      if (parent !== id && parent !== t.parent) put('tasks', { id, parent });
+    } else if (dx > 40 && !t.parent && !hasKids && above[id]) put('tasks', { id, parent: above[id] });
+    else if (dx < -40 && t.parent) put('tasks', { id, parent: undefined });
+  };
+  const rowProps = { dropOn, setDropOn, onMove: move };
   const done = all.filter((t) => t.done).sort((a, b) => b.done! - a.done!).slice(0, 20);
   return (
     <div>
-      <Tip id="tasks">Add tasks with the bar at the bottom. Tap a task to edit it. <b>Date icon</b>: do it today. <b>Calendar-plus</b>: place it on the day. <b>Play</b>: start tracking it.</Tip>
+      <Tip id="tasks">Add tasks with the bar at the bottom. Tap a task to edit it. Press and hold, then drag it right to make it a subtask, or onto another task; drag left to undo. <b>Date icon</b>: do it today. <b>Calendar-plus</b>: place it on the day. <b>Play</b>: start tracking it.</Tip>
       <div className="seg" role="group" aria-label="Filter">
         <button aria-pressed={view === 'all'} onClick={() => setView('all')}><Ic n="tasks" size={16} />{open.length}</button>
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}><Ic n="today" size={16} />{open.filter(isToday).length}</button>
@@ -68,14 +137,19 @@ export function Tasks() {
       {groups.map((g) => (
         <section key={g.prio} className="pgroup" style={{ '--pc': cvar(PRIO_COLOR[g.prio]) } as React.CSSProperties} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
           <div className="ghd">{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
-          <div className="prows">{g.tasks.map((t) => <Row key={t.id} t={t} today={today} />)}</div>
+          <div className="prows">{g.tasks.map((t) => (
+            <div key={t.id}>
+              <Row t={t} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />
+              {subtasks(s, t.id).map((k) => <Row key={k.id} t={k} sub today={today} open={openId === k.id} onToggle={() => setOpenId(openId === k.id ? null : k.id)} {...rowProps} />)}
+            </div>
+          ))}</div>
         </section>
       ))}
       {!groups.length && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</span></div>}
       {done.length > 0 && (
         <>
           <div className="ghd tap" role="button" tabIndex={0} aria-expanded={showDone} onClick={() => setShowDone(!showDone)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setShowDone(!showDone))}><Ic n={showDone ? 'chevd' : 'chevr'} size={16} />Completed<span className="n">{done.length}</span></div>
-          {showDone && done.map((t) => <Row key={t.id} t={t} today={today} />)}
+          {showDone && done.map((t) => <Row key={t.id} t={t} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />)}
         </>
       )}
     </div>

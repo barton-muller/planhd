@@ -1,10 +1,16 @@
 name: App builds
-# Builds the Tauri shell: an Android APK you can sideload and a macOS app. Run it from the Actions tab (Run workflow),
-# or push a tag like app-v0.1.0. The built files are attached to the run as downloads.
+# Builds the Tauri shell: an Android APK you can sideload and a macOS app. Every push to main that changes more than docs builds both and
+# publishes a GitHub Release with them (tag app-v0.1.<run number>). A hand-made tag like app-v0.2.0 releases under that name. A manual run
+# from the Actions tab only attaches the files to the run.
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'design/**', '**.md']
     tags: ['app-v*']
+concurrency:
+  group: app-builds
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -94,7 +100,7 @@ jobs:
           path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
   release:
-    if: startsWith(github.ref, 'refs/tags/app-v')
+    if: github.event_name != 'workflow_dispatch'
     needs: [android, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -107,7 +113,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="app-v0.1.${{ github.run_number }}"; fi
           mkdir out
-          cp "$(find dist/PlanHD-android-apk -name '*.apk' | head -1)" "out/PlanHD-${GITHUB_REF_NAME}-android.apk"
-          cp "$(find dist/PlanHD-macos -name '*.dmg' | head -1)" "out/PlanHD-${GITHUB_REF_NAME}-macos.dmg"
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "PlanHD ${GITHUB_REF_NAME#app-v}" --generate-notes
+          cp "$(find dist/PlanHD-android-apk -name '*.apk' | head -1)" "out/PlanHD-${tag}-android.apk"
+          cp "$(find dist/PlanHD-macos -name '*.dmg' | head -1)" "out/PlanHD-${tag}-macos.dmg"
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "PlanHD ${tag#app-v} (${GITHUB_SHA::7})" --generate-notes

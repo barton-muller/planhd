@@ -383,3 +383,11 @@ h2{font-size:13px}
 
 .mascot-btn{background:none;border:0;padding:0;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mascot-btn:active{transform:scale(.94)}
+
+/* Subtasks sit indented under their task; a task can be dragged sideways or onto another to become one. */
+.trow.sub{margin-left:22px;padding-left:10px;border-left:2px solid var(--ui2);border-bottom-color:transparent}
+.trow.sub .task{padding:6px 0}
+.trow.sub .ring{transform:scale(.85)}
+.task{touch-action:pan-y}
+.task.lifted{position:relative;z-index:5;background:var(--bg);box-shadow:var(--shadow);border-radius:12px;padding-left:8px;padding-right:8px;user-select:none;-webkit-user-select:none}
+.trow.dropon{background:var(--bg2);border-radius:10px;outline:2px solid var(--accent)}

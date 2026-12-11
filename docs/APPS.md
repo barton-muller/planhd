@@ -1,6 +1,6 @@
 # Android and macOS apps
 
-A [Tauri 2](https://tauri.app) shell in `src-tauri/`. Built by the workflow `App builds` (`.github/workflows/app.yml`): Actions tab, *Run workflow*, or push a tag `app-v0.1.1`. A tag also publishes a GitHub Release with the files attached; a manual run leaves them as run artifacts.
+A [Tauri 2](https://tauri.app) shell in `src-tauri/`. Built by the workflow `App builds` (`.github/workflows/app.yml`): Actions tab, *Run workflow*, or push a tag `app-v0.1.1`. Every push to `main` that changes more than docs builds both apps and publishes a GitHub Release (`app-v0.1.<run number>`) with the APK and DMG attached. A hand-made `app-v*` tag releases under its own name. A manual run only attaches the files to the run.
 
 | Output | Notes |
 |---|---|
