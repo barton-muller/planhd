@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, subtasks, type Prio, type Task } from '../model';
+import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { Est, TaskForm } from './TaskForm';
@@ -32,7 +32,7 @@ function Row({ t, today }: { t: Task; today: string }) {
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
           {t.est ? <span>{durShort(t.est * 60000)}</span> : null}
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
-          {t.source?.url && <a href={t.source.url} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source.kind}`}><Ic n={t.source.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}
+          {safeUrl(t.source?.url) && <a href={safeUrl(t.source?.url)} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source?.kind}`}><Ic n={t.source?.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}
         </div>
       </div>
       <div className="acts">

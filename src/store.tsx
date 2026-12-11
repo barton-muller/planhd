@@ -33,6 +33,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState(loadSettings);
   const [sync_, setSync] = useState({ busy: false, msg: '' });
   const busy = useRef(false);
+  const again = useRef(false);
+  const syncRef = useRef<() => Promise<void>>(async () => {});
 
   const commit = useCallback((n: State, changed = true) => {
     sRef.current = n;
@@ -85,27 +87,45 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [commit]);
   const stop = useCallback(() => commit(stopRunning(sRef.current, now())), [commit]);
 
+  const save = useCallback(() => {
+    if (!demo) set('state', sRef.current).catch(() => setSync({ busy: false, msg: 'Could not save on this device (storage full or blocked). Sync to keep your data safe.' }));
+  }, [demo]);
+
   const sync = useCallback(async () => {
     const c = settings.sync;
-    if (demo || busy.current || !configured(c)) return;
+    if (demo || !configured(c)) return;
+    if (busy.current) { again.current = true; return; }
     busy.current = true;
     setSync({ busy: true, msg: '' });
     try {
       const merged = await syncState(c, sRef.current);
       commit(mergeState(sRef.current, merged), false);
+      save();
       setSync({ busy: false, msg: `Synced ${hm(now())}` });
     } catch (e) {
       setSync({ busy: false, msg: e instanceof Error ? e.message : String(e) });
     } finally {
       busy.current = false;
+      // Something changed while this sync was running: it was not in the commit, so go again.
+      if (again.current) { again.current = false; setTimeout(() => void syncRef.current(), 0); }
     }
-  }, [settings.sync, demo, commit]);
+  }, [settings.sync, demo, commit, save]);
+  syncRef.current = sync;
 
   useEffect(() => {
     if (!ready || demo) return;
-    const t = setTimeout(() => void set('state', sRef.current), 300);
+    const t = setTimeout(save, 300);
     return () => clearTimeout(t);
-  }, [ver, ready, demo]);
+  }, [ver, ready, demo, save]);
+
+  // A change made just before the tab or app is closed must not be lost to the short save delay.
+  useEffect(() => {
+    if (!ready) return;
+    const flush = () => { if (document.visibilityState === 'hidden') save(); };
+    document.addEventListener('visibilitychange', flush);
+    addEventListener('pagehide', save);
+    return () => { document.removeEventListener('visibilitychange', flush); removeEventListener('pagehide', save); };
+  }, [ready, save]);
 
   useEffect(() => {
     if (!ready || !ver) return;

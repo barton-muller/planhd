@@ -1,22 +1,22 @@
 # Setup
 
-## Deploy
-Repository Settings, Pages, Source: GitHub Actions. Pushing to `main` runs `npm test`, builds and deploys. Optional repository variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_GH_CLIENT_ID`, `VITE_GH_RELAY`, `VITE_GH_APP_SLUG` (defaults match find-your-self).
+## Deploy (your own copy)
+Repository *Settings, Pages, Source: GitHub Actions*. A push to `main` runs the tests, builds and deploys; pushes that only touch `docs/`, `design/` or Markdown do not. Optional repository variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_GH_CLIENT_ID`, `VITE_GH_RELAY`, `VITE_GH_APP_SLUG`. Without them the app uses the owner's public defaults (client IDs are public, not secrets).
 
 ## Data repo
-Any private repo you own; the data goes in its `planhd/` folder. In Settings sign in with GitHub and tap the repo in the list (the pages-storage GitHub App must be installed on it; "Add existing" opens the install page), or paste a fine-grained token with Contents read and write on that one repo. The first sync also adds `planhd/AGENTS.md`, `planhd/CLAUDE.md` and `planhd/scripts/data.py` for AI agents.
+Any private repo you own; the data goes in its `planhd/` folder. In *Settings* sign in with GitHub and tap the repo (the pages-storage GitHub App must be installed on it; *Add existing* opens the install page), or paste a fine-grained token with Contents read and write on that one repo. The first sync also writes `planhd/AGENTS.md`, `planhd/CLAUDE.md` and `planhd/scripts/data.py` for AI agents, and never overwrites them.
 
-## Google
-1. Google Cloud console: new project, enable Google Calendar API and Gmail API.
-2. OAuth consent screen: External, Testing, add your own address as a test user.
-3. Credentials: OAuth client ID, Web application, authorised JavaScript origin = the site origin (`https://barton-muller.github.io`, plus `http://localhost:5173` for development).
-4. Paste the client ID in Settings and press Connect. Scopes: `calendar.events`, `calendar.readonly`, `gmail.modify`.
+## Google (calendar and Gmail)
+1. Google Cloud console: new project, enable the Google Calendar API and the Gmail API.
+2. OAuth consent screen: External. While it is in Testing, add your address as a test user (sign-in then expires about weekly).
+3. Credentials: OAuth client ID, Web application, authorised JavaScript origins: the site origin (`https://<you>.github.io`) and `http://localhost:5173` for development.
+4. Set the client ID as `VITE_GOOGLE_CLIENT_ID`, or paste it under *Settings, Google, Advanced*. Scopes: `calendar.events`, `calendar.readonly`, `gmail.modify` (Gmail can be switched off).
 
-## GitHub triage
-A token that can read issues and pull requests in the repos you care about (classic with `repo`, or fine-grained with read access to Issues and Pull requests). Stored on the device only.
+## GitHub inbox
+Uses the GitHub sign-in (the GitHub App needs read access to Issues and Pull requests), or a token of your own that can read them. A token is kept on the device only.
 
 ## Development
 ```
-npm install && npm run dev      # /#/tasks, or /#/tasks?demo for sample data
+npm install && npm run dev      # /#/tasks, add ?demo for sample data
 npm test && npm run build
 ```

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { addDays, dateKey, withTime } from '../model';
+import { addDays, dateKey, safeUrl, withTime } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { IconBtn, Tip, useUi } from '../ui';
@@ -105,7 +105,7 @@ export function Triage() {
   const drop = (c: Card) => run(c, 'drop', 'drop');
 
   const open = async (c: Card) => {
-    if (c.kind !== 'mail') { window.open(c.url, '_blank', 'noreferrer'); return; }
+    if (c.kind !== 'mail') { const u = safeUrl(c.url); if (u) window.open(u, '_blank', 'noreferrer'); return; }
     setOpenKey(c.key); setFull(null); setNote('');
     if (demo) { setFull({ id: 'demo', threadId: '', from: `${c.from} <sup@example.org>`, to: 'me', replyTo: '', subject: c.subject, messageId: '', references: '', date: Date.now(), body: DEMO_BODY }); return; }
     try { setFull(await G.getMail(c.mailId!)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setOpenKey(null); }
@@ -135,7 +135,7 @@ export function Triage() {
       <div className="body">
         <div className="from">{c.from}{c.kind === 'github' ? ` · ${c.badge}` : ''}</div>
         {wide
-          ? (c.kind === 'mail' ? <button className="subj" onClick={() => void open(c)}>{c.subject}</button> : <a className="subj" href={c.url} target="_blank" rel="noreferrer">{c.subject}</a>)
+          ? (c.kind === 'mail' ? <button className="subj" onClick={() => void open(c)}>{c.subject}</button> : <a className="subj" href={safeUrl(c.url)} target="_blank" rel="noreferrer">{c.subject}</a>)
           : <span className="subj">{c.subject}</span>}
         {wide && (
           <div className="acts">

@@ -34,9 +34,9 @@ export const emptyState = (): State => ({
 
 export const now = () => Date.now();
 export const uid = (p: string) => {
-  const b = new Uint8Array(5);
+  const b = new Uint8Array(6);
   globalThis.crypto.getRandomValues(b);
-  return p + Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 7);
+  return p + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 };
 
 // ---- dates (local time) ----
@@ -84,7 +84,8 @@ function mergeColl<T extends Rec>(a: Record<Id, T>, b: Record<Id, T>): Record<Id
   const out: Record<Id, T> = { ...a };
   for (const [id, r] of Object.entries(b)) {
     const l = out[id];
-    if (!l || r.updatedAt > l.updatedAt) out[id] = r;
+    // Equal timestamps (two devices in the same millisecond) are decided by content, so every device picks the same record.
+    if (!l || r.updatedAt > l.updatedAt || (r.updatedAt === l.updatedAt && JSON.stringify(sortKeys(r)) > JSON.stringify(sortKeys(l)))) out[id] = r;
   }
   return out;
 }
@@ -118,15 +119,63 @@ export function toFiles(s: State): Record<string, string> {
   for (const [m, entries] of Object.entries(byMonth)) files[`time/${m}.json`] = canon({ v: 1, entries });
   return files;
 }
+// Data from the repo or an import file is untrusted and may come from an agent or a hand edit. Records are repaired rather than dropped
+// (dropping one would delete it from the repo on the next sync); unknown fields are kept; only entries that are not objects at all are skipped.
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const optNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
+const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
+const optDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof Rec> } = {
+  projects: (r) => ({ name: str(r.name, 'Project'), color: COLORS.includes(r.color as Color) ? (r.color as Color) : 'base' }),
+  tasks: (r) => ({
+    title: str(r.title, '(untitled)'), notes: optStr(r.notes), prio: ([0, 1, 2, 3].includes(r.prio as number) ? r.prio : 0) as Prio, due: optDate(r.due), project: optStr(r.project),
+    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent),
+    source: isObj(r.source) && (r.source.kind === 'mail' || r.source.kind === 'github') ? { kind: r.source.kind, ref: str(r.source.ref), url: optStr(r.source.url) } : undefined,
+  }),
+  boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),
+  entries: (r) => ({ start: num(r.start), end: num(r.end), desc: str(r.desc), task: optStr(r.task), project: optStr(r.project) }),
+  triage: (r) => ({ decision: (['todo', 'read', 'drop', 'snooze'].includes(r.decision as string) ? r.decision : 'read') as Triage['decision'], until: optNum(r.until), subject: str(r.subject), from: str(r.from), task: optStr(r.task) }),
+  evmeta: (r) => ({ project: optStr(r.project) }),
+};
+export function sanitizeState(j: unknown): State {
+  const out = emptyState();
+  if (!isObj(j)) return out;
+  for (const c of Object.keys(FIX) as Coll[]) {
+    const src = j[c];
+    if (!isObj(src)) continue;
+    const dst = out[c] as Record<Id, Rec>;
+    for (const [id, r] of Object.entries(src)) {
+      if (!isObj(r)) continue;
+      dst[id] = Object.fromEntries(Object.entries({ ...r, ...(FIX[c](r) as object), id, updatedAt: num(r.updatedAt), deleted: r.deleted === true ? true : undefined }).filter(([, x]) => x !== undefined)) as unknown as Rec;
+    }
+  }
+  const run = isObj(j.running) ? j.running : null;
+  const v = run && isObj(run.value) ? run.value : null;
+  out.running = { updatedAt: num(run?.updatedAt), value: v ? { start: num(v.start, Date.now()), desc: str(v.desc), task: optStr(v.task), project: optStr(v.project) } : null };
+  return out;
+}
 export function fromFiles(files: Record<string, string>): State {
   let s = emptyState();
   for (const [path, text] of Object.entries(files)) {
     if (!isDataPath(path)) continue;
-    const j = JSON.parse(text) as Partial<State>;
-    s = mergeState(s, { ...emptyState(), ...j, v: 1 } as State);
+    let j: unknown;
+    try { j = JSON.parse(text); } catch { throw new Error(`planhd/${path} in the repo is not valid JSON. Fix or restore it (git history has the last good copy); nothing was changed.`); }
+    s = mergeState(s, sanitizeState(j));
   }
   return s;
 }
+
+// Triage decisions only matter while the message could still show up in the inbox. Old read and dropped ones are removed so the file stays small.
+export function pruneTriage(s: State, nowTs: number, days = 90): State {
+  const cut = nowTs - days * 86400000;
+  const keep = Object.fromEntries(Object.entries(s.triage).filter(([, r]) => !((r.decision === 'read' || r.decision === 'drop') && r.updatedAt < cut)));
+  return Object.keys(keep).length === Object.keys(s.triage).length ? s : { ...s, triage: keep };
+}
+
+// Only https links are opened from data that came from a repo or an API.
+export const safeUrl = (u: string | undefined): string | undefined => (u && /^https:\/\//i.test(u) ? u : undefined);
 
 // ---- tasks ----
 export const isLive = <T extends Rec>(r: T) => !r.deleted;

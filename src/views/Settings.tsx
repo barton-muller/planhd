@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
-import { COLORS, emptyState, liveList, mergeState, type Color, type State } from '../model';
+import { COLORS, liveList, mergeState, sanitizeState, type Color } from '../model';
 import { GithubMark, GoogleMark, Ic, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
@@ -10,6 +10,7 @@ import { BRAND } from '../brand';
 import * as G from '../google';
 import { ghToken, setGhToken } from '../github';
 import { aiBrief } from '../aiBrief';
+import { ssGet, ssSet } from '../storage';
 
 function Sec({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
@@ -34,6 +35,7 @@ export function Settings() {
   const [aiMsg, setAiMsg] = useState('');
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());
+  const [signInErr, setSignInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
   useEffect(() => {
     loadAuth().then((a) => { setAuth(a); if (a) listRepos().then(setRepos).catch(() => {}); }).catch(() => {});
@@ -70,7 +72,7 @@ export function Settings() {
   };
   const importJson = async (f: File | undefined) => {
     if (!f) return;
-    try { replace(mergeState(s, { ...emptyState(), ...(JSON.parse(await f.text()) as State) })); setMsg('Imported and merged.'); }
+    try { replace(mergeState(s, sanitizeState(JSON.parse(await f.text())))); setMsg('Imported and merged.'); }
     catch { setMsg('That file is not a planhd export.'); }
   };
 
@@ -142,7 +144,10 @@ export function Settings() {
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
         ) : authAvailable && !auth ? (
-          <button className="ghbtn" onClick={() => void startSignIn()}><GithubMark size={20} /> Sign in with GitHub</button>
+          <>
+            <button className="ghbtn" onClick={() => { setSignInErr(''); void startSignIn().catch((e) => setSignInErr(e instanceof Error ? e.message : String(e))); }}><GithubMark size={20} /> Sign in with GitHub</button>
+            {signInErr && <p className="err" role="alert">{signInErr}</p>}
+          </>
         ) : authAvailable && auth ? (
           <>
             <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b>. Pick the repo for your data:</p>

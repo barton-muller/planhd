@@ -60,6 +60,49 @@ assert.equal(m.addDays('2026-12-31', 1), '2027-01-01');
 assert.equal(m.dateKey(m.dayStart('2026-03-29')), '2026-03-29');
 assert.equal(m.daysBetween('2026-12-30', '2027-01-02').length, 4);
 
+
+// equal timestamps resolve the same way on both sides
+{
+  const a = S({ tasks: { x: T('x', 10, { title: 'A' }) } });
+  const b = S({ tasks: { x: T('x', 10, { title: 'B' }) } });
+  assert.equal(m.mergeState(a, b).tasks.x.title, m.mergeState(b, a).tasks.x.title);
+}
+
+// ids do not collide in practice
+{
+  const ids = new Set(Array.from({ length: 50000 }, () => m.uid('e_')));
+  assert.equal(ids.size, 50000);
+  assert.match(m.uid('t_'), /^t_[0-9a-f]{12}$/);
+}
+
+// untrusted data is repaired, not dropped; unknown fields survive; bad JSON names the file
+{
+  const bad = { tasks: { a: { id: 'a', title: 5, prio: 9, updatedAt: 'x', due: 'soon', extra: 1 }, b: 'nope' }, projects: { p: { name: 'P', color: 'red); evil', updatedAt: 2 } }, running: { updatedAt: 1, value: { start: 'now' } } };
+  const r = m.sanitizeState(bad);
+  assert.deepEqual(Object.keys(r.tasks), ['a']);
+  assert.equal(r.tasks.a.title, '(untitled)');
+  assert.equal(r.tasks.a.prio, 0);
+  assert.equal(r.tasks.a.updatedAt, 0);
+  assert.equal(r.tasks.a.due, undefined);
+  assert.equal(r.tasks.a.extra, 1);
+  assert.equal(r.projects.p.color, 'base');
+  assert.equal(typeof r.running.value.start, 'number');
+  assert.deepEqual(m.sanitizeState(null), m.emptyState());
+  assert.throws(() => m.fromFiles({ 'data.json': '{oops' }), /data\.json.*not valid JSON/);
+}
+
+// old read and dropped triage decisions are pruned, todo ones are kept
+{
+  const t = (id, decision, at) => ({ id, decision, subject: '', from: '', updatedAt: at });
+  const day = 86400e3;
+  const s = S({ triage: { a: t('a', 'read', 1), b: t('b', 'todo', 1), c: t('c', 'drop', 1000 * day), d: t('d', 'read', 1000 * day) } });
+  assert.deepEqual(Object.keys(m.pruneTriage(s, 1050 * day, 90).triage).sort(), ['b', 'c', 'd']);
+}
+
+// only https links are opened
+assert.equal(m.safeUrl('javascript:alert(1)'), undefined);
+assert.equal(m.safeUrl('https://github.com/a/b/pull/1'), 'https://github.com/a/b/pull/1');
+
 // sync over a memory store: two devices converge, files only written when changed
 {
   const { syncState } = await import('../src/syncCore.ts');

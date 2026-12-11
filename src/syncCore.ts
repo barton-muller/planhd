@@ -1,5 +1,5 @@
 import { Conflict, type Store } from 'pages-storage/store';
-import { fromFiles, isDataPath, mergeState, toFiles, type State } from './model.ts';
+import { fromFiles, isDataPath, mergeState, pruneTriage, toFiles, type State } from './model.ts';
 
 const blobs = new Map<string, string>();
 async function readBlob(store: Store, id: string) {
@@ -19,7 +19,7 @@ export async function syncState(store: Store, local: State, starters: Record<str
     const snap = await store.fetch();
     const remote: Record<string, string> = {};
     for (const [path, id] of Object.entries(snap.files)) if (isDataPath(path)) remote[path] = await readBlob(store, id);
-    const merged = mergeState(local, fromFiles(remote));
+    const merged = pruneTriage(mergeState(local, fromFiles(remote)), Date.now());
     const out = toFiles(merged);
     const changed: Record<string, string> = {};
     for (const [p, text] of Object.entries(out)) if (remote[p] !== text) changed[p] = text;

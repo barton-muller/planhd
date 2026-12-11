@@ -37,9 +37,14 @@ const readTok = (): { v: string; exp: number } | null => {
 };
 
 // interactive: true when called from a click, so a consent popup is allowed.
+let pending: Promise<string> | null = null;
 export async function token(interactive = false): Promise<string> {
   const t = readTok();
   if (t && t.exp > Date.now() + 60_000) return t.v;
+  // Several requests at once (calendar and mail load together) must share one sign-in, not open several popups.
+  return (pending ??= fetchToken(interactive).finally(() => { pending = null; }));
+}
+async function fetchToken(interactive: boolean): Promise<string> {
   const id = clientId();
   if (!id) throw new Error('Add a Google client ID in Settings first.');
   await loadGis();
@@ -109,14 +114,15 @@ export async function listInbox(max = 50): Promise<Mail[]> {
   const [j, cache] = await Promise.all([api<{ messages?: { id: string }[] }>(`${G}/messages?${q}`), loadMeta()]);
   const ids = (j.messages ?? []).map((m) => m.id);
   const missing = ids.filter((id) => !cache.has(id));
-  await Promise.all(missing.map(async (id) => {
+  // One message that cannot be read (deleted meanwhile) must not hide the whole inbox.
+  await Promise.allSettled(missing.map(async (id) => {
     const m = await api<{ internalDate: string; payload: { headers: { name: string; value: string }[] } }>(
       `${G}/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`);
     const h = (n: string) => m.payload.headers.find((x) => x.name.toLowerCase() === n)?.value ?? '';
     cache.set(id, { id, from: h('from').replace(/<.*>/, '').replace(/"/g, '').trim() || h('from'), subject: h('subject') || '(no subject)', date: Number(m.internalDate) });
   }));
   if (missing.length) void set('mailmeta', [...cache.values()].sort((a, b) => b.date - a.date).slice(0, 400));
-  return ids.map((id) => cache.get(id)!).sort((a, b) => b.date - a.date);
+  return ids.flatMap((id) => cache.get(id) ?? []).sort((a, b) => b.date - a.date);
 }
 export interface FullMail { id: string; threadId: string; from: string; to: string; replyTo: string; subject: string; messageId: string; references: string; date: number; body: string }
 interface Part { mimeType: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] }
