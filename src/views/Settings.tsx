@@ -4,7 +4,7 @@ import { COLORS, liveList, mergeState, sanitizeState, type Color } from '../mode
 import { GoogleMark, Ic, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
-import { authAvailable, clearAuth, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
+import { authAvailable, clearAuth, createRepo, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
 import { SignIn } from './SignIn';
 import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
 import { BRAND } from '../brand';
@@ -50,6 +50,29 @@ export function Settings() {
   const connectRepo = (r: RepoChoice) => {
     setSettings({ sync: { repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) } });
     setTimeout(() => void sync(), 0);
+  };
+  const [creating, setCreating] = useState(false);
+  const [repoMsg, setRepoMsg] = useState('');
+  const makeRepo = async () => {
+    setCreating(true);
+    setRepoMsg('Creating a private repo…');
+    try {
+      let made: RepoChoice | null = null;
+      for (let n = 1; n <= 5 && !made; n++) {
+        try { made = await createRepo(n === 1 ? `${BRAND.folder}-data` : `${BRAND.folder}-data-${n}`, `Data for ${BRAND.name}`); } catch (e) { if (!/already exists/.test(String((e as Error).message))) throw e; }
+      }
+      if (!made) throw new Error('Could not find a free repo name. Create one on the host and pick it from the list.');
+      const list = await listRepos();
+      setRepos(list);
+      const ready = list.find((r) => r.id === made!.id);
+      if (!ready) { setRepoMsg(`Created ${made.full}, but the app cannot reach it yet.${installUrl() ? ' Tap Add existing and select it.' : ''}`); return; }
+      setRepoMsg('');
+      connectRepo(ready);
+    } catch (e) {
+      setRepoMsg(String((e as Error).message ?? e));
+    } finally {
+      setCreating(false);
+    }
   };
   const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
   const copyAi = async () => {
@@ -140,12 +163,14 @@ export function Settings() {
             <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b>. Pick the repo for your data:</p>
             <div className="repolist">
               {repos.map((r) => <button key={r.id} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}</button>)}
-              {!repos.length && <p className="muted" style={{ margin: 0 }}>No repos yet.{installUrl() ? ' Add one below.' : ''}</p>}
+              {!repos.length && <p className="muted" style={{ margin: 0 }}>No repos yet. Create one with New{installUrl() ? ' or add one below' : ''}.</p>}
             </div>
             <div className="actgrid">
               {installUrl() && <a className="btn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>}
+              <button className="btn" disabled={creating} onClick={() => void makeRepo()}><Ic n="plus" size={18} /> New</button>
               <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="x" size={18} /> Sign out</button>
             </div>
+            {repoMsg && <p className="muted" style={{ fontSize: 13 }}>{repoMsg}</p>}
           </>
         ) : null}
       </Sec>
