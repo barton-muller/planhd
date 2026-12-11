@@ -55,16 +55,15 @@ export function Settings() {
   const [repoMsg, setRepoMsg] = useState('');
   const makeRepo = async () => {
     setCreating(true);
-    setRepoMsg('Creating a private repo…');
+    setRepoMsg('Setting up your app-data repo…');
     try {
-      let made: RepoChoice | null = null;
-      for (let n = 1; n <= 5 && !made; n++) {
-        try { made = await createRepo(n === 1 ? `${BRAND.folder}-data` : `${BRAND.folder}-data-${n}`, `Data for ${BRAND.name}`); } catch (e) { if (!/already exists/.test(String((e as Error).message))) throw e; }
-      }
-      if (!made) throw new Error('Could not find a free repo name. Create one on the host and pick it from the list.');
+      const have = (await listRepos()).find((r) => r.full.split('/').pop() === 'app-data');
+      const made: RepoChoice = have ?? await createRepo('app-data', 'Data for apps built on git-as-backend').catch((e: Error) => {
+        throw new Error(/already exists/.test(e.message) ? 'You already have a repo called app-data, but this app cannot reach it yet.' + (installUrl() ? ' Add it with "Add existing".' : '') : e.message);
+      });
       const list = await listRepos();
       setRepos(list);
-      const ready = list.find((r) => r.id === made!.id);
+      const ready = list.find((r) => r.id === made.id);
       if (!ready) { setRepoMsg(`Created ${made.full}, but the app cannot reach it yet.${installUrl() ? ' Tap Add existing and select it.' : ''}`); return; }
       setRepoMsg('');
       connectRepo(ready);
