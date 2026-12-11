@@ -27,7 +27,7 @@ const QUERIES: [string, GhItem['kind']][] = [
 ];
 export async function listGithub(): Promise<GhItem[]> {
   // Own token first; otherwise the GitHub sign-in (needs Issues and Pull requests read access on the GitHub App).
-  const token = ghToken() || (await freshAccess()) || '';
+  const token = ghToken() || (await freshAccess('github')) || '';
   if (!token) return [];
   const res = await Promise.allSettled(QUERIES.map(([q]) => search(q, token)));
   const failed = res.filter((r): r is PromiseRejectedResult => r.status === 'rejected');

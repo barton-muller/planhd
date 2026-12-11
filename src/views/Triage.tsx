@@ -40,7 +40,7 @@ export function Triage() {
   const [compose, setCompose] = useState(false);
   const gmail = !demo && G.wasConnected() && G.gmailOn() && !!G.clientId();
   const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => { void loadAuth().then((a) => setSignedIn(!!a)).catch(() => {}); }, []);
+  useEffect(() => { void loadAuth().then((a) => setSignedIn(a?.provider === 'github')).catch(() => {}); }, []);
   const gh = !demo && (!!ghToken() || signedIn);
 
   const load = useCallback(async () => {

@@ -16,7 +16,7 @@ const csp = (): Plugin => {
     "script-src 'self' https://accounts.google.com/gsi/client",
     "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "img-src 'self' data:",
-    `connect-src 'self' ipc: http://ipc.localhost https://api.github.com ${new URL(relay).origin} https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com`,
+    `connect-src 'self' ipc: http://ipc.localhost https://api.github.com https://gitlab.com https://codeberg.org ${new URL(relay).origin} https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://oauth2.googleapis.com`,
     'frame-src https://accounts.google.com',
     "font-src 'self' data:",
     "worker-src 'self'",

@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { COLORS, liveList, mergeState, sanitizeState, type Color } from '../model';
-import { GithubMark, GoogleMark, Ic, type IconName } from '../icons';
+import { GoogleMark, Ic, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
-import { authAvailable, clearAuth, installUrl, listRepos, loadAuth, rememberReturn, startSignIn, type AuthState, type RepoChoice } from '../auth';
-import { configured } from '../sync';
+import { authAvailable, clearAuth, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
+import { SignIn } from './SignIn';
+import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
 import { ghToken, setGhToken } from '../github';
@@ -26,9 +27,6 @@ export function Settings() {
   const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [repos, setRepos] = useState<RepoChoice[]>([]);
-  const [token, setToken] = useState(settings.sync?.token ?? '');
-  const [repo, setRepo] = useState(settings.sync?.repo ?? '');
-  const [branch, setBranch] = useState(settings.sync?.branch ?? '');
   const [gid, setGid] = useState(G.clientId());
   const [gh, setGh] = useState(ghToken());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
@@ -45,12 +43,12 @@ export function Settings() {
   }, []);
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
-  const saveSync = (viaGitHub: boolean) => {
-    setSettings({ sync: { repo: repo.trim(), branch: branch.trim(), token: viaGitHub ? '' : token.trim(), viaGitHub } });
+  const saveToken = (c: SyncConfig) => {
+    setSettings({ sync: c });
     setTimeout(() => void sync(), 0);
   };
   const connectRepo = (r: RepoChoice) => {
-    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', viaGitHub: true } });
+    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) } });
     setTimeout(() => void sync(), 0);
   };
   const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
@@ -114,14 +112,14 @@ export function Settings() {
       </Sec>
 
       <Sec icon="cloud" title="Sync data to a git repo">
-        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>Your data is saved to a <b>private</b> GitHub repo you own, in the <code>{BRAND.folder}/</code> folder, so every device stays in step.</p>
+        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>Your data is saved to a <b>private</b> repo you own on GitHub, GitLab or Codeberg, in the <code>{BRAND.folder}/</code> folder, so every device stays in step.</p>
         {configured(settings.sync) ? (
           <>
             <div className="syncsum">
               <span className="ico"><Ic n="folder" size={22} /></span>
               <div>
                 <div>Syncing with <b>{settings.sync.repo}</b></div>
-                {settings.sync.viaGitHub && auth && <div className="muted" style={{ fontSize: 12.5 }}>Signed in as <b>{auth.login}</b></div>}
+                {providerOf(settings.sync) && auth && <div className="muted" style={{ fontSize: 12.5 }}>Signed in as <b>{auth.login}</b></div>}
               </div>
             </div>
             <p className={`status ${state}`} role="status"><Ic n={state === 'ok' ? 'check' : state === 'error' ? 'alert' : state === 'syncing' ? 'refresh' : 'cloud'} size={16} />{state === 'syncing' ? 'Syncing…' : state === 'idle' ? 'Waiting…' : sync_.msg}</p>
@@ -129,39 +127,27 @@ export function Settings() {
               <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="refresh" size={18} /> Sync now</button>
               <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
               <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="folder" size={18} /> Choose another repo</button>
-              {settings.sync.viaGitHub
-                ? <button className="btn danger" onClick={() => { if (confirm('Sign out of GitHub on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="x" size={18} /> Sign out</button>
+              {providerOf(settings.sync)
+                ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="x" size={18} /> Sign out</button>
                 : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="x" size={18} /> Disconnect</button>}
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
         ) : authAvailable && !auth ? (
-          <>
-            <button className="ghbtn" onClick={() => { setSignInErr(''); void startSignIn().catch((e) => setSignInErr(e instanceof Error ? e.message : String(e))); }}><GithubMark size={20} /> Sign in with GitHub</button>
-            {signInErr && <p className="err" role="alert">{signInErr}</p>}
-          </>
+          <SignIn error={signInErr} onToken={(v) => { setSignInErr(''); connectWithToken(v.url, v.token, v.branch).then(saveToken).catch((e: Error) => setSignInErr(e.message)); }} />
         ) : authAvailable && auth ? (
           <>
             <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b>. Pick the repo for your data:</p>
             <div className="repolist">
-              {repos.map((r) => <button key={r.full} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}</button>)}
-              {!repos.length && <p className="muted" style={{ margin: 0 }}>No repos yet. Add one below.</p>}
+              {repos.map((r) => <button key={r.id} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}</button>)}
+              {!repos.length && <p className="muted" style={{ margin: 0 }}>No repos yet.{installUrl() ? ' Add one below.' : ''}</p>}
             </div>
             <div className="actgrid">
-              <a className="btn" href={installUrl()} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>
+              {installUrl() && <a className="btn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>}
               <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="x" size={18} /> Sign out</button>
             </div>
           </>
         ) : null}
-        {!configured(settings.sync) && (
-          <details style={{ marginTop: 10 }}>
-            <summary>Advanced: connect with a token</summary>
-            <label className="f">Repository (owner/name)<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore placeholder="owner/name" value={repo} onChange={(e) => setRepo(e.target.value)} /></label>
-            <label className="f">Branch (empty for default)<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={branch} onChange={(e) => setBranch(e.target.value)} /></label>
-            <label className="f">Fine-grained token (contents read and write on that repo)<input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></label>
-            <button className="btn pri" onClick={() => saveSync(false)} disabled={!token.trim()}>Connect</button>
-          </details>
-        )}
       </Sec>
 
       <Sec icon="mail" title="Google: calendar and Gmail">
