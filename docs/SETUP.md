@@ -10,7 +10,8 @@ Any private repo you own; the data goes in its `planhd/` folder. In *Settings* s
 1. Google Cloud console: new project, enable the Google Calendar API and the Gmail API.
 2. OAuth consent screen: External. While it is in Testing, add your address as a test user (sign-in then expires about weekly).
 3. Credentials: OAuth client ID, Web application, authorised JavaScript origins: the site origin (`https://<you>.github.io`) and `http://localhost:5173` for development.
-4. Set the client ID as `VITE_GOOGLE_CLIENT_ID`, or paste it under *Settings, Google, Advanced*. Scopes: `calendar.events`, `calendar.readonly`, `gmail.modify` (Gmail can be switched off).
+4. For the Android and Mac apps, where Google's sign-in popup cannot open, add the site address (`https://<you>.github.io/planhd/`) as an **Authorised redirect URI** of the same client. Those apps sign in by redirecting the page instead.
+5. Set the client ID as `VITE_GOOGLE_CLIENT_ID`, or paste it under *Settings, Google, Advanced*. Scopes: `calendar.events`, `calendar.readonly`, `gmail.modify` (Gmail can be switched off).
 
 ## GitHub inbox
 Uses the GitHub sign-in (the GitHub App needs read access to Issues and Pull requests), or a token of your own that can read them. A token is kept on the device only.

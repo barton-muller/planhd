@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { dateKey, emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { dateKey, dayEnd, dayStart, emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
-import { hasWidget, publish, pull, type WidgetAction } from './android';
+import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
+import * as G from './google';
 
 export interface Settings { team: 'mouse' | 'fox'; sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
 const DEFAULTS: Settings = { team: 'mouse', sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
@@ -30,6 +31,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const sRef = useRef<State>(emptyState());
   const [, force] = useReducer((x: number) => x + 1, 0);
   const [ver, setVer] = useState(0);
+  const [calTick, setCalTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [settings, setSettingsState] = useState(loadSettings);
   const [sync_, setSync] = useState({ busy: false, msg: '' });
@@ -149,18 +151,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Android widget: collect its actions on start and whenever the app comes to the front, and keep its snapshot current.
   useEffect(() => {
     if (!ready || demo || !hasWidget()) return;
-    const go = () => pull(applyWidget);
+    const go = () => {
+      pull(applyWidget);
+      if (!G.wasConnected() || !G.clientId()) return;
+      const cals = settings.cals.length ? settings.cals : ['primary'];
+      const t = dateKey(now());
+      Promise.all(cals.map((c) => G.listEvents(c, dayStart(t), dayEnd(t)))).then((l) => {
+        setCalendarMs(l.flat().filter((e) => !e.allDay).reduce((n, e) => n + (e.end - e.start), 0));
+        setCalTick((v) => v + 1);
+      }).catch(() => {});
+    };
     go();
     const onVis = () => document.visibilityState === 'visible' && go();
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [ready, demo, applyWidget]);
+  }, [ready, demo, applyWidget, settings.cals]);
   const snap = sRef.current;
   useEffect(() => {
     if (!ready || demo || !hasWidget()) return;
     const t = setTimeout(() => publish(snap, now()), 600);
     return () => clearTimeout(t);
-  }, [snap, ready, demo]);
+  }, [snap, calTick, ready, demo]);
 
   useEffect(() => {
     if (!ready) return;

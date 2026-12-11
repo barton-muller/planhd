@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="planhd_widget_desc">Today\'s tasks with a play button on each, the running timer, and a box for a new task or time entry.</string>
-    <style name="PlanHDDialog" parent="@android:style/Theme.DeviceDefault.Dialog" />
+    <string name="planhd_widget_desc">Your tasks by priority with a play button on each, the running timer, and a box for a new task or time entry.</string>
+    <style name="PlanHDDialog" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
 </resources>

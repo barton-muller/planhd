@@ -31,7 +31,7 @@ export function Settings() {
   const [gid, setGid] = useState(G.clientId());
   const [gh, setGh] = useState(ghToken());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(() => { const m = ssGet('google-error') ?? ''; ssSet('google-error', ''); return m; });
   const [aiMsg, setAiMsg] = useState('');
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());

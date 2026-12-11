@@ -22,6 +22,29 @@ fun flexoki(name: String): Int = Color.parseColor(
   }
 )
 private val PRIO = arrayOf("base", "blue", "yellow", "red")
+private val PRIO_LABEL = arrayOf("NO PRIORITY", "LOW", "MEDIUM", "HIGH")
+
+fun hours(ms: Long): String {
+  if (ms < 0) return "–"
+  val m = ms / 60000
+  return if (m < 60) "${m}m" else if (m % 60 == 0L) "${m / 60}h" else "${m / 60}h ${m % 60}m"
+}
+
+// The list as the widget draws it: a heading for each priority, then its tasks (already in date order).
+sealed class Item {
+  data class Group(val prio: Int) : Item()
+  data class Task(val row: Row) : Item()
+}
+fun grouped(rows: List<Row>): List<Item> {
+  val out = ArrayList<Item>()
+  var last = -1
+  for (r in rows) {
+    val p = r.prio.coerceIn(0, 3)
+    if (p != last) { out.add(Item.Group(p)); last = p }
+    out.add(Item.Task(r))
+  }
+  return out
+}
 
 class TodayWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
@@ -49,16 +72,17 @@ class TodayWidget : AppWidgetProvider() {
       val m = WidgetStore.model(ctx)
       val v = RemoteViews(ctx.packageName, R.layout.widget_today)
       val quick = PendingIntent.getActivity(ctx, 1, Intent(ctx, QuickAddActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-      v.setTextViewText(R.id.date, m.date)
+      v.setTextViewText(R.id.t_cal, hours(m.cal))
+      v.setTextViewText(R.id.t_plan, hours(m.plan))
+      v.setTextViewText(R.id.t_trk, hours(m.tracked))
       v.setOnClickPendingIntent(R.id.head, launch(ctx))
-      v.setOnClickPendingIntent(R.id.add, quick)
       v.setOnClickPendingIntent(R.id.input, quick)
 
       val r = m.running
       if (r != null) {
         v.setViewVisibility(R.id.timer, android.view.View.VISIBLE)
         v.setTextViewText(R.id.timer_desc, r.desc.ifBlank { "Working" })
-        v.setInt(R.id.timer, "setBackgroundColor", (flexoki(r.color) and 0x00FFFFFF) or 0x55000000)
+        v.setInt(R.id.timer_bg, "setColorFilter", (flexoki(r.color) and 0x00FFFFFF) or 0xFF000000.toInt())
         v.setChronometer(R.id.timer_clock, SystemClock.elapsedRealtime() - (System.currentTimeMillis() - r.start), null, true)
         v.setOnClickPendingIntent(R.id.timer_stop, broadcast(ctx, ACTION_STOP, false))
       } else {
@@ -102,29 +126,41 @@ class TodayService : RemoteViewsService() {
   override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
   private class Factory(private val ctx: Context) : RemoteViewsFactory {
-    private var rows: List<Row> = emptyList()
+    private var items: List<Item> = emptyList()
     override fun onCreate() {}
-    override fun onDataSetChanged() { rows = WidgetStore.model(ctx).rows }
+    override fun onDataSetChanged() { items = grouped(WidgetStore.model(ctx).rows) }
     override fun onDestroy() {}
-    override fun getCount() = rows.size
+    override fun getCount() = items.size
     override fun getLoadingView(): RemoteViews? = null
-    override fun getViewTypeCount() = 1
+    override fun getViewTypeCount() = 2
     override fun getItemId(position: Int) = position.toLong()
     override fun hasStableIds() = true
 
     override fun getViewAt(position: Int): RemoteViews {
-      val r = rows[position]
-      val v = RemoteViews(ctx.packageName, R.layout.widget_row)
-      v.setTextViewText(R.id.title, r.title)
-      v.setTextViewText(R.id.meta, r.meta)
-      v.setViewVisibility(R.id.meta, if (r.meta.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
-      v.setTextColor(R.id.meta, if (r.over) flexoki("red") else flexoki(r.project))
-      v.setInt(R.id.ring, "setColorFilter", flexoki(PRIO[r.prio.coerceIn(0, 3)]))
-      fun fill(op: String) = Intent().putExtra("op", op).putExtra("id", r.id)
-      v.setOnClickFillInIntent(R.id.ring, fill("done"))
-      v.setOnClickFillInIntent(R.id.play, fill("start"))
-      v.setOnClickFillInIntent(R.id.text, fill("open"))
-      return v
+      return when (val item = items[position]) {
+        is Item.Group -> {
+          val v = RemoteViews(ctx.packageName, R.layout.widget_group)
+          val c = flexoki(PRIO[item.prio])
+          v.setTextViewText(R.id.label, PRIO_LABEL[item.prio])
+          v.setTextColor(R.id.label, c)
+          v.setInt(R.id.flag, "setColorFilter", c)
+          v
+        }
+        is Item.Task -> {
+          val r = item.row
+          val v = RemoteViews(ctx.packageName, R.layout.widget_row)
+          v.setTextViewText(R.id.title, r.title)
+          v.setTextViewText(R.id.meta, r.meta)
+          v.setViewVisibility(R.id.meta, if (r.meta.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+          v.setTextColor(R.id.meta, if (r.over) flexoki("red") else flexoki(r.project))
+          v.setInt(R.id.ring, "setColorFilter", flexoki(PRIO[r.prio.coerceIn(0, 3)]))
+          fun fill(op: String) = Intent().putExtra("op", op).putExtra("id", r.id)
+          v.setOnClickFillInIntent(R.id.ring, fill("done"))
+          v.setOnClickFillInIntent(R.id.play, fill("start"))
+          v.setOnClickFillInIntent(R.id.text, fill("open"))
+          v
+        }
+      }
     }
   }
 }

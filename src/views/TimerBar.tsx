@@ -5,7 +5,7 @@ import { Ic } from '../icons';
 import { IconBtn, PRIO_COLOR, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
 
 export function TimerBar() {
-  const { s, start, stop } = useStore();
+  const { s, start, stop, put } = useStore();
   const { wide } = useUi();
   const r = s.running.value;
   const now = useNow(1000, !!r);
@@ -59,6 +59,7 @@ export function TimerBar() {
   const again = (e: Entry) => { start({ desc: e.desc, project: e.project, task: e.task }); reset(); };
   const pick = (t: Task) => { start({ task: t.id, project: t.project, desc: t.title }); reset(); };
   const free = () => { start({ desc: text.trim(), project }); reset(); };
+  const addTask = () => { if (text.trim()) put('tasks', { title: text.trim(), prio: 0, project }); reset(); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHl((h) => Math.min(list.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(-1, h - 1)); }
@@ -68,11 +69,13 @@ export function TimerBar() {
   return (
     <div className="timer">
       <input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={text} onChange={(e) => { setText(e.target.value); setOpen(true); setHl(-1); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey}
-        placeholder="What are you working on?" aria-label="What are you working on?" aria-expanded={open} role="combobox" name="planhd-task-search" type="search" enterKeyHint="go" aria-controls="task-pick" />
+        placeholder="What do you need to do?" aria-label="New task or time entry" aria-expanded={open} role="combobox" name="planhd-task-search" type="search" enterKeyHint="go" aria-controls="task-pick" />
       <ProjectPick s={s} value={project} onChange={setProject} side={wide ? 'down' : 'up'} />
+      <button type="button" className="ib big fill" aria-label="Add as a task" title="Add as a task" disabled={!text.trim()} onClick={addTask}><Ic n="plus" size={20} /></button>
       <button type="button" className="ib big rec" aria-label="Start timer" title="Start timer" onClick={free}><Ic n="play" size={20} /></button>
       {open && (
         <div id="task-pick" className={`tpick ${wide ? 'below' : 'above'}`} role="listbox" onPointerDown={(e) => e.preventDefault()}>
+          {text.trim() && <button className="trow2" role="option" onClick={addTask}><Ic n="plus" size={16} /><span>Add task “{text.trim()}”</span></button>}
           {text.trim() && <button className="trow2" role="option" onClick={free}><Ic n="play" size={16} /><span>Track “{text.trim()}”</span></button>}
           {list.map((t, i) => (
             <button key={t.id} className="trow2" role="option" aria-selected={i === hl} onClick={() => pick(t)}>

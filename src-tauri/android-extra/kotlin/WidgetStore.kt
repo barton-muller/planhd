@@ -6,7 +6,8 @@ import org.json.JSONObject
 
 data class Row(val id: String, val title: String, val prio: Int, val meta: String, val over: Boolean, val project: String)
 data class Running(val desc: String, val start: Long, val color: String)
-data class Model(val running: Running?, val rows: List<Row>, val date: String)
+// Totals for today in milliseconds (-1 when unknown): calendar events, planned, tracked.
+data class Model(val running: Running?, val rows: List<Row>, val cal: Long, val plan: Long, val tracked: Long)
 
 // What the widget shows. The app writes a snapshot; taps on the widget are queued as actions with their time and applied to the
 // snapshot here at once, so the widget reacts instantly, and handed to the app the next time it opens.
@@ -50,6 +51,7 @@ object WidgetStore {
         "add" -> rows.add(Row("q$at", a.optString("title"), 0, "", false, "base"))
       }
     }
-    return Model(running, rows, snap.optString("date"))
+    val tot = snap.optJSONObject("tot")
+    return Model(running, rows, tot?.optLong("cal", -1) ?: -1, tot?.optLong("plan", -1) ?: -1, tot?.optLong("trk", -1) ?: -1)
   }
 }

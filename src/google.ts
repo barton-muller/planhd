@@ -1,5 +1,6 @@
 import { del, get, lsGet, lsSet, set, ssGet, ssSet } from './storage';
 import { BRAND } from './brand';
+import { hasWidget } from './android';
 
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
 // kept in sessionStorage. Nothing but calendar events and message headers is read; message bodies are never requested or stored.
@@ -44,9 +45,36 @@ export async function token(interactive = false): Promise<string> {
   // Several requests at once (calendar and mail load together) must share one sign-in, not open several popups.
   return (pending ??= fetchToken(interactive).finally(() => { pending = null; }));
 }
+// Inside the Android and Mac apps the sign-in popup of Google Identity Services cannot open (it ends on a blank page), so there the whole
+// page goes to Google and comes back with the token in the address. The page's own address must be listed as an authorised redirect URI.
+const inShell = () => hasWidget() || '__TAURI_INTERNALS__' in window;
+const redirectUri = () => `${location.origin}${location.pathname}`;
+function startRedirect(id: string): Promise<string> {
+  const state = crypto.randomUUID();
+  lsSet('gstate', state);
+  const q = new URLSearchParams({ client_id: id, redirect_uri: redirectUri(), response_type: 'token', scope: scopes(), state, include_granted_scopes: 'true', prompt: wasConnected() ? '' : 'consent' });
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${q}`);
+  return new Promise<string>(() => {}); // the page is leaving
+}
+// Called once at start: picks up the token (or the error) Google put in the address after the redirect.
+export function finishGoogleRedirect() {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const state = h.get('state');
+  if (!state || state !== lsGet('gstate') || (!h.has('access_token') && !h.has('error'))) return;
+  lsSet('gstate', '');
+  if (h.has('access_token')) {
+    ssSet('gtok', JSON.stringify({ v: h.get('access_token'), exp: Date.now() + Number(h.get('expires_in') ?? 3600) * 1000 }));
+    lsSet('gconnected', '1');
+  } else ssSet('google-error', h.get('error') === 'redirect_uri_mismatch' ? `Add ${redirectUri()} as an authorised redirect URI of the Google client.` : `Google sign-in failed: ${h.get('error')}.`);
+  history.replaceState(null, '', `${location.pathname}${location.search}#/settings`);
+}
 async function fetchToken(interactive: boolean): Promise<string> {
   const id = clientId();
   if (!id) throw new Error('Add a Google client ID in Settings first.');
+  if (inShell()) {
+    if (!interactive) throw new Error('Google needs you to sign in again (tap Sign in with Google in Settings).');
+    return startRedirect(id);
+  }
   await loadGis();
   return new Promise<string>((res, rej) => {
     const c = window.google!.accounts.oauth2.initTokenClient({

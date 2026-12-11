@@ -1,38 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minWidth="300dp"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <EditText
-        android:id="@+id/q"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="New task or track"
-        android:imeOptions="actionDone"
-        android:inputType="textCapSentences"
-        android:maxLines="3" />
+    android:layout_height="match_parent"
+    android:background="#66000000">
 
     <LinearLayout
+        android:id="@+id/card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_gravity="bottom"
+        android:background="@drawable/sheet_bg"
+        android:clickable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
 
-        <Button
+        <EditText
+            android:id="@+id/q"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="What do you need to do?"
+            android:imeOptions="actionDone"
+            android:inputType="textCapSentences"
+            android:maxLines="3"
+            android:padding="10dp"
+            android:textColor="#CECDC3"
+            android:textColorHint="#878580"
+            android:textSize="17sp" />
+
+        <ImageView
             android:id="@+id/b_add"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Add task" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/btn_accent"
+            android:contentDescription="Add task"
+            android:padding="12dp"
+            android:src="@drawable/ic_add" />
 
-        <Button
+        <ImageView
             android:id="@+id/b_track"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Track" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/btn_play"
+            android:contentDescription="Track time"
+            android:padding="12dp"
+            android:src="@drawable/ic_play_white" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

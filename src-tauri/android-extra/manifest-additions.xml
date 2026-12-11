@@ -6,4 +6,4 @@
         </receiver>
         <receiver android:name=".ActionReceiver" android:exported="false" />
         <service android:name=".TodayService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
-        <activity android:name=".QuickAddActivity" android:exported="false" android:theme="@style/PlanHDDialog" android:excludeFromRecents="true" android:launchMode="singleTask" android:windowSoftInputMode="stateVisible|adjustResize" />
+        <activity android:name=".QuickAddActivity" android:exported="false" android:theme="@style/PlanHDDialog" android:excludeFromRecents="true" android:launchMode="singleTask" android:windowSoftInputMode="stateVisible|adjustResize" android:taskAffinity="" />

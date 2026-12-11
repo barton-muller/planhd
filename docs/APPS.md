@@ -14,7 +14,11 @@ The Android SDK cannot be installed in the development container, so Android bui
 - **Bundled** (`tauri.bundled.conf.json`, pass with `--config`): packs `dist/` for offline use. The origin becomes `https://tauri.localhost`, which the GitHub relay and the Google client do not allow yet; add it to both before using it. The service worker is off in this mode (`src/main.tsx`).
 
 ## Android widget
-Long-press the home screen, Widgets, *PlanHD Today*. It shows today's open tasks (flagged for today or due by today), highest priority first. Each row has a ring (mark done), the title (opens the app) and a **play button** that starts the timer on that task. When a timer runs, a coloured strip with the live clock and a stop button sits at the top. The **+** and the "New task or track" line open a small box: type one line, then *Add task* or *Track*.
+Long-press the home screen, Widgets, *PlanHD Today*. From the top:
+- **Timer strip**, only while a timer runs: the project colour, the task, a live clock and a stop button.
+- **Today in hours:** calendar events, planned time and tracked time, with icons.
+- **Input line:** tap it and a sheet rises above the keyboard without opening the app. Type one line, then **+** makes it a task or **play** starts tracking it.
+- **Your open tasks**, grouped under priority headings and in date order. Each row has a priority-coloured ring (mark done), the title (opens the app) and a **play button** that starts the timer on that task.
 
 How it works (`src-tauri/android-extra/`, copied into the generated project by `apply.sh` in CI):
 - The app publishes a snapshot (today's list and the timer) over a message channel that only the app's own site may use (`PlanHDBridge`, `src/android.ts`). The widget keeps it in SharedPreferences.
@@ -23,6 +27,6 @@ How it works (`src-tauri/android-extra/`, copied into the generated project by `
 - The first start after install reloads the page once, to attach the channel.
 
 ## Known limits
-- Google refuses sign-in inside embedded WebViews (`disallowed_useragent`), so Calendar and Gmail will likely fail in these shells until sign-in moves to the system browser. GitHub sign-in in the shell is untested. The web app is unaffected.
+- Google sign-in: the popup that the web app uses ends on a blank page inside these shells, so there the whole page redirects to Google and back (`finishGoogleRedirect` in `src/google.ts`). This needs the site address added as an authorised redirect URI of the Google client ([setup](SETUP.md)). GitHub sign-in works in the Android app.
 - The widget builds but is not tested on a device. Row-title taps start the app from a broadcast, which some launchers may block; the header always works.
 - No menu-bar timer, release signing or iOS build yet. The widget is Android only.
