@@ -50,6 +50,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 
 - **Tasks:** priority flags, deadlines, subtasks, coloured projects, estimates, "do today".
 - **Day:** the whole 24 hours with your calendar, your plan and your tracked time in three columns. Pinch to zoom, press and hold to drag, resize blocks, continue an earlier entry. Google Calendar events can be moved too, and plans mirrored to a calendar.
+- **Quick add:** one box at the bottom for everything. Type, set priority, date, project and time on the line below, then **+** for a task or **play** to track it.
 - **Timer:** one at a time. Pick a task, a recent activity or type anything.
 - **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
@@ -58,7 +59,8 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 
 ## Coming next
 
-- A Mac app with a menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts.
+- A Mac menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts. (The Mac app already has a global shortcut to the quick-add box.)
+- Google sign-in that uses the accounts already on your phone, instead of asking you to log in again.
 - Android widget polish: your tasks by priority with a play button each, the running timer and quick add are built into the Android app and being tried out.
 - Suggested time entries from computer and phone usage, accepted by you, never automatic.
 - GitLab issues and merge requests in the inbox.

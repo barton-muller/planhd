@@ -28,14 +28,19 @@ The shells load the live site, so everything in the web app (tasks, day view, in
 Long-press the home screen, Widgets, *PlanHD Today*. From the top:
 - **Timer strip**, only while a timer runs: the project colour, the task, a live clock and a stop button.
 - **Today in hours:** calendar events, planned time and tracked time, with icons.
-- **Input line:** tap it and a sheet rises above the keyboard without opening the app. Type one line, then **+** makes it a task or **play** starts tracking it.
-- **Your open tasks**, grouped under priority headings and in date order. Each row has a priority-coloured ring (mark done), the title (opens the app) and a **play button** that starts the timer on that task.
+- **Input line:** tap it and a sheet rises above the keyboard without opening the app. Type one line; the line below has the same options as the app (priority, date, project, time, today). **+** makes a task, **play** starts tracking it.
+- **Your open tasks**, grouped under priority headings and in date order. Each row has a priority-coloured ring (mark done), the title (opens the app) and a **play button** that starts the timer on that task. The task being tracked shows a stop button instead.
+
+Tapping the hours row opens the app on the Day view.
 
 How it works (`src-tauri/android-extra/`, copied into the generated project by `apply.sh` in CI):
 - The app publishes a snapshot (today's list and the timer) over a message channel that only the app's own site may use (`PlanHDBridge`, `src/android.ts`). The widget keeps it in SharedPreferences.
 - A tap on the widget is queued with its time and shown at once. The app collects the queue when it starts or comes to the front and applies each action with its original timestamp, so a timer started from the widget counts from the tap. Then it syncs as usual.
 - So the widget works while the app is closed, but nothing reaches the repo until the app has been opened.
 - The first start after install reloads the page once, to attach the channel.
+
+## Mac shortcut
+`Cmd+Shift+Space` brings the window forward with the "What do you need to do?" box focused (`src-tauri/src/lib.rs`). If another program owns that shortcut, the app starts without it.
 
 ## Known limits
 - Google sign-in: the popup that the web app uses ends on a blank page inside these shells, so there the whole page redirects to Google and back (`finishGoogleRedirect` in `src/google.ts`). This needs the site address added as an authorised redirect URI of the Google client ([setup](SETUP.md)). GitHub sign-in works in the Android app.
