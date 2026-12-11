@@ -1,5 +1,8 @@
 // PlanHD shell. The app itself is the web app in the repo root; this file only hosts it.
 // On the desktop a global shortcut brings the window forward with the "What do you need to do?" box focused.
+#[cfg(desktop)]
+mod google;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -23,6 +26,7 @@ pub fn run() {
                     })
                     .build(),
             )
+            .invoke_handler(tauri::generate_handler![google::google_sign_in])
             .setup(|app| {
                 // If another program already owns the shortcut, carry on without it.
                 let _ = app.global_shortcut().register("CommandOrControl+Shift+Space");

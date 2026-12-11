@@ -78,6 +78,21 @@ async function fetchToken(interactive: boolean): Promise<string> {
     lsSet('gconnected', '1');
     return tok;
   }
+  const invoke = (window as unknown as { __TAURI_INTERNALS__?: { invoke?: (c: string, a: object) => Promise<{ access_token: string; expires_in: number }> } }).__TAURI_INTERNALS__?.invoke;
+  if (invoke) {
+    // Desktop app: sign in through the system browser, where the Google accounts you already use are.
+    try {
+      const r = await invoke('google_sign_in', { scopes: scopes().split(' '), interactive });
+      ssSet('gtok', JSON.stringify({ v: r.access_token, exp: Date.now() + r.expires_in * 1000 }));
+      lsSet('gconnected', '1');
+      return r.access_token;
+    } catch (e) {
+      const m = String(e);
+      if (m === 'needs_sign_in') throw new Error('Google needs you to sign in again (tap Sign in with Google in Settings).');
+      // No desktop credentials in this build, or the call is not allowed here: fall back to the redirect below.
+      if (!/no Google desktop credentials|not allowed|not found|permission/i.test(m)) throw new Error(m);
+    }
+  }
   if (inShell()) {
     if (!interactive) throw new Error('Google needs you to sign in again (tap Sign in with Google in Settings).');
     return startRedirect(id);

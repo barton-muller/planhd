@@ -84,6 +84,8 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - name: Build the app (ad-hoc signed, runs on this Mac without a developer account)
+        env:
+          PLANHD_GOOGLE_DESKTOP_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg
       - uses: actions/upload-artifact@v6
         with:
