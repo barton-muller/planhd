@@ -147,7 +147,7 @@ export function Settings() {
             <p className={`status ${state}`} role="status"><Ic n={state === 'ok' ? 'check' : state === 'error' ? 'alert' : state === 'syncing' ? 'sync' : 'cloud'} size={16} />{state === 'syncing' ? 'Syncing…' : state === 'idle' ? 'Waiting…' : sync_.msg}</p>
             <div className="actgrid">
               <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="sync" size={18} /> Sync now</button>
-              <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
+              <button className="btn" onClick={() => void copyAi()}><Ic n="copy" size={18} /> Copy for AI</button>
               <button className="btn" aria-label="Change repo" title="Change repo" onClick={() => setSettings({ sync: null })}><SwapIcon /></button>
               {providerOf(settings.sync)
                 ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="signout" size={18} /> Sign out</button>
