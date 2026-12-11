@@ -38,7 +38,7 @@ Try it first with sample data: add `?demo` to the address. Demo data is never sa
 
 ## Your data lives in your own git repo
 
-Data is saved on your device and, optionally, to a **private GitHub repo you choose** (folder `planhd/`) through [git-as-backend](https://github.com/barton-muller/git-as-backend). Sign in with GitHub and tap the repo, or paste a fine-grained token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
+Data is saved on your device and, optionally, to a **private repo you choose** on GitHub, GitLab or Codeberg (folder `planhd/`) through [git-as-backend](https://github.com/barton-muller/git-as-backend). Sign in and tap a repo, press **New** for a private `app-data` repo shared with your other apps, or use an access token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
 
 On first sync the app adds an `AGENTS.md` and a safe editing script to the folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
 

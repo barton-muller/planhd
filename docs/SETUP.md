@@ -4,7 +4,7 @@
 Repository *Settings, Pages, Source: GitHub Actions*. A push to `main` runs the tests, builds and deploys; pushes that only touch `docs/`, `design/` or Markdown do not. Optional repository variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_GH_CLIENT_ID`, `VITE_GH_RELAY`, `VITE_GH_APP_SLUG`. Without them the app uses the owner's public defaults (client IDs are public, not secrets).
 
 ## Data repo
-Any private repo you own; the data goes in its `planhd/` folder. In *Settings* sign in with GitHub and tap the repo (the git-as-backend GitHub App must be installed on it; *Add existing* opens the install page), or paste a fine-grained token with Contents read and write on that one repo. The first sync also writes `planhd/AGENTS.md`, `planhd/CLAUDE.md` and `planhd/scripts/data.py` for AI agents, and never overwrites them.
+Any private repo you own; the data goes in its `planhd/` folder. In *Settings* sign in with GitHub, GitLab or Codeberg and tap the repo, or press *New* to create a private `app-data` repo (reused if you already have it, and shared with your other apps, each in its own folder). On GitHub the git-as-backend GitHub App must be installed on the repo; *Add existing* opens the install page. Or use *Sign in with access token* with a fine-grained token with Contents read and write on that one repo. GitLab and Codeberg cannot limit a sign-in to one repo, so use a token for a tighter scope. The first sync also writes `planhd/AGENTS.md`, `planhd/CLAUDE.md` and `planhd/scripts/data.py` for AI agents, and never overwrites them.
 
 ## Google (calendar and Gmail)
 1. Google Cloud console: new project, enable the Google Calendar API and the Gmail API.
