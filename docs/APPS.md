@@ -43,6 +43,6 @@ How it works (`src-tauri/android-extra/`, copied into the generated project by `
 `Cmd+Shift+Space` brings the window forward with the "What do you need to do?" box focused (`src-tauri/src/lib.rs`). If another program owns that shortcut, the app starts without it.
 
 ## Known limits
-- Google sign-in: the popup that the web app uses ends on a blank page inside these shells, so there the whole page redirects to Google and back (`finishGoogleRedirect` in `src/google.ts`). This needs the site address added as an authorised redirect URI of the Google client ([setup](SETUP.md)). GitHub sign-in works in the Android app.
+- Google sign-in: the popup of the web app cannot open inside these shells. **Android** signs in through the Google accounts on the phone (Play services, `PlanHDGoogle.kt`): no password, silent renewal. It needs an Android OAuth client for the package name and the signing key's SHA-1 ([setup](SETUP.md)). **Mac** redirects the whole page to Google and back (`finishGoogleRedirect` in `src/google.ts`), which needs the site address as an authorised redirect URI and asks for the password once; a desktop client with the system browser would remove that. GitHub sign-in works in both.
 - The widget builds but is not tested on a device. Row-title taps start the app from a broadcast, which some launchers may block; the header always works.
 - No menu-bar timer, release signing or iOS build yet. The widget is Android only.
