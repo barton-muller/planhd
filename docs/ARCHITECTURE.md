@@ -4,7 +4,7 @@
 Gmail, Google Calendar, GitHub (browser, token) --> PlanHD (React, IndexedDB, local-first)
                                                         | syncState(): merge + one commit
                                                         v
-                                           pages-storage --> private repo, folder planhd/
+                                           git-as-backend --> private repo, folder planhd/
 Tauri shell (Android, macOS) wraps the same site
 ```
 
@@ -12,7 +12,7 @@ Tauri shell (Android, macOS) wraps the same site
 | File | Role |
 |---|---|
 | `src/model.ts` | Types, merge, validation of untrusted data, file split, grouping, stats, timer, small helpers. No imports, loadable by plain node. |
-| `src/syncCore.ts` | Fetch, merge every `planhd` file, prune old triage records, write only changed files in one commit, retry on conflict and on brief 5xx. Works on any pages-storage `Store`. |
+| `src/syncCore.ts` | Fetch, merge every `planhd` file, prune old triage records, write only changed files in one commit, retry on conflict and on brief 5xx. Works on any git-as-backend `Store`. |
 | `src/sync.ts` | Builds the store from settings (token or GitHub sign-in); starter files for the data folder. |
 | `src/store.tsx` | State in a ref, saved to IndexedDB 300 ms after a change and when the page is hidden, autosync 4 s after a change, on focus and on start; a change during a sync triggers another. |
 | `src/google.ts` | Google Identity Services token (one sign-in shared by parallel calls), Calendar read and write, Gmail headers, bodies on open, send, trash, archive. |

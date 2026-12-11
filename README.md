@@ -38,7 +38,7 @@ Try it first with sample data: add `?demo` to the address. Demo data is never sa
 
 ## Your data lives in your own git repo
 
-Data is saved on your device and, optionally, to a **private GitHub repo you choose** (folder `planhd/`) through [pages-storage](https://github.com/barton-muller/pages-storage). Sign in with GitHub and tap the repo, or paste a fine-grained token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
+Data is saved on your device and, optionally, to a **private GitHub repo you choose** (folder `planhd/`) through [git-as-backend](https://github.com/barton-muller/git-as-backend). Sign in with GitHub and tap the repo, or paste a fine-grained token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
 
 On first sync the app adds an `AGENTS.md` and a safe editing script to the folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
 
@@ -72,7 +72,7 @@ PlanHD is one person's planner, built to replace a pile of apps; TickTick and To
 
 ## For developers
 
-Vite, React 19 and TypeScript, no UI library, a static site on GitHub Pages. State lives in IndexedDB. Sync is the shared host layer of [pages-storage](https://github.com/barton-muller/pages-storage). The Android and Mac apps are a [Tauri 2](https://tauri.app) shell around the same site.
+Vite, React 19 and TypeScript, no UI library, a static site on GitHub Pages. State lives in IndexedDB. Sync is the shared host layer of [git-as-backend](https://github.com/barton-muller/git-as-backend). The Android and Mac apps are a [Tauri 2](https://tauri.app) shell around the same site.
 
 ```
 npm install
@@ -97,7 +97,7 @@ Fork it, turn on Pages (*Settings, Pages, Source: GitHub Actions*) and every pus
 
 ## Credits
 
-[Flexoki](https://stephango.com/flexoki) colours, [pages-storage](https://github.com/barton-muller/pages-storage) for sync, Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
+[Flexoki](https://stephango.com/flexoki) colours, [git-as-backend](https://github.com/barton-muller/git-as-backend) for sync, Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
 
 ## Licence
 

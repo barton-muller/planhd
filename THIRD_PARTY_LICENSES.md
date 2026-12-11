@@ -6,8 +6,8 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
+| git-as-backend | 0.3.0 | MIT | https://github.com/barton-muller/git-as-backend |
 | idb-keyval | 6.3.0 | Apache-2.0 | https://github.com/jakearchibald/idb-keyval |
-| pages-storage | 0.3.0 | MIT |  |
 | react | 19.3.1 | MIT | https://github.com/react/react |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react |
 | scheduler | 0.28.0 | MIT | https://github.com/react/react |
@@ -501,7 +501,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 ## Design and tools
 
 - Colours: [Flexoki](https://stephango.com/flexoki) by Steph Ango, MIT.
-- Sync: [pages-storage](https://github.com/barton-muller/pages-storage), MIT.
+- Sync: [git-as-backend](https://github.com/barton-muller/git-as-backend), MIT.
 - Build tools (Vite, TypeScript, Tauri CLI, Playwright) are not part of what is distributed.
 
 ## Licence texts

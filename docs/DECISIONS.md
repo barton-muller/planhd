@@ -28,7 +28,7 @@ Running log of choices and why. Change an entry when a decision changes.
 
 ## Data and sync
 - **Public app, private data.** The app repo is public for Pages; data lives in a private repo you choose, folder `planhd/`.
-- **Storage:** pages-storage. GitHub sign-in through its relay and GitHub App, or a fine-grained token. Facts that shaped the design: files up to about 1 MB per read or write, one request per file, 5,000 requests per hour, every save is a commit, a stale blob SHA returns 409, Pages sites are public even from private repos so data must never live in the Pages repo.
+- **Storage:** git-as-backend. GitHub sign-in through its relay and GitHub App, or a fine-grained token. Facts that shaped the design: files up to about 1 MB per read or write, one request per file, 5,000 requests per hour, every save is a commit, a stale blob SHA returns 409, Pages sites are public even from private repos so data must never live in the Pages repo.
 - **Files:** `data.json` (projects, tasks, timeboxes, triage, event metadata, running timer) and `time/YYYY-MM.json`.
 - **Merge:** per record, newest `updatedAt` wins, ties by content, deletes are tombstones, never hard-delete. The running timer is one record merged the same way.
 - **No per-second writes:** the timer stores a start timestamp; one write on start and on stop.

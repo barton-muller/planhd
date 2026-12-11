@@ -1,4 +1,4 @@
-import { Conflict, type Store } from 'pages-storage/store';
+import { Conflict, type Store } from 'git-as-backend/store';
 import { fromFiles, isDataPath, mergeState, pruneTriage, toFiles, type State } from './model.ts';
 
 const blobs = new Map<string, string>();

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { memoryStore } from 'pages-storage/store';
+import { memoryStore } from 'git-as-backend/store';
 import * as m from '../src/model.ts';
 
 const T = (id, t, extra = {}) => ({ id, title: id, prio: 0, updatedAt: t, ...extra });

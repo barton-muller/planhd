@@ -36,7 +36,7 @@ def closure(roots):
     return seen
 
 
-npm = closure(['react', 'react-dom', 'idb-keyval', 'pages-storage'])
+npm = closure(['react', 'react-dom', 'idb-keyval', 'git-as-backend'])
 for d in sorted(os.listdir('node_modules')):          # the service worker bundles Workbox
     if d.startswith('workbox-') and npm_pkg(d):
         npm[d] = npm_pkg(d)
@@ -95,7 +95,7 @@ for n, l, h in ANDROID:
     L.append(f'| {n} | {l} | {h} |')
 L += ['', '## Design and tools', '',
       '- Colours: [Flexoki](https://stephango.com/flexoki) by Steph Ango, MIT.',
-      '- Sync: [pages-storage](https://github.com/barton-muller/pages-storage), MIT.',
+      '- Sync: [git-as-backend](https://github.com/barton-muller/git-as-backend), MIT.',
       '- Build tools (Vite, TypeScript, Tauri CLI, Playwright) are not part of what is distributed.', '', '## Licence texts', '']
 used = set()
 for blob in [lic(j) for j in npm.values()] + [p.get('license') or '' for p in rust]:

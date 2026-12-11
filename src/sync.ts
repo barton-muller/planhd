@@ -1,4 +1,4 @@
-import { storeFromUrl, type Store } from 'pages-storage/store';
+import { storeFromUrl, type Store } from 'git-as-backend/store';
 import { BRAND } from './brand';
 import { freshAccess } from './auth';
 import type { State } from './model.ts';
