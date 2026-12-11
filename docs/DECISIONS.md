@@ -22,7 +22,7 @@ Running log of choices and why. Change an entry when a decision changes.
 - **PWA first** on GitHub Pages; the full UI is proven there before any shell.
 - **Shells:** Tauri 2 for Android and macOS, one toolchain. The default shell loads the deployed site so origins and updates stay as on the web ([apps](APPS.md)). Widgets and the menu-bar timer are native code reading a small snapshot the app writes; a webview cannot draw widgets.
 - **Mac bridge (planned):** Mail.app and Calendar.app through `osascript`, so work Exchange and IMAP accounts work without registering an app with an institution's Microsoft tenant. Needs "classic" Mail.app (new Outlook for Mac has no scripting). No Apple developer fee, so no Notification Center widget.
-- **Android widgets (planned):** Kotlin, Today list and running timer. Sideloading is free.
+- **Android widget (built, untested on device):** Kotlin `RemoteViews`: Today list with a play button per row, running timer on top, quick-add box. It talks to the page over an origin-restricted web message channel and queues its own actions for the app to replay with their timestamps. Sideloading is free.
 - **Shell boundary:** platform code sits behind one small TypeScript interface (mail, calendar, tray, widget snapshot); the web build implements none of it and has no per-shell UI fork.
 - **Rejected:** Electron (size), Flutter and React Native (rewrite the UI), two native apps, a localhost helper (Safari blocks https pages calling `http://127.0.0.1`).
 

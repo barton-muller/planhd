@@ -59,7 +59,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 ## Coming next
 
 - A Mac app with a menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts.
-- Android home-screen widgets: today's list and the running timer.
+- Android widget testing and polish: today's list with a play button per task, the running timer and quick add are built into the Android app, not yet tested on a device.
 - Google sign-in inside the Android and Mac apps (Google blocks embedded browsers today; the web app is fine).
 - Suggested time entries from computer and phone usage, accepted by you, never automatic.
 - GitLab issues and merge requests in the inbox.
