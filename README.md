@@ -23,7 +23,7 @@ Your tasks, your time and your inbox, **stored in a git repo of your choice**: p
 <p align="center">
 <img src="docs/img/panel-stats.png" width="32%" alt="See where the time went">
 <img src="docs/img/panel-sync.png" width="32%" alt="Your data in your own git repo">
-<img src="docs/img/panel-team.png" width="32%" alt="Pick your team">
+<img src="docs/img/panel-dark.png" width="32%" alt="Light or dark">
 </p>
 
 ## Install
@@ -54,7 +54,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 - **Timer:** one at a time. Pick a task, a recent activity or type anything.
 - **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
-- **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting, mouse or fox accent.
+- **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting.
 - **Offline first**, with export and import as a file.
 
 ## Coming next

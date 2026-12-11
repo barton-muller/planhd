@@ -52,6 +52,7 @@ export function publish(s: State, nowTs: number) {
 
 // One handler for everything the app sends back: the widget actions (a list) and Google answers (an object).
 let onActions: ((a: WidgetAction[]) => void) | null = null;
+let pendingInfo: ((s: string) => void) | null = null;
 let pendingGoogle: { ok(t: string): void; fail(e: Error): void } | null = null;
 function listen() {
   const b = bridge();
@@ -62,6 +63,9 @@ function listen() {
       if (Array.isArray(m)) {
         const list = (m as WidgetAction[]).filter((a) => a && typeof a.ts === 'number').sort((x, y) => x.ts - y.ts);
         if (list.length) onActions?.(list);
+      } else if (m && typeof m === 'object' && (m as { t?: string }).t === 'info') {
+        pendingInfo?.(String((m as { shell?: string }).shell ?? ''));
+        pendingInfo = null;
       } else if (m && typeof m === 'object' && (m as { t?: string }).t === 'google') {
         const g = m as { token?: string | null; error?: string | null };
         const p = pendingGoogle; pendingGoogle = null;
@@ -91,4 +95,21 @@ export function nativeGoogleToken(scopes: string[], interactive: boolean): Promi
     b.postMessage(JSON.stringify({ t: 'google', scopes, interactive }));
     setTimeout(() => { if (pendingGoogle?.ok === ok) { pendingGoogle = null; fail(new Error('Google sign-in timed out.')); } }, 180_000);
   });
+}
+
+// The build of the native shell around the page (the commit it was built from), or null in a plain browser. It can differ from the
+// page's own build, because the page updates by itself while the shell only changes when a new app is installed.
+export async function shellBuild(): Promise<string | null> {
+  const b = bridge();
+  if (b) {
+    listen();
+    return new Promise<string>((ok) => {
+      pendingInfo = ok;
+      b.postMessage(JSON.stringify({ t: 'info' }));
+      setTimeout(() => { if (pendingInfo === ok) { pendingInfo = null; ok(''); } }, 3000);
+    }).then((v) => v || null);
+  }
+  const invoke = (window as unknown as { __TAURI_INTERNALS__?: { invoke?: (c: string) => Promise<string> } }).__TAURI_INTERNALS__?.invoke;
+  if (!invoke) return null;
+  try { return await invoke('shell_build'); } catch { return null; }
 }

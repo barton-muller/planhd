@@ -19,13 +19,13 @@ const PANELS = [
   ['panel-inbox.png', 'raw-inbox.png', 'Turn your inbox into tasks', 'Gmail and GitHub in one list. Swipe to read, archive or snooze.'],
   ['panel-stats.png', 'raw-stats.png', 'See where the time went', 'One timer, hours per day and per project.'],
   ['panel-sync.png', 'raw-sync.png', 'Your data in your own git repo', 'Any private repo you pick. Every change is a commit.'],
-  ['panel-team.png', 'raw-team.png', 'Pick your team', 'Mouse or fox sets the accent of the whole app.'],
+  ['panel-dark.png', 'raw-dark.png', 'Light or dark', 'Follows your phone. Easy on the eyes at night.'],
 ];
 
 (async () => {
   const browser = await chromium.launch();
   const shot = async (name, route, opt = {}) => {
-    const ctx = await browser.newContext({ viewport: opt.viewport ?? { width: 390, height: 780 }, deviceScaleFactor: opt.scale ?? 2, colorScheme: 'light', hasTouch: !opt.wide, isMobile: !opt.wide });
+    const ctx = await browser.newContext({ viewport: opt.viewport ?? { width: 390, height: 780 }, deviceScaleFactor: opt.scale ?? 2, colorScheme: opt.dark ? 'dark' : 'light', hasTouch: !opt.wide, isMobile: !opt.wide });
     const page = await ctx.newPage();
     await page.addInitScript((team) => localStorage.setItem('planhd:settings', JSON.stringify({ team })), opt.team ?? 'mouse');
     await page.goto(`${URL}#/${route}?demo`);
@@ -40,7 +40,7 @@ const PANELS = [
   await shot('raw-inbox.png', 'triage');
   await shot('raw-stats.png', 'stats');
   await shot('raw-sync.png', 'settings', { run: toSection('Sync') });
-  await shot('raw-team.png', 'settings', { team: 'fox', run: toSection('Team') });
+  await shot('raw-dark.png', 'plan', { dark: true, run: dayScroll('main[data-scroll]') });
   await shot('wide.png', 'work', { wide: true, viewport: { width: 1440, height: 860 }, scale: 1.5, run: dayScroll('.zone[aria-label=Day] [data-scroll]') });
 
   const pc = await (await browser.newContext({ viewport: { width: 640, height: 1080 }, deviceScaleFactor: 1.5 })).newPage();

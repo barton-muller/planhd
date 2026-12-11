@@ -3,6 +3,13 @@
 #[cfg(desktop)]
 mod google;
 
+// The commit this app was built from, shown in Settings next to the page's own build.
+#[cfg(desktop)]
+#[tauri::command]
+fn shell_build() -> String {
+    option_env!("PLANHD_SHELL_BUILD").unwrap_or("dev").chars().take(7).collect()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -26,7 +33,7 @@ pub fn run() {
                     })
                     .build(),
             )
-            .invoke_handler(tauri::generate_handler![google::google_sign_in])
+            .invoke_handler(tauri::generate_handler![google::google_sign_in, shell_build])
             .setup(|app| {
                 // If another program already owns the shortcut, carry on without it.
                 let _ = app.global_shortcut().register("CommandOrControl+Shift+Space");

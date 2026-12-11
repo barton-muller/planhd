@@ -7,7 +7,7 @@ app="$here/../gen/android/app"
 main=$(find "$here/../gen/android" -name MainActivity.kt | head -1)
 pkg=$(grep -m1 '^package' "$main" | awk '{print $2}')
 dir=$(dirname "$main")
-for f in "$here"/kotlin/*.kt; do sed "s/__PKG__/$pkg/g" "$f" > "$dir/$(basename "$f")"; done
+for f in "$here"/kotlin/*.kt; do sed -e "s/__PKG__/$pkg/g" -e "s/__SHELL_BUILD__/${PLANHD_SHELL_BUILD:-dev}/g" "$f" > "$dir/$(basename "$f")"; done
 cp -r "$here/../icons/android/." "$app/src/main/res/"
 cp -r "$here/res/." "$app/src/main/res/"
 python3 - "$app" "$here" <<'PY'

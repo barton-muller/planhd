@@ -380,3 +380,6 @@ h2{font-size:13px}
 /* With the keyboard open the page bar goes away; only the composer stays above the keyboard. */
 .kb .narrow .tabbar{display:none}
 .kb .narrow .timer{bottom:calc(8px + env(safe-area-inset-bottom))}
+
+.mascot-btn{background:none;border:0;padding:0;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mascot-btn:active{transform:scale(.94)}

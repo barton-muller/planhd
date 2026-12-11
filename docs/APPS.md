@@ -17,6 +17,8 @@ base64 -w0 planhd-release.jks        # on a Mac: base64 -i planhd-release.jks
 ```
 In the repository, *Settings, Secrets and variables, Actions*, add: `ANDROID_KEYSTORE_BASE64` (the output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`planhd`) and `ANDROID_KEY_PASSWORD` (the same password). Keep a backup of the `.jks` file somewhere safe: if it is lost, the app can never be updated in place. Without the secrets the workflow still builds, signing with a temporary key (a warning says so); such a build does not install over another one, so uninstall first. The first stable-key build also needs the old debug-signed app uninstalled once.
 
+Settings shows the web app's build and, inside the apps, the shell's build (the commit each was made from), so you can see when they have drifted apart.
+
 ## What updates by itself
 The shells load the live site, so everything in the web app (tasks, day view, inbox, sync, Google sign-in, colours) updates the moment a new version is deployed, with no new APK. A new APK is needed only for what is native: the widget, the launcher icon, the status-bar and keyboard handling, and the shell itself.
 

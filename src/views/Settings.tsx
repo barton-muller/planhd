@@ -10,6 +10,7 @@ import { BRAND } from '../brand';
 import * as G from '../google';
 import { ghToken, setGhToken } from '../github';
 import { aiBrief } from '../aiBrief';
+import { shellBuild } from '../android';
 import { ssGet, ssSet } from '../storage';
 
 function Sec({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
@@ -35,6 +36,8 @@ export function Settings() {
   const [aiMsg, setAiMsg] = useState('');
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());
+  const [shell, setShell] = useState<string | null>(null);
+  useEffect(() => { void shellBuild().then(setShell); }, []);
   const [signInErr, setSignInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
   useEffect(() => {
@@ -79,20 +82,9 @@ export function Settings() {
   return (
     <div className="set">
       <section className="sec" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-        <Mascot team={settings.team} size={64} animate label="PlanHD mascot" />
+        <button type="button" className="mascot-btn" aria-label="PlanHD mascot" onClick={() => setSettings({ team: settings.team === 'mouse' ? 'fox' : 'mouse' })}><Mascot team={settings.team} size={64} animate /></button>
         <div><Wordmark size={26} /><div className="muted" style={{ fontSize: 13 }}>Tasks, time and inbox in one calm day.</div></div>
       </section>
-
-      <Sec icon="flag" title="Team">
-        <p className="muted" style={{ margin: '0 0 10px', fontSize: 14 }}>Picks the mascot and the main colour of the app. Mouse is blue, fox is Flexoki orange.</p>
-        <div className="teams">
-          {([['mouse', 'Team mouse', 'Blue', 'var(--blue)'], ['fox', 'Team fox', 'Orange', 'var(--orange)']] as const).map(([k, n, c, v]) => (
-            <button key={k} className="team" aria-pressed={settings.team === k} onClick={() => setSettings({ team: k })} style={{ '--accent': v } as React.CSSProperties}>
-              <Mascot team={k} size={84} /><b>{n}</b><small>{c}</small>
-            </button>
-          ))}
-        </div>
-      </Sec>
 
       <Sec icon="folder" title="Projects">
         {liveList(s.projects).sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
@@ -222,7 +214,7 @@ export function Settings() {
           <label className="btn" style={{ margin: 0 }}><Ic n="upload" size={18} /> Import<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label>
         </div>
       </Sec>
-      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · Version {__BUILD__} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
+      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · App {__BUILD__}{shell ? ` · Shell ${shell}` : ''} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
     </div>
   );
 }

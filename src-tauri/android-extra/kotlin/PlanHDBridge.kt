@@ -28,6 +28,7 @@ object PlanHDBridge {
         when (o?.optString("t")) {
           "snapshot" -> o.optJSONObject("data")?.let { WidgetStore.setSnapshot(ctx, it.toString()); TodayWidget.refresh(ctx) }
           "pull" -> reply.postMessage(WidgetStore.drain(ctx))
+          "info" -> reply.postMessage(JSONObject().put("t", "info").put("shell", ShellInfo.BUILD).toString())
           "google" -> {
             val list = o.optJSONArray("scopes")
             val scopes = (0 until (list?.length() ?: 0)).map { list!!.getString(it) }
