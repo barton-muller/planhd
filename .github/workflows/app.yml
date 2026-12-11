@@ -34,7 +34,7 @@ jobs:
         run: npx tauri android init --ci
       - name: Build the APK (debug-signed, installable)
         run: npx tauri android build --apk --debug --target aarch64
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: PlanHD-android-apk
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
@@ -57,7 +57,7 @@ jobs:
       - run: npm ci
       - name: Build the app (ad-hoc signed, runs on this Mac without a developer account)
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: PlanHD-macos
           path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -67,7 +67,7 @@ jobs:
     needs: [android, macos]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           path: dist
       - name: Publish the release
