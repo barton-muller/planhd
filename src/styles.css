@@ -363,3 +363,6 @@ h2{font-size:13px}
 .team b{font-size:15px}.team small{color:var(--tx2);font-size:13px}
 .rail .logo{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px}
 .head .logo{display:grid;place-items:center;width:34px;height:34px}
+
+.ghd.tap{cursor:pointer;gap:6px;align-items:center;padding-top:8px;padding-bottom:8px;-webkit-tap-highlight-color:transparent}
+.ghd.tap:focus-visible{outline:2px solid var(--accent);border-radius:8px}

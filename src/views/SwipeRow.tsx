@@ -7,6 +7,7 @@ const BW = 72;      // width of each action block
 const ARM = 100;    // how far to swipe right before the read action starts to arm
 const HOLD = 450;   // how long to keep it there before it counts
 const MAX_RIGHT = 150;
+const FLICK = 0.45; // px per ms: a quick flick opens or closes the row however short it was
 
 // A list row with swipe actions. Swipe left to reveal full-height colour blocks (tap one to act). Swipe right and hold to run
 // `read`: the colour fills when it is armed, and letting go early cancels. Vertical scrolling keeps working: a swipe only starts
@@ -18,7 +19,7 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, peek, chi
   const W = blocks.length * BW;
   const [dx, setDx] = useState<number | null>(null);
   const [armed, setArmed] = useState(false);
-  const st = useRef({ x0: 0, y0: 0, base: 0, mode: 'idle' as 'idle' | 'swipe' | 'scroll', pid: -1, swiped: false });
+  const st = useRef({ x0: 0, y0: 0, base: 0, mode: 'idle' as 'idle' | 'swipe' | 'scroll', pid: -1, swiped: false, t: 0, lastX: 0, v: 0 });
   const dxRef = useRef(0);
   const armedRef = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -28,7 +29,7 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, peek, chi
   const disarm = () => { clearTimeout(timer.current); timer.current = undefined; armedRef.current = false; setArmed(false); };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    st.current = { x0: e.clientX, y0: e.clientY, base: open ? -W : 0, mode: 'idle', pid: e.pointerId, swiped: false };
+    st.current = { x0: e.clientX, y0: e.clientY, base: open ? -W : 0, mode: 'idle', pid: e.pointerId, swiped: false, t: e.timeStamp, lastX: e.clientX, v: 0 };
   };
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = st.current;
@@ -38,6 +39,9 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, peek, chi
       if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.4) { s.mode = 'swipe'; s.swiped = true; e.currentTarget.setPointerCapture(e.pointerId); }
       else if (Math.abs(ddy) > 10) s.mode = 'scroll';
     }
+    const dt = e.timeStamp - s.t;
+    if (dt > 0) s.v = 0.6 * s.v + 0.4 * ((e.clientX - s.lastX) / dt);
+    s.t = e.timeStamp; s.lastX = e.clientX;
     if (s.mode !== 'swipe') return;
     const v = Math.max(-W, Math.min(read ? MAX_RIGHT : 0, s.base + ddx));
     dxRef.current = v;
@@ -58,7 +62,7 @@ export function SwipeRow({ id, openId, setOpenId, read, blocks, onTap, peek, chi
     const v = dxRef.current;
     setDx(null);
     if (wasArmed && read) { setOpenId(null); read.onClick(); }
-    else setOpenId(v < -W * 0.45 ? id : null);
+    else setOpenId(s.v < -FLICK ? id : s.v > FLICK ? null : v < -W * 0.3 ? id : null);
   };
   const click = (e: React.MouseEvent<HTMLDivElement>) => {
     if (st.current.swiped) { st.current.swiped = false; return; }

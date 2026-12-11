@@ -80,7 +80,16 @@ export function Triage() {
   const list = cards.filter((c) => !hidden(c.key) && !gone.has(c.key));
   const rec = (c: Card, decision: Decision, task?: string) => {
     if (demo) { setCards((x) => x.filter((y) => y.key !== c.key)); return; }
-    put('triage', { id: c.key, decision, subject: c.subject, from: c.from, task, until: decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined });
+    // Mail that is read, archived or deleted has already left the Gmail inbox, so there is nothing to remember.
+    // What is remembered carries no sender or subject: only the id and the decision.
+    if (c.kind === 'mail' && (decision === 'read' || decision === 'drop')) return;
+    put('triage', { id: c.key, decision, task, until: decision === 'snooze' ? withTime(addDays(dateKey(t), 1), '08:00') : undefined });
+  };
+  // Once an item is dealt with it is dropped from the copy kept on this device as well.
+  const forget = (c: Card) => {
+    if (c.mailId) G.forgetMail(c.mailId);
+    memo = (memo ?? []).filter((x) => x.key !== c.key);
+    void set('triagecache', memo);
   };
   // Hide the item at once and do the work in the background. If it fails the item comes back with an error.
   const run = (c: Card, decision: Decision, what: string, call?: () => Promise<unknown>) => {
@@ -89,7 +98,7 @@ export function Triage() {
     if (!call || demo) { rec(c, decision); return; }
     setGone((g) => new Set(g).add(c.key));
     const back = () => setGone((g) => { const n = new Set(g); n.delete(c.key); return n; });
-    call().then(() => { rec(c, decision); back(); })
+    call().then(() => { rec(c, decision); forget(c); back(); })
       .catch((e) => { back(); setErr(`Could not ${what} “${c.subject}”: ${e instanceof Error ? e.message : String(e)}. It is back in your inbox.`); });
   };
   const todo = (c: Card) => {
@@ -127,7 +136,7 @@ export function Triage() {
   const blocksFor = (c: Card): Block[] => c.kind === 'mail'
     ? [{ n: 'trash', label: 'Delete', color: 'red', onClick: () => trash(c) }, { n: 'archive', label: 'Archive', color: 'blue', onClick: () => archive(c) }, { n: 'clock', label: 'Remind me tomorrow', color: 'orange', onClick: () => snooze(c) }]
     : [{ n: 'x', label: 'Drop', color: 'red', onClick: () => drop(c) }, { n: 'clock', label: 'Remind me tomorrow', color: 'orange', onClick: () => snooze(c) }];
-  const readBlock = (c: Card): Block => ({ n: 'eye', label: 'Mark as read', color: 'green', onClick: () => markRead(c) });
+  const readBlock = (c: Card): Block => ({ n: 'mailopen', label: 'Mark as read', color: 'green', onClick: () => markRead(c) });
 
   const body = (c: Card) => (
     <>
@@ -140,7 +149,7 @@ export function Triage() {
         {wide && (
           <div className="acts">
             <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={() => todo(c)}><Ic n="plus" size={18} /></button>
-            <button className="ib" aria-label="Mark as read" title="Mark as read" onClick={() => markRead(c)}><Ic n="eye" size={18} /></button>
+            <button className="ib" aria-label="Mark as read" title="Mark as read" onClick={() => markRead(c)}><Ic n="mailopen" size={18} /></button>
             {c.kind === 'mail' && <button className="ib" aria-label="Archive" title="Archive (moves to All Mail)" onClick={() => archive(c)}><Ic n="archive" size={18} /></button>}
             <button className="ib" aria-label="Remind me tomorrow" title="Remind me tomorrow" onClick={() => snooze(c)}><Ic n="clock" size={18} /></button>
             {c.kind === 'mail' ? <button className="ib" aria-label="Delete (move to Trash)" title="Delete (move to Trash)" onClick={() => trash(c)}><Ic n="trash" size={18} /></button>

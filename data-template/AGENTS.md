@@ -7,7 +7,7 @@ This folder holds the data of the planning app planhd (https://github.com/barton
   - `projects`: `{id, name, color}`. Colour is a Flexoki name: red, orange, yellow, green, cyan, blue, purple, magenta, base.
   - `tasks`: `{id, title, prio, due, project, est, today, done, parent, notes, source}`. `prio` is 0 to 3 (3 high). `due` is a date `YYYY-MM-DD`. `est` is minutes. `today` is the date the task is flagged for ("do today"); a flag from an earlier day still counts as today until the task is done. `done` is epoch ms when completed. `parent` makes a task a subtask. `source` links a to-do to the email or GitHub item it came from.
   - `boxes`: planned timeboxes `{id, task, start, end}` (epoch ms): when you intend to work on a task. Shown outlined in the day view.
-  - `triage`: decisions about inbox items `{id, decision, subject, from, until, task}`. Decision is todo, read, drop or snooze. Never store message bodies.
+  - `triage`: decisions about inbox items `{id, decision, until, task}`. Decision is todo, read, drop or snooze. Never store message content, senders or subjects.
   - `evmeta`: a project assigned to a calendar event `{id, project}`; id is `<calendarId>:<eventId>`.
   - `running`: `{updatedAt, value}`, the one running timer, `value` is `{start, desc, task, project}` or null.
 - `time/YYYY-MM.json`: tracked entries `{id, start, end, desc, task, project}` for that month (by local start time). Shown solid in the day view and counted in the stats.

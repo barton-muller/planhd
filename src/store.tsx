@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { emptyState, hm, mergeState, now, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { emptyState, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
 
@@ -47,7 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (demo) commit((await import('./demo')).demoState(now()), false);
       else {
         const saved = await get<State>('state');
-        if (saved) commit({ ...emptyState(), ...saved }, false);
+        if (saved) commit(sanitizeState(saved), false);
       }
       setReady(true);
     })();

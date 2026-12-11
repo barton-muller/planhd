@@ -20,10 +20,10 @@ Tauri shell (Android, macOS) wraps the same site
 | `src/views/` | Tasks, Plan, Triage, MailView, SwipeRow, Stats, Settings, TimerBar, TaskForm. |
 
 ## Data model
-`Project {name,color}`, `Task {title,prio 0-3,due,project,est,today,done,parent,source,notes}`, `Box {task,start,end,gcal}` (planned), `Entry {start,end,desc,task,project}` (tracked), `Triage {decision,subject,from,until,task}`, `EvMeta {project}` (project for a calendar event), `Running {start,desc,task,project}`. Every record has `id`, `updatedAt` (epoch ms) and optional `deleted`.
+`Project {name,color}`, `Task {title,prio 0-3,due,project,est,today,done,parent,source,notes}`, `Box {task,start,end,gcal}` (planned), `Entry {start,end,desc,task,project}` (tracked), `Triage {decision,until,task}`, `EvMeta {project}` (project for a calendar event), `Running {start,desc,task,project}`. Every record has `id`, `updatedAt` (epoch ms) and optional `deleted`.
 
 - Merge per record, newest `updatedAt` wins; equal timestamps are decided by content so devices agree. Deletes are tombstones. Device clocks matter: a clock far in the future wins every conflict.
-- Files: `planhd/data.json` and `planhd/time/YYYY-MM.json` (one per month, well below the 1 MB file limit). Read triage records for read or dropped mail are removed after 90 days.
+- Files: `planhd/data.json` and `planhd/time/YYYY-MM.json` (one per month, well below the 1 MB file limit). Triage records hold no message content; those for mail read or deleted are removed at once, others after 90 days.
 - "Today" is `task.today = date key`; a flag from an earlier day counts as today until done. Subtasks have `parent`.
 - Stats clip entries at local midnight; the running timer counts up to now. Entries shorter than 5 s are dropped when the timer stops.
 - Ids are a prefix plus 48 random bits.
@@ -35,7 +35,7 @@ Hour height 52 px (24 to 160 by pinch), snap 15 minutes, whole 24 hours with wor
 - **Untrusted data:** everything read from the repo or an import file passes `sanitizeState`: fields are coerced to their types (unknown ones kept), colours and priorities limited to valid values. It is rendered as text, never as HTML. Links from data are opened only if they are `https:` (`safeUrl`). A repo file that is not valid JSON stops the sync with a message naming the file, rather than being overwritten.
 - **CSP** (meta tag in the build): scripts from the site and Google's sign-in script only; connections to GitHub, the relay and Google APIs only; no frames except Google's, no objects, no base tag.
 - **Tokens:** the GitHub sign-in token and the Google access token are kept in browser storage (Google's in `sessionStorage`, one hour). A token pasted by hand is kept in `localStorage`. Anything that can run script on the origin can read them. Open risk: `barton-muller.github.io` is one origin shared by several apps; a custom domain would isolate them.
-- **Mail:** bodies are fetched on open, parsed inertly and kept in component state only. Header lines of the last inbox fetch are cached on the device in IndexedDB, never synced.
+- **Mail:** bodies are fetched on open, parsed inertly and kept in component state only. Header lines of what is in the inbox are cached on the device in IndexedDB, never synced; an entry goes when the message leaves the inbox or is handled, and all of it on Google sign-out.
 - **Shells:** the Tauri shell loads the site remotely with no native permissions.
 - **CI:** third-party actions are used by version tag, not commit hash.
 

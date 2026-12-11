@@ -17,6 +17,7 @@ export function demoState(nowTs: number): State {
   T('t6', 'Submit expense report', 1, { project: 'p_admin', due: addDays(today, -1) });
   T('t7', 'Read: onboarding research', 0, { project: 'p_launch', est: 30 });
   T('t8', 'Book flights for the offsite', 0, { project: 'p_admin', due: addDays(today, 20) });
+  T('t10', 'Send the invoice to Acme', 1, { project: 'p_admin', done: nowTs - 3600e3 });
   T('t9', 'Renew the passport', 1, { project: 'p_home', due: addDays(today, 14) });
   const B = (id: string, task: string, a: string, b: string) => (s.boxes[id] = { id, task, start: withTime(today, a), end: withTime(today, b), updatedAt: 1 });
   B('b1', 't2', '11:00', '11:45'); B('b2', 't3', '14:15', '15:30'); B('b3', 't4', '11:45', '12:00'); B('b4', 't5', '16:45', '17:45');

@@ -97,7 +97,7 @@ export function Tasks() {
       {!groups.length && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>{view === 'today' ? 'Nothing for today. Tap the date icon on a task, or triage your inbox.' : 'No tasks yet.'}</span></div>}
       {done.length > 0 && (
         <>
-          <div className="ghd"><IconBtn n={showDone ? 'chevd' : 'chevr'} size={16} className="tiny" label={showDone ? 'Hide completed' : 'Show completed'} onClick={() => setShowDone(!showDone)} />Completed<span className="n">{done.length}</span></div>
+          <div className="ghd tap" role="button" tabIndex={0} aria-expanded={showDone} onClick={() => setShowDone(!showDone)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setShowDone(!showDone))}><Ic n={showDone ? 'chevd' : 'chevr'} size={16} />Completed<span className="n">{done.length}</span></div>
           {showDone && done.map((t) => <Row key={t.id} t={t} today={today} />)}
         </>
       )}

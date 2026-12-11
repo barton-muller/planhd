@@ -42,7 +42,7 @@ Data is saved on your device and, optionally, to a **private GitHub repo you cho
 
 On first sync the app adds an `AGENTS.md` and a safe editing script to the folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
 
-Keep that repo private: it holds your tasks and, for triaged mail, the sender and subject. Message text is never saved. See [privacy](public/privacy.html) and [setup](docs/SETUP.md).
+Keep that repo private: it holds your tasks. Mail itself is never saved there, only the title of a task you made from it. See [privacy](public/privacy.html) and [setup](docs/SETUP.md).
 
 ## Features
 

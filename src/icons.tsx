@@ -29,6 +29,7 @@ const P = {
   cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z" />,
   send: <path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  mailopen: <><g transform="scale(.5)" strokeWidth="3.6"><path d="M5 20 L24 5 L43 20 V37 a3 3 0 0 1 -3 3 H8 a3 3 0 0 1 -3 -3 Z" /><path d="M5 20 H43" /><circle cx="17.5" cy="27" r="2.5" fill="currentColor" stroke="none" /><circle cx="30.5" cy="27" r="2.5" fill="currentColor" stroke="none" /><path d="M19 32.5 L29 32.5 L24 37.5 Z" fill="currentColor" stroke="none" /></g></>,
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   download: <path d="M12 4v11M7 11l5 5 5-5M4 20h16" />,
   upload: <path d="M12 16V5M7 9l5-5 5 5M4 20h16" />,

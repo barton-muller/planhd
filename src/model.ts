@@ -15,7 +15,8 @@ export interface Task extends Rec {
 }
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
-export interface Triage extends Rec { decision: 'todo' | 'read' | 'drop' | 'snooze'; until?: number; subject: string; from: string; task?: Id }
+// A decision about an inbox item, kept so it does not come back. Carries no message content (older records had a sender and subject; they are stripped on read).
+export interface Triage extends Rec { decision: 'todo' | 'read' | 'drop' | 'snooze'; until?: number; task?: Id }
 export interface EvMeta extends Rec { project?: Id }
 export interface Running { start: number; desc: string; task?: Id; project?: Id }
 
@@ -136,7 +137,7 @@ const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof R
   }),
   boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),
   entries: (r) => ({ start: num(r.start), end: num(r.end), desc: str(r.desc), task: optStr(r.task), project: optStr(r.project) }),
-  triage: (r) => ({ decision: (['todo', 'read', 'drop', 'snooze'].includes(r.decision as string) ? r.decision : 'read') as Triage['decision'], until: optNum(r.until), subject: str(r.subject), from: str(r.from), task: optStr(r.task) }),
+  triage: (r) => ({ decision: (['todo', 'read', 'drop', 'snooze'].includes(r.decision as string) ? r.decision : 'read') as Triage['decision'], until: optNum(r.until), task: optStr(r.task), subject: undefined, from: undefined } as never),
   evmeta: (r) => ({ project: optStr(r.project) }),
 };
 export function sanitizeState(j: unknown): State {
@@ -167,10 +168,11 @@ export function fromFiles(files: Record<string, string>): State {
   return s;
 }
 
-// Triage decisions only matter while the message could still show up in the inbox. Old read and dropped ones are removed so the file stays small.
+// Triage decisions only matter while the item could still show up. Read and dropped mail is already out of the Gmail inbox, so those records
+// (ids starting `m:`) go at once; other read or dropped items after 90 days, so the file stays small.
 export function pruneTriage(s: State, nowTs: number, days = 90): State {
   const cut = nowTs - days * 86400000;
-  const keep = Object.fromEntries(Object.entries(s.triage).filter(([, r]) => !((r.decision === 'read' || r.decision === 'drop') && r.updatedAt < cut)));
+  const keep = Object.fromEntries(Object.entries(s.triage).filter(([, r]) => !((r.decision === 'read' || r.decision === 'drop') && (r.updatedAt < cut || r.id.startsWith('m:')))));
   return Object.keys(keep).length === Object.keys(s.triage).length ? s : { ...s, triage: keep };
 }
 

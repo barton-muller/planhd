@@ -93,10 +93,13 @@ assert.equal(m.daysBetween('2026-12-30', '2027-01-02').length, 4);
 
 // old read and dropped triage decisions are pruned, todo ones are kept
 {
-  const t = (id, decision, at) => ({ id, decision, subject: '', from: '', updatedAt: at });
+  const t = (id, decision, at) => ({ id, decision, updatedAt: at });
   const day = 86400e3;
-  const s = S({ triage: { a: t('a', 'read', 1), b: t('b', 'todo', 1), c: t('c', 'drop', 1000 * day), d: t('d', 'read', 1000 * day) } });
-  assert.deepEqual(Object.keys(m.pruneTriage(s, 1050 * day, 90).triage).sort(), ['b', 'c', 'd']);
+  const s = S({ triage: { a: t('a', 'read', 1), b: t('b', 'todo', 1), c: t('c', 'drop', 1000 * day), d: t('d', 'read', 1000 * day), 'm:1': t('m:1', 'read', 1000 * day), 'm:2': t('m:2', 'snooze', 1000 * day) } });
+  assert.deepEqual(Object.keys(m.pruneTriage(s, 1050 * day, 90).triage).sort(), ['b', 'c', 'd', 'm:2']);
+  // sender and subject from older records are stripped on read
+  const old = m.sanitizeState({ triage: { x: { id: 'x', decision: 'todo', subject: 'Salary', from: 'Boss', updatedAt: 5, task: 't' } } });
+  assert.deepEqual(old.triage.x, { id: 'x', decision: 'todo', updatedAt: 5, task: 't' });
 }
 
 // only https links are opened

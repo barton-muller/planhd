@@ -49,7 +49,7 @@ export function MailView(p: ViewProps) {
         <IconBtn n="chevl" label="Back" onClick={p.onClose} />
         <span className="sp" />
         <button className="ib todo" aria-label="Make a to-do" title="Make a to-do" onClick={p.onTodo}><Ic n="plus" size={18} /></button>
-        <IconBtn n="eye" label="Mark as read" onClick={p.onRead} />
+        <IconBtn n="mailopen" label="Mark as read" onClick={p.onRead} />
         <IconBtn n="archive" label="Archive (moves to All Mail)" onClick={p.onArchive} />
         <IconBtn n="clock" label="Snooze until tomorrow" onClick={p.onSnooze} />
         <IconBtn n="trash" label="Delete (move to Trash)" onClick={p.onTrash} />

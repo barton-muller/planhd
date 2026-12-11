@@ -1,4 +1,4 @@
-import { get, lsGet, lsSet, set, ssGet, ssSet } from './storage';
+import { del, get, lsGet, lsSet, set, ssGet, ssSet } from './storage';
 import { BRAND } from './brand';
 
 // Google sign-in through Google Identity Services (a script from accounts.google.com). The access token lives one hour and is
@@ -63,7 +63,12 @@ async function fetchToken(interactive: boolean): Promise<string> {
     c.requestAccessToken({ prompt: interactive ? (wasConnected() ? '' : 'consent') : '' });
   });
 }
-export const disconnect = () => { ssSet('gtok', 'null'); lsSet('gconnected', '0'); };
+// Signing out also removes the copies of mail headers and calendar events kept on this device.
+export const disconnect = () => {
+  ssSet('gtok', 'null'); lsSet('gconnected', '0');
+  metaCache = null;
+  for (const k of ['mailmeta', 'triagecache', 'evcache']) void del(k);
+};
 
 async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
   const r = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${await token()}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}) } });
@@ -121,9 +126,15 @@ export async function listInbox(max = 50): Promise<Mail[]> {
     const h = (n: string) => m.payload.headers.find((x) => x.name.toLowerCase() === n)?.value ?? '';
     cache.set(id, { id, from: h('from').replace(/<.*>/, '').replace(/"/g, '').trim() || h('from'), subject: h('subject') || '(no subject)', date: Number(m.internalDate) });
   }));
-  if (missing.length) void set('mailmeta', [...cache.values()].sort((a, b) => b.date - a.date).slice(0, 400));
+  // The copy on this device only holds what is in the inbox now: a message that was handled anywhere else is dropped here too.
+  const keep = new Set(ids);
+  let changed = missing.length > 0;
+  for (const id of [...cache.keys()]) if (!keep.has(id)) { cache.delete(id); changed = true; }
+  if (changed) void set('mailmeta', [...cache.values()]);
   return ids.flatMap((id) => cache.get(id) ?? []).sort((a, b) => b.date - a.date);
 }
+// Drop one message from the copy kept on this device.
+export const forgetMail = (id: string) => { void loadMeta().then((c) => { if (c.delete(id)) void set('mailmeta', [...c.values()]); }); };
 export interface FullMail { id: string; threadId: string; from: string; to: string; replyTo: string; subject: string; messageId: string; references: string; date: number; body: string }
 interface Part { mimeType: string; body?: { data?: string }; parts?: Part[]; headers?: { name: string; value: string }[] }
 const b64 = (d: string) => new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
