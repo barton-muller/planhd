@@ -34,12 +34,38 @@ jobs:
         run: npx tauri android init --ci
       - name: Add the launcher icons, status-bar padding and the home-screen widget
         run: bash src-tauri/android-extra/apply.sh
-      - name: Build the APK (debug-signed, installable)
-        run: npx tauri android build --apk --debug --target aarch64
+      - name: Build the release APK
+        run: npx tauri android build --apk --target aarch64
+      - name: Sign the APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          else
+            echo "::warning::No signing key is set up, so this APK uses a temporary one. It will not install over an earlier build; uninstall first. See docs/APPS.md."
+            KS_PASS=temporary; KEY_ALIAS=temporary; KEY_PASS=temporary
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=PlanHD temporary"
+          fi
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)
+          mkdir -p out
+          "$bt/zipalign" -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          export KS_PASS KEY_PASS
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --out out/PlanHD-android.apk "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --print-certs out/PlanHD-android.apk | head -2
+          ls -l out/PlanHD-android.apk
       - uses: actions/upload-artifact@v6
         with:
           name: PlanHD-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: out/PlanHD-android.apk
           if-no-files-found: error
   macos:
     runs-on: macos-latest

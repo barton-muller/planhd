@@ -4,10 +4,21 @@ A [Tauri 2](https://tauri.app) shell in `src-tauri/`. Built by the workflow `App
 
 | Output | Notes |
 |---|---|
-| `PlanHD-<tag>-android.apk` | arm64, debug-signed so it installs. Allow installs from the source you download it from. |
+| `PlanHD-<tag>-android.apk` | arm64 release build (optimised, much smaller than a debug build), signed with your key. Allow installs from the source you download it from. |
 | `PlanHD-<tag>-macos.dmg` | Universal, ad-hoc signed, no developer account. First open: `xattr -cr /Applications/PlanHD.app`, or right-click, Open. |
 
 The Android SDK cannot be installed in the development container, so Android builds only run in CI. Desktop dev: `npm run app:dev`.
+
+## Signing key (one time)
+Android only installs an update over an app signed with the same key, so the key has to be stable. It stays out of the repo: you make it on your computer and store it as GitHub secrets.
+```
+keytool -genkeypair -v -keystore planhd-release.jks -alias planhd -keyalg RSA -keysize 2048 -validity 10000   # use one password for the store and the key
+base64 -w0 planhd-release.jks        # on a Mac: base64 -i planhd-release.jks
+```
+In the repository, *Settings, Secrets and variables, Actions*, add: `ANDROID_KEYSTORE_BASE64` (the output above), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`planhd`) and `ANDROID_KEY_PASSWORD` (the same password). Keep a backup of the `.jks` file somewhere safe: if it is lost, the app can never be updated in place. Without the secrets the workflow still builds, signing with a temporary key (a warning says so); such a build does not install over another one, so uninstall first. The first stable-key build also needs the old debug-signed app uninstalled once.
+
+## What updates by itself
+The shells load the live site, so everything in the web app (tasks, day view, inbox, sync, Google sign-in, colours) updates the moment a new version is deployed, with no new APK. A new APK is needed only for what is native: the widget, the launcher icon, the status-bar and keyboard handling, and the shell itself.
 
 ## Two modes
 - **Default** (`tauri.conf.json`): the shell loads the deployed site (`https://barton-muller.github.io/planhd/`). It keeps the real origin, so GitHub sign-in and Google keep working, and a web deploy updates the apps. Needs a connection on first start. The shell grants the page no native capabilities (`capabilities/default.json` has no remote URLs), so it is no more privileged than the browser.

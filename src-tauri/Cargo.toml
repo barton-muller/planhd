@@ -1,7 +1,7 @@
 [package]
 name = "planhd"
 version = "0.1.0"
-description = "PlanHD: plan, track and review a PhD day"
+description = "PlanHD: tasks, time and inbox in one calm day"
 edition = "2021"
 rust-version = "1.77"
 
@@ -14,3 +14,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+
+# Smaller, faster release builds (the shell only wraps a web view, so there is little code to optimise for speed).
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
