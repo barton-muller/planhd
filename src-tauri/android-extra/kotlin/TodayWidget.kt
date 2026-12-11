@@ -55,6 +55,7 @@ class TodayWidget : AppWidgetProvider() {
     const val ACTION_STOP = "__PKG__.STOP"
 
     fun refresh(ctx: Context) {
+      TimerNotification.update(ctx)
       val mgr = AppWidgetManager.getInstance(ctx)
       val ids = mgr.getAppWidgetIds(ComponentName(ctx, TodayWidget::class.java))
       if (ids.isEmpty()) return

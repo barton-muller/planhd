@@ -15,6 +15,8 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) queueRoute(intent)
+    // Android 13 and later ask before showing notifications; the running timer is one.
+    if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5)
     WindowCompat.setDecorFitsSystemWindows(window, false)
     val content = findViewById<View>(android.R.id.content)
     // Keep the page below the status bar, above the gesture bar, and above the keyboard when it is open.

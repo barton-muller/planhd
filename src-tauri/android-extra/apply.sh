@@ -17,6 +17,7 @@ mf = f'{app}/src/main/AndroidManifest.xml'
 s = open(mf).read()
 if 'TodayWidget' not in s:
     s = s.replace('</application>', open(f'{here}/manifest-additions.xml').read() + '\n    </application>')
+    s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
     open(mf, 'w').write(s)
 gf = f'{app}/build.gradle.kts'
 g = open(gf).read()

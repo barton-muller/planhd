@@ -35,6 +35,8 @@ Long-press the home screen, Widgets, *PlanHD Today*. From the top:
 
 Tapping the hours row opens the app on the Day view.
 
+**Timer notification:** while a timer runs there is an ongoing notification with the task, a live clock and a Stop button, whether it was started in the app, the widget or the quick sheet. Android 13 and later ask once for permission to show notifications. On Android 14 and later it can be swiped away; it comes back the next time the timer's data changes.
+
 How it works (`src-tauri/android-extra/`, copied into the generated project by `apply.sh` in CI):
 - The app publishes a snapshot (today's list and the timer) over a message channel that only the app's own site may use (`PlanHDBridge`, `src/android.ts`). The widget keeps it in SharedPreferences.
 - A tap on the widget is queued with its time and shown at once. The app collects the queue when it starts or comes to the front and applies each action with its original timestamp, so a timer started from the widget counts from the tap. Then it syncs as usual.
