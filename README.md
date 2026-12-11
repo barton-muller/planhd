@@ -101,4 +101,4 @@ Fork it, turn on Pages (*Settings, Pages, Source: GitHub Actions*) and every pus
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE), for the code and the mascot artwork alike: use it, change it, ship it, no strings beyond keeping the notice. There are no ads, no tracking and no plans to charge for it. What it builds on is listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (also in the apps and at `/licenses.txt`).

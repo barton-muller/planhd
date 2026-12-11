@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../THIRD_PARTY_LICENSES.md": "licenses/THIRD_PARTY_LICENSES.md",
+      "../LICENSE": "licenses/LICENSE"
+    }
+  }
+}

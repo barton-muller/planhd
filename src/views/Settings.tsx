@@ -214,7 +214,7 @@ export function Settings() {
           <label className="btn" style={{ margin: 0 }}><Ic n="upload" size={18} /> Import<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label>
         </div>
       </Sec>
-      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · App {__BUILD__}{shell ? ` · Shell ${shell}` : ''} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></p>
+      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · App {__BUILD__}{shell ? ` · Shell ${shell}` : ''} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./licenses.txt">Licences</a></p>
     </div>
   );
 }

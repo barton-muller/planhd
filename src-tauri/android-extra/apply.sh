@@ -10,6 +10,8 @@ dir=$(dirname "$main")
 for f in "$here"/kotlin/*.kt; do sed -e "s/__PKG__/$pkg/g" -e "s/__SHELL_BUILD__/${PLANHD_SHELL_BUILD:-dev}/g" "$f" > "$dir/$(basename "$f")"; done
 cp -r "$here/../icons/android/." "$app/src/main/res/"
 cp -r "$here/res/." "$app/src/main/res/"
+mkdir -p "$app/src/main/assets"
+cp "$here/../../THIRD_PARTY_LICENSES.md" "$here/../../LICENSE" "$app/src/main/assets/"
 python3 - "$app" "$here" <<'PY'
 import re, sys
 app, here = sys.argv[1], sys.argv[2]

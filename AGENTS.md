@@ -6,6 +6,7 @@ Vite + React 19 + TypeScript PWA, deployed to GitHub Pages from `main`. Data mod
 - Message bodies are fetched only when the user opens a message, shown as text, and kept in component state only. Never stored, synced or logged. Triage records keep the id and the decision only, no sender or subject; mail that was read, archived or deleted leaves no record.
 - Data from the repo or an import is untrusted: it goes through `sanitizeState`, is rendered as text never as HTML, and links from it go through `safeUrl`. New record fields need an entry in `FIX` in `src/model.ts`. Keep the CSP in `vite.config.ts` as tight as it is.
 - Docs: `README.md` (pitch, features, coming next), `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/SETUP.md`, `docs/APPS.md`, `docs/DESIGN.md`. Update them in the same change as the behaviour. Mention TickTick and Toggl only as examples of apps that cover parts of the loop.
+- Dependencies: keep to permissive licences (MIT, Apache-2.0, BSD, ISC and the like; no GPL or AGPL). After adding or updating a dependency run `python3 scripts/licenses.py` and commit `THIRD_PARTY_LICENSES.md` and `public/licenses.txt`.
 - Platform-specific code (Mac menu bar, osascript mail and calendar, Android widgets) goes behind a small interface so the web build stays shell-free.
 - Colours are Flexoki variables in `src/styles.css`; use `var(--...)`, no hex in components.
 
