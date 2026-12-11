@@ -8,6 +8,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.PopupMenu
 import android.widget.TextView
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
@@ -70,10 +71,20 @@ class QuickAddActivity : Activity() {
       val steps = intArrayOf(0, 15, 30, 45, 60, 90, 120, 180)
       PopupMenu(this, v).apply { steps.forEachIndexed { i, m -> menu.add(0, i, i, if (m == 0) "No estimate" else hours(m * 60000L)) }; setOnMenuItemClickListener { est = steps[it.itemId]; refresh(); true }; show() }
     }
-    oDue.setOnClickListener {
-      val c = Calendar.getInstance()
-      DatePickerDialog(this, { _, y, m, d -> due = "%04d-%02d-%02d".format(y, m + 1, d); refresh() }, c[Calendar.YEAR], c[Calendar.MONTH], c[Calendar.DAY_OF_MONTH]).apply {
-        setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "No date") { _, _ -> due = null; refresh() }
+    oDue.setOnClickListener { v ->
+      fun day(add: Int): String { val c = Calendar.getInstance(); c.add(Calendar.DAY_OF_MONTH, add); return "%04d-%02d-%02d".format(c[Calendar.YEAR], c[Calendar.MONTH] + 1, c[Calendar.DAY_OF_MONTH]) }
+      PopupMenu(this, v).apply {
+        menu.add(0, 0, 0, "Today"); menu.add(0, 1, 1, "Tomorrow"); menu.add(0, 2, 2, "In a week"); menu.add(0, 3, 3, "Pick a date…"); menu.add(0, 4, 4, "No date")
+        setOnMenuItemClickListener {
+          when (it.itemId) {
+            0 -> { due = day(0); refresh() }
+            1 -> { due = day(1); refresh() }
+            2 -> { due = day(7); refresh() }
+            3 -> { val c = Calendar.getInstance(); DatePickerDialog(this@QuickAddActivity, { _, y, m, d -> due = "%04d-%02d-%02d".format(y, m + 1, d); refresh() }, c[Calendar.YEAR], c[Calendar.MONTH], c[Calendar.DAY_OF_MONTH]).show() }
+            else -> { due = null; refresh() }
+          }
+          true
+        }
         show()
       }
     }
@@ -94,6 +105,9 @@ class QuickAddActivity : Activity() {
       }
       finish()
     }
+    // The keyboard opens straight away.
+    box.requestFocus()
+    box.postDelayed({ WindowInsetsControllerCompat(window, box).show(androidx.core.view.WindowInsetsCompat.Type.ime()) }, 150)
     findViewById<android.view.View>(R.id.root).setOnClickListener { finish() }
     findViewById<android.view.View>(R.id.b_add).setOnClickListener { go("add") }
     findViewById<android.view.View>(R.id.b_track).setOnClickListener { go("track") }
