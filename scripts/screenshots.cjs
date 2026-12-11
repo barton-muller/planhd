@@ -9,7 +9,8 @@ const out = path.join(__dirname, '..', 'docs', 'img');
 const svg = (n) => fs.readFileSync(path.join(__dirname, '..', 'design', 'logo', 'svg', n), 'utf8');
 const b64 = (f) => `data:image/png;base64,${fs.readFileSync(path.join(out, f)).toString('base64')}`;
 const dayScroll = (sel) => (p) => p.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollTop = 7 * 52; }, sel);
-const toSection = (title) => (p) => p.evaluate((t) => { [...document.querySelectorAll('.sec h3')].find((h) => h.textContent.includes(t))?.scrollIntoView(); }, title);
+// Scrolls the content area only, so the page header stays where it is in the real app.
+const toSection = (title) => (p) => p.evaluate((t) => { const h = [...document.querySelectorAll('.sec h3')].find((x) => x.textContent.includes(t)); const m = document.querySelector('main[data-scroll]'); if (h && m) m.scrollTop += h.closest('.sec').getBoundingClientRect().top - m.getBoundingClientRect().top - 8; }, title);
 
 // Each panel: a headline that says what the app does, and the screen under it.
 const PANELS = [
