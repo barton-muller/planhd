@@ -144,14 +144,14 @@ export function Settings() {
                 {providerOf(settings.sync) && auth && <div className="muted" style={{ fontSize: 12.5 }}>Signed in as <b>{auth.login}</b></div>}
               </div>
             </div>
-            <p className={`status ${state}`} role="status"><Ic n={state === 'ok' ? 'check' : state === 'error' ? 'alert' : state === 'syncing' ? 'refresh' : 'cloud'} size={16} />{state === 'syncing' ? 'Syncing…' : state === 'idle' ? 'Waiting…' : sync_.msg}</p>
+            <p className={`status ${state}`} role="status"><Ic n={state === 'ok' ? 'check' : state === 'error' ? 'alert' : state === 'syncing' ? 'sync' : 'cloud'} size={16} />{state === 'syncing' ? 'Syncing…' : state === 'idle' ? 'Waiting…' : sync_.msg}</p>
             <div className="actgrid">
-              <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="refresh" size={18} /> Sync now</button>
+              <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="sync" size={18} /> Sync now</button>
               <button className="btn" onClick={() => void copyAi()}><Ic n="send" size={18} /> Copy for AI</button>
-              <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="folder" size={18} /> Choose another repo</button>
+              <button className="btn" onClick={() => setSettings({ sync: null })}><Ic n="swap" size={18} /> Change repo</button>
               {providerOf(settings.sync)
-                ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="x" size={18} /> Sign out</button>
-                : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="x" size={18} /> Disconnect</button>}
+                ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="signout" size={18} /> Sign out</button>
+                : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="signout" size={18} /> Disconnect</button>}
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
@@ -167,7 +167,7 @@ export function Settings() {
             <div className="actgrid">
               {installUrl() && <a className="btn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>}
               <button className="btn" disabled={creating} onClick={() => void makeRepo()}><Ic n="plus" size={18} /> New</button>
-              <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="x" size={18} /> Sign out</button>
+              <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="signout" size={18} /> Sign out</button>
             </div>
             {repoMsg && <p className="muted" style={{ fontSize: 13 }}>{repoMsg}</p>}
           </>

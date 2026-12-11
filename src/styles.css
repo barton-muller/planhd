@@ -374,7 +374,7 @@ h2{font-size:13px}
 .copts{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-right:4px}
 /* Settings buttons never push the page sideways */
 .actgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.actgrid .btn,.actgrid a.btn{min-width:0;white-space:normal;text-align:center;padding:8px 10px;line-height:1.2}
+.actgrid .btn,.actgrid a.btn{min-width:0;white-space:nowrap;text-align:center;padding:8px 10px;line-height:1.2}
 .syncsum>div{min-width:0;overflow-wrap:anywhere}
 .set{overflow-x:hidden}
 /* With the keyboard open the page bar goes away; only the composer stays above the keyboard. */
