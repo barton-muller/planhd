@@ -1,6 +1,8 @@
 import { get, set, del } from 'idb-keyval';
 import { createAuth, type ProviderId } from 'git-as-backend/auth';
 import { BRAND } from './brand';
+import { finishInboxSignIn, inboxSignInPending } from './inbox';
+import { ssSet } from './storage';
 
 // Sign in with GitHub, GitLab or Codeberg through git-as-backend (client/auth.js): PKCE, the relay swap for GitHub, token renewal.
 // This file only wires it to this app's storage and address. After sign-in the app talks to the host directly with the user's token.
@@ -82,6 +84,11 @@ export async function finishSignIn(): Promise<AuthState | null> {
   const returning = q.has('code') || q.has('error') || q.has('installation_id');
   if (returning) signInNotice(true);
   try {
+    // Coming back from adding an account for the inbox: that sign-in, not the sync one, finishes.
+    if (returning && inboxSignInPending()) {
+      try { await finishInboxSignIn(); } catch (e) { ssSet('inbox-error', e instanceof Error ? e.message : 'GitHub sign-in did not finish.'); }
+      return null;
+    }
     if (!(await auth.handleReturn()) || !returning) return null;
     return loadAuth();
   } finally {

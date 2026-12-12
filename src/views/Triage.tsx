@@ -5,9 +5,9 @@ import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { IconBtn, Tip, useUi } from '../ui';
 import * as G from '../google';
-import { ghToken, listGithub, type GhItem } from '../github';
+import { listGithub, type GhItem } from '../github';
+import { enabledAccounts } from '../inbox';
 import { get, set } from '../storage';
-import { loadAuth } from '../auth';
 import { Compose, MailView } from './MailView';
 import { TaskModal } from './TaskForm';
 import { SwipeRow, type Block } from './SwipeRow';
@@ -39,9 +39,15 @@ export function Triage() {
   const [note, setNote] = useState('');
   const [compose, setCompose] = useState(false);
   const gmail = !demo && G.wasConnected() && G.gmailOn() && !!G.clientId();
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => { void loadAuth().then((a) => setSignedIn(a?.provider === 'github')).catch(() => {}); }, []);
-  const gh = !demo && (!!ghToken() || signedIn);
+  // Whether any GitHub account is switched on for the inbox (Settings); re-checked when that changes.
+  const [ghAccts, setGhAccts] = useState(0);
+  useEffect(() => {
+    const f = () => void enabledAccounts().then((l) => setGhAccts(l.length)).catch(() => {});
+    f();
+    window.addEventListener('planhd:inbox', f);
+    return () => window.removeEventListener('planhd:inbox', f);
+  }, []);
+  const gh = !demo && ghAccts > 0;
 
   const load = useCallback(async () => {
     if (demo) return;
@@ -56,12 +62,17 @@ export function Triage() {
     };
     await Promise.all([
       take('mail', gmail, async () => (await G.listInbox()).map((m) => ({ key: `m:${m.id}`, kind: 'mail' as const, from: m.from, subject: m.subject, url: G.mailUrl(m.id), mailId: m.id, badge: 'Mail' }))),
-      take('github', gh, async () => (await listGithub()).map((i: GhItem) => ({ key: `g:${i.id}`, kind: 'github' as const, from: i.repo, subject: i.title, url: i.url, badge: i.kind === 'review' ? 'Review requested' : i.kind === 'pr' ? 'PR assigned' : 'Issue assigned' }))),
+      take('github', gh, async () => {
+        const { items, errors } = await listGithub();
+        errs.push(...errors);
+        const multi = ghAccts > 1;
+        return items.map((i: GhItem) => ({ key: `g:${i.id}`, kind: 'github' as const, from: multi ? `${i.repo} · ${i.acct}` : i.repo, subject: i.title, url: i.url, badge: i.kind === 'review' ? 'Review requested' : i.kind === 'pr' ? 'PR assigned' : 'Issue assigned' }));
+      }),
     ]);
     memo = out;
     void set('triagecache', out);
     setCards(out); setErr(errs.join(' · ')); setBusy(false);
-  }, [demo, gmail, gh]);
+  }, [demo, gmail, gh, ghAccts]);
   useEffect(() => { setRefreshing(busy); return () => setRefreshing(false); }, [busy, setRefreshing]);
   useEffect(() => { const f = () => void load(); window.addEventListener('planhd:refresh', f); return () => window.removeEventListener('planhd:refresh', f); }, [load]);
   useEffect(() => {

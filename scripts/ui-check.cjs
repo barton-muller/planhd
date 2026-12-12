@@ -33,6 +33,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
     await p.getByRole('button', { name: 'Redo' }).click(); await p.waitForTimeout(300);
     check('redo does it again', (await p.locator('.t', { hasText: 'Water the plants' }).count()) === 1);
     await p.goto(`${URL}#/settings`); await p.waitForTimeout(500);
+    check('inbox accounts can be added by sign-in or token', (await p.getByRole('button', { name: /Sign in with GitHub/ }).count()) >= 1 && (await p.getByRole('button', { name: /Use a token/ }).count()) === 1);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Time \(CSV\)/ }).click()]);
     check('time CSV downloads', /^planhd-time-.*\.csv$/.test(dl.suggestedFilename()));
     await ctx.close();
@@ -82,6 +83,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
     await p.goto(`${URL}#/plan?demo`); await p.waitForTimeout(1000);
     await p.getByText('Customer call').first().scrollIntoViewIfNeeded();
     await p.getByText('Customer call').first().click();
+    check('Track now sits beside the times', (await p.locator('.fgrid.with .ib[aria-label="Track now"]').count()) === 1);
     await p.getByRole('button', { name: /Copy to plan/ }).click(); await p.waitForTimeout(400);
     check('copy to plan opens the new planned block', (await p.getByRole('dialog').count()) === 1);
     check('the new block shows the event title', (await p.getByRole('dialog').getByText('Customer call').count()) >= 1);

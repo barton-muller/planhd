@@ -21,7 +21,7 @@ export const REPEAT_UNITS: RepeatUnit[] = ['day', 'week', 'month', 'year'];
 export interface Repeat { every: number; unit: RepeatUnit }
 export const describeRepeat = (r: Repeat) => (r.every === 1 ? `Every ${r.unit}` : `Every ${r.every} ${r.unit}s`);
 // Settings that follow you to your other devices (the rest, such as sign-ins, stay on the device).
-export interface Prefs { team?: 'mouse' | 'fox'; dayStart?: number; dayEnd?: number; mirror?: boolean; cals?: string[] }
+export interface Prefs { team?: 'mouse' | 'fox'; dayStart?: number; dayEnd?: number; mirror?: boolean; cals?: string[]; mirrorCal?: string }
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string }; local?: true }   // local: never copied to Google Calendar (made from an existing event)
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
 // A decision about an inbox item, kept so it does not come back. Carries no message content (older records had a sender and subject; they are stripped on read).
@@ -181,6 +181,7 @@ const cleanPrefs = (v: Record<string, unknown>): Prefs => {
   if (typeof v.dayStart === 'number' && v.dayStart >= 0 && v.dayStart <= 23) o.dayStart = Math.floor(v.dayStart);
   if (typeof v.dayEnd === 'number' && v.dayEnd >= 1 && v.dayEnd <= 24) o.dayEnd = Math.floor(v.dayEnd);
   if (typeof v.mirror === 'boolean') o.mirror = v.mirror;
+  if (typeof v.mirrorCal === 'string') o.mirrorCal = v.mirrorCal.slice(0, 200);
   if (Array.isArray(v.cals)) o.cals = v.cals.filter((x): x is string => typeof x === 'string').slice(0, 50);
   return o;
 };

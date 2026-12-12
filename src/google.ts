@@ -128,13 +128,13 @@ async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
 }
 
 // ---- calendar ----
-export interface CalInfo { id: string; name: string; color: string; primary: boolean }
+export interface CalInfo { id: string; name: string; color: string; primary: boolean; writable: boolean }
 export interface CalEvent { id: string; cal: string; title: string; start: number; end: number; allDay: boolean; planhd?: string }
 const C = 'https://www.googleapis.com/calendar/v3';
 
 export async function listCalendars(): Promise<CalInfo[]> {
-  const j = await api<{ items: { id: string; summary: string; summaryOverride?: string; backgroundColor?: string; primary?: boolean }[] }>(`${C}/users/me/calendarList?minAccessRole=reader`);
-  return j.items.map((c) => ({ id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor ?? '#878580', primary: !!c.primary }));
+  const j = await api<{ items: { id: string; summary: string; summaryOverride?: string; backgroundColor?: string; primary?: boolean; accessRole?: string }[] }>(`${C}/users/me/calendarList?minAccessRole=reader`);
+  return j.items.map((c) => ({ id: c.id, name: c.summaryOverride || c.summary, color: c.backgroundColor ?? '#878580', primary: !!c.primary, writable: c.accessRole === 'owner' || c.accessRole === 'writer' }));
 }
 interface RawEvent { id: string; summary?: string; status?: string; start: { dateTime?: string; date?: string }; end: { dateTime?: string; date?: string }; extendedProperties?: { private?: Record<string, string> } }
 export async function listEvents(cal: string, from: number, to: number): Promise<CalEvent[]> {

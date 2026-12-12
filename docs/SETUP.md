@@ -15,7 +15,7 @@ Any private repo you own; the data goes in its `planhd/` folder. In *Settings* s
 6. Set the client ID as `VITE_GOOGLE_CLIENT_ID`, or paste it under *Settings, Google, Advanced*. Scopes: `calendar.events`, `calendar.readonly`, `gmail.modify` (Gmail can be switched off).
 
 ## GitHub inbox
-Uses the GitHub sign-in (the GitHub App needs read access to Issues and Pull requests), or a token of your own that can read them. A token is kept on the device only.
+Settings, GitHub inbox lists the accounts whose review requests and assigned issues and pull requests are pooled. Your sync account is there already. Add another with *Sign in with GitHub* (GitHub signs in whoever is logged in on github.com, so switch accounts there first; the GitHub App needs read access to Issues and Pull requests) or with a token that can read them. Accounts and tokens stay on the device.
 
 ## Development
 ```

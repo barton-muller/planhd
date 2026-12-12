@@ -9,7 +9,7 @@ import { ConnectPanel } from './ConnectPanel';
 import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
-import { ghToken, setGhToken } from '../github';
+import { InboxAccounts } from './InboxAccounts';
 import { aiBrief } from '../aiBrief';
 import { askNotifications, hasWidget, notificationStatus, shellBuild, type NotifStatus } from '../android';
 import { ssGet, ssSet } from '../storage';
@@ -27,7 +27,6 @@ export function Settings() {
   const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [gid, setGid] = useState(G.clientId());
-  const [gh, setGh] = useState(ghToken());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
   const [msg, setMsg] = useState(() => { const m = ssGet('google-error') ?? ''; ssSet('google-error', ''); return m; });
   const [aiMsg, setAiMsg] = useState('');
@@ -184,19 +183,26 @@ export function Settings() {
             </div>
             <label className="inline"><input type="checkbox" checked={gmail} onChange={(e) => { G.setGmailOn(e.target.checked); setGmail(e.target.checked); googleOut(); setMsg('Sign in again to apply.'); }} />Include Gmail (read, reply, archive, delete to Trash)</label>
             {cals.length > 0 && (
-              <>
+              <details className="calopts">
+                <summary>Calendar options</summary>
                 <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Calendars in the day view</div>
                 {cals.map((c) => <label key={c.id} className="inline"><input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggleCal(c.id)} /><span className="dot" style={{ background: c.color }} />{c.name}</label>)}
-                <label className="inline"><input type="checkbox" checked={settings.mirror} onChange={(e) => setSettings({ mirror: e.target.checked })} />Copy timeboxes to the first selected calendar (one way)</label>
-              </>
+                <label className="inline"><input type="checkbox" checked={settings.mirror} onChange={(e) => setSettings({ mirror: e.target.checked })} />Copy planned blocks to a calendar (one way)</label>
+                {settings.mirror && (
+                  <label className="f">Copy into
+                    <select value={settings.mirrorCal || cals.find((c) => c.writable)?.id || ''} onChange={(e) => setSettings({ mirrorCal: e.target.value })}>
+                      {cals.filter((c) => c.writable).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                )}
+              </details>
             )}
           </>
         )}
       </Sec>
 
       <Sec icon="pr" title="GitHub inbox">
-        <p className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>Review requests and assigned issues use your GitHub sign-in (the GitHub App needs read access to Issues and Pull requests). Or give an own token:</p>
-        <label className="f">Token that can read issues and pull requests (optional)<input type="password" autoComplete="off" value={gh} onChange={(e) => { setGh(e.target.value); setGhToken(e.target.value); }} /></label>
+        <InboxAccounts />
       </Sec>
 
       {notif && (

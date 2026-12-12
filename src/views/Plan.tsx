@@ -100,7 +100,7 @@ export function Plan() {
   }, [date, todayKey, a]);
 
   // ---- mirroring timeboxes to Google Calendar (one way, only when switched on) ----
-  const calId = settings.cals[0] ?? 'primary';
+  const calId = settings.mirrorCal || settings.cals[0] || 'primary';
   const mirror = async (box: Box, title: string) => {
     if (!connected || !settings.mirror || box.local) return;
     try {
@@ -355,10 +355,11 @@ export function Plan() {
 
   const dayLabel = date === todayKey ? 'Today' : keyToDate(date).toLocaleDateString(undefined, { weekday: 'long' });
   const close = () => setSel(null);
-  const times = (st: number, en: number, onStart: (t: number) => void, onEnd: (t: number) => void) => (
-    <div className="fgrid">
+  const times = (st: number, en: number, onStart: (t: number) => void, onEnd: (t: number) => void, extra?: React.ReactNode) => (
+    <div className={`fgrid${extra ? ' with' : ''}`}>
       <label className="f">Start<input type="time" value={hm(st)} onChange={(e) => e.target.value && onStart(withTime(dateKey(st), e.target.value))} /></label>
       <label className="f">End<input type="time" value={hm(en)} onChange={(e) => e.target.value && onEnd(withTime(dateKey(st), e.target.value))} /></label>
+      {extra}
     </div>
   );
   return (
@@ -388,9 +389,9 @@ export function Plan() {
       {selBox && (
         <Sheet title="Timebox" onClose={close}>
           <div className="row"><ProjectPick s={s} value={s.tasks[selBox.task]?.project} onChange={(project) => put('tasks', { id: selBox.task, project })} /><b style={{ flex: 1 }}>{taskTitle(selBox.task)}</b><IconBtn n="x" label="Close" onClick={close} /></div>
-          {times(selBox.start, selBox.end, (t) => saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }), (t) => { if (t > selBox.start) saveBox(selBox.id, { end: t }); })}
+          {times(selBox.start, selBox.end, (t) => saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }), (t) => { if (t > selBox.start) saveBox(selBox.id, { end: t }); },
+            <button className="ib big rec" aria-label="Track now" title="Track now" onClick={() => { start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) }); close(); }}><Ic n="play" size={20} /></button>)}
           <div className="actgrid">
-            <button className="btn" onClick={() => { start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) }); close(); }}><Ic n="play" size={16} /> Track now</button>
             <button className="btn" onClick={() => copyToTracked({ start: selBox.start, end: selBox.end, desc: taskTitle(selBox.task), task: selBox.task, project: s.tasks[selBox.task]?.project })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
             <button className="btn" onClick={() => { put('tasks', { id: selBox.task, done: Date.now() }); close(); }}><Ic n="check" size={18} /> Mark done</button>
             <button className="btn danger" onClick={() => dropBox(selBox.id)}><Ic n="trash" size={18} /> Remove</button>
@@ -424,10 +425,10 @@ export function Plan() {
       {selEvent && (
         <Sheet title="Calendar event" onClose={close}>
           <div className="row"><ProjectPick s={s} value={evProject(selEvent)} onChange={(project) => setEvProject(selEvent, project)} /><b style={{ flex: 1 }}>{selEvent.title}</b><IconBtn n="x" label="Close" onClick={close} /></div>
-          {times(selEvent.start, selEvent.end, (t) => { if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }, (t) => { if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); })}
+          {times(selEvent.start, selEvent.end, (t) => { if (t < selEvent.end) void saveEvent(selEvent, { start: t, end: selEvent.end }); }, (t) => { if (t > selEvent.start) void saveEvent(selEvent, { start: selEvent.start, end: t }); },
+            <button className="ib big rec" aria-label="Track now" title="Track now" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={20} /></button>)}
           <p className="muted" style={{ margin: '0 0 2px', fontSize: 12.5 }}>The project also applies to future events with this name.</p>
           <div className="actgrid">
-            <button className="btn" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={16} /> Track now</button>
             <button className="btn" onClick={() => copyToPlan(selEvent)}><Ic n="calplus" size={18} /> Copy to plan</button>
             <button className="btn" onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
           </div>

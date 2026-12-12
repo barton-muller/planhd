@@ -5,15 +5,15 @@ import { get, lsGet, lsSet, set } from './storage';
 import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
 import * as G from './google';
 
-export interface Settings { team: 'mouse' | 'fox'; sync: SyncConfig | null; cals: string[]; mirror: boolean; dayStart: number; dayEnd: number }
-const DEFAULTS: Settings = { team: 'mouse', sync: null, cals: [], mirror: false, dayStart: 6, dayEnd: 22 };
+export interface Settings { team: 'mouse' | 'fox'; sync: SyncConfig | null; cals: string[]; mirror: boolean; mirrorCal: string; dayStart: number; dayEnd: number }
+const DEFAULTS: Settings = { team: 'mouse', sync: null, cals: [], mirror: false, mirrorCal: '', dayStart: 6, dayEnd: 22 };
 const loadSettings = (): Settings => {
   try { return { ...DEFAULTS, ...JSON.parse(lsGet('settings') ?? '{}') }; } catch { return DEFAULTS; }
 };
 const PREFIX: Record<Coll, string> = { projects: 'p_', tasks: 't_', boxes: 'b_', entries: 'e_', triage: 'x_', evmeta: 'v_' };
 
 // The settings that follow you between devices (kept in the synced data as `prefs`).
-const SYNCED = ['team', 'dayStart', 'dayEnd', 'mirror', 'cals'] as const;
+const SYNCED = ['team', 'dayStart', 'dayEnd', 'mirror', 'mirrorCal', 'cals'] as const;
 
 export interface Api {
   s: State; demo: boolean; ready: boolean;

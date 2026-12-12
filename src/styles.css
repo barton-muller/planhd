@@ -449,3 +449,7 @@ h2{font-size:13px}
 .wheel-col button.on{color:var(--tx);font-weight:700}
 .sumline{margin:0;text-align:center;font-size:14px}
 .whenbtns{display:flex;gap:8px;align-items:center;margin-top:4px}
+
+.fgrid.with{grid-template-columns:1fr 1fr auto;align-items:end}
+.fgrid.with>.ib{margin-bottom:0}
+.calopts{margin-top:10px}.calopts summary{cursor:pointer;color:var(--tx2);padding:6px 0}
