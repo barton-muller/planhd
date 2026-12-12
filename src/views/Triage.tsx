@@ -6,7 +6,7 @@ import { Mascot } from '../brand/mascot';
 import { IconBtn, Tip, useUi } from '../ui';
 import * as G from '../google';
 import { listGithub, type GhItem } from '../github';
-import { enabledAccounts } from '../inbox';
+import { accounts } from '../inbox';
 import { get, set } from '../storage';
 import { Compose, MailView } from './MailView';
 import { TaskModal } from './TaskForm';
@@ -42,7 +42,7 @@ export function Triage() {
   // Whether any GitHub account is switched on for the inbox (Settings); re-checked when that changes.
   const [ghAccts, setGhAccts] = useState(0);
   useEffect(() => {
-    const f = () => void enabledAccounts().then((l) => setGhAccts(l.length)).catch(() => {});
+    const f = () => void accounts().then((l) => setGhAccts(l.length)).catch(() => {});
     f();
     window.addEventListener('planhd:inbox', f);
     return () => window.removeEventListener('planhd:inbox', f);

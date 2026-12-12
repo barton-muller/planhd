@@ -52,7 +52,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 - **Day:** the whole 24 hours with your calendar, your plan and your tracked time in three columns. Pinch to zoom, press and hold to drag, resize blocks, continue an earlier entry. Google Calendar events can be moved too, and plans mirrored to a calendar.
 - **Quick add:** one box at the bottom for everything. Type, set priority, date, project and time on the line below, then **+** for a task or **play** to track it.
 - **Timer:** one at a time. Pick a task, a recent activity or type anything.
-- **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items from one or several accounts, with swipe actions on a phone.
+- **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and review requests and assigned issues from several GitHub, GitLab and Codeberg or Forgejo accounts, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
 - **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting.
 - **Repeating tasks** (every N days, weeks, months or years, set on a calendar), **undo and redo** in the header, and your settings follow you between devices.

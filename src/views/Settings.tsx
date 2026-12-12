@@ -9,7 +9,7 @@ import { ConnectPanel } from './ConnectPanel';
 import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
-import { InboxAccounts } from './InboxAccounts';
+import { InboxSources } from './InboxSources';
 import { aiBrief } from '../aiBrief';
 import { askNotifications, hasWidget, notificationStatus, shellBuild, type NotifStatus } from '../android';
 import { ssGet, ssSet } from '../storage';
@@ -201,8 +201,8 @@ export function Settings() {
         )}
       </Sec>
 
-      <Sec icon="pr" title="GitHub inbox">
-        <InboxAccounts />
+      <Sec icon="pr" title="Inbox sources">
+        <InboxSources />
       </Sec>
 
       {notif && (

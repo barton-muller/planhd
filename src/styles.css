@@ -453,3 +453,10 @@ h2{font-size:13px}
 .fgrid.with{grid-template-columns:1fr 1fr auto;align-items:end}
 .fgrid.with>.ib{margin-bottom:0}
 .calopts{margin-top:10px}.calopts summary{cursor:pointer;color:var(--tx2);padding:6px 0}
+
+/* Inbox sources */
+.srcrow{align-items:center;gap:10px}
+.srcmark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--bg2);flex:none}
+.srcname{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.srcname b{overflow-wrap:anywhere}.srcname small{color:var(--tx2);font-size:12.5px}
+.gab-adv select{display:block;width:100%;margin-top:.25em;padding:.6em .75em;font:inherit;color:inherit;background:transparent;border:1px solid var(--ui2);border-radius:10px}

@@ -13,7 +13,6 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - [ ] Bundled (offline) build of the apps, then **IzzyOnDroid** and later **F-Droid** (details in `docs/APPS.md`). The apps load the live site for now, which is useful while testing.
 - [ ] Reminders on Android for due tasks and planned time boxes (needs the alarm permission model and a device to test on).
 - [ ] Mac menu-bar timer; Mail.app and Calendar.app bridge for work and IMAP accounts.
-- [ ] GitLab and Forgejo/Codeberg issues and merge requests in the inbox (accounts list in `src/inbox.ts` is built for more kinds).
 - [ ] Suggested time entries from phone and computer usage (accepted by you, never automatic).
 - [ ] First-run walkthrough.
 - [ ] Tags on tasks (projects cover most of it for now).
@@ -24,6 +23,7 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - [ ] i18n: the interface is English only.
 
 ## Later, only if wanted
+- [ ] Allow a self-hosted GitLab, Forgejo or Gitea server for inbox tokens without editing the content security policy (it lists gitlab.com and codeberg.org only).
 - [ ] **Windows and Linux** apps (Tauri builds them; add jobs to `app.yml`).
 - [ ] **Android widget extras:** light theme, tapping a row opens that task, larger sizes.
 - [ ] Mac signing and notarisation (needs a paid Apple account); until then `xattr -cr`.
@@ -34,6 +34,7 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - Search across tasks, per-task statistics, keyboard-only reordering, a Play Store listing, a GIF in the README. Promotion of git-as-backend and PlanHD is handled separately.
 
 ## Done
+- 2026-12-12: inbox sources redone in the style of the sync sign-in: + above a list of accounts (host mark, name, cross), the + opens the host sign-in buttons and a token form; GitHub, GitLab and Codeberg/Forgejo/Gitea items pooled; several tokens possible. (Earlier today's GitHub-only list is replaced.)
 - 2026-12-12: inbox redone: several GitHub accounts pooled (sync account listed automatically, extra ones by sign-in or token), Track now beside the times in the Day sheets, calendar options folded away, pull-down for which calendar planned blocks are copied into.
 - 2026-12-12: "Copy to plan" on a calendar entry in the Day view: makes a task and a planned block at the same time (not mirrored back to Google Calendar).
 - 2026-12-12: date and repeat sheet (calendar with today ringed, "every N" wheels), undo and redo buttons in the header instead of toasts, notification status in Settings, README images regenerated. Confirmed by you: Google sign-in on Android, GitHub, GitLab and Codeberg sign-ins work; trademark search found nothing.

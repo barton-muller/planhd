@@ -33,9 +33,40 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
     await p.getByRole('button', { name: 'Redo' }).click(); await p.waitForTimeout(300);
     check('redo does it again', (await p.locator('.t', { hasText: 'Water the plants' }).count()) === 1);
     await p.goto(`${URL}#/settings`); await p.waitForTimeout(500);
-    check('inbox accounts can be added by sign-in or token', (await p.getByRole('button', { name: /Sign in with GitHub/ }).count()) >= 1 && (await p.getByRole('button', { name: /Use a token/ }).count()) === 1);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Time \(CSV\)/ }).click()]);
     check('time CSV downloads', /^planhd-time-.*\.csv$/.test(dl.suggestedFilename()));
+    await ctx.close();
+  }
+
+  // Inbox sources: add two token accounts on different hosts, see both listed, items pooled, and remove one
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+    const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    await p.route('https://api.github.com/user', (r) => json(r, { login: 'octo' }));
+    await p.route('https://api.github.com/search/issues**', (r) => json(r, { items: decodeURIComponent(r.request().url()).includes('review-requested') ? [{ id: 1, title: 'GitHub review item', html_url: 'https://github.com/a/b/pull/1', repository_url: 'https://api.github.com/repos/a/b', pull_request: {}, updated_at: '2026-12-10T00:00:00Z' }] : [] }));
+    await p.route('https://gitlab.com/api/v4/user', (r) => json(r, { username: 'lab' }));
+    await p.route('https://gitlab.com/api/v4/merge_requests**', (r) => json(r, r.request().url().includes('reviewer_username') ? [{ id: 5, title: 'GitLab review item', web_url: 'https://gitlab.com/g/p/-/merge_requests/5', references: { full: 'g/p!5' }, updated_at: '2026-12-11T00:00:00Z' }] : []));
+    await p.route('https://gitlab.com/api/v4/issues**', (r) => json(r, []));
+    await p.goto(`${URL}#/settings`); await p.waitForTimeout(600);
+    const addToken = async (host, tok) => {
+      await p.getByRole('button', { name: 'Add a git inbox source' }).click();
+      const dlg = p.getByRole('dialog');
+      check('the add dialog has the host buttons and a token option', (await dlg.getByRole('button', { name: /Sign in with GitHub/ }).count()) === 1 && (await dlg.getByRole('button', { name: /Sign in with access token/ }).count()) === 1);
+      await dlg.getByRole('button', { name: /Sign in with access token/ }).click();
+      await dlg.getByLabel('Host').selectOption(host);
+      await dlg.getByLabel('Access token').fill(tok);
+      await dlg.getByRole('button', { name: 'Add', exact: true }).click(); await p.waitForTimeout(400);
+    };
+    await addToken('github', 'tok-github');
+    await addToken('gitlab', 'tok-gitlab');
+    check('both accounts are listed with a cross each', (await p.locator('.srcrow').count()) === 2 && (await p.getByRole('button', { name: /^Remove / }).count()) === 2);
+    await p.goto(`${URL}#/triage`); await p.waitForTimeout(1200);
+    check('the inbox pools items from both hosts', (await p.getByText('GitHub review item').count()) === 1 && (await p.getByText('GitLab review item').count()) === 1);
+    await p.goto(`${URL}#/settings`); await p.waitForTimeout(500);
+    p.once('dialog', (d) => d.accept());
+    await p.getByRole('button', { name: 'Remove lab' }).click(); await p.waitForTimeout(300);
+    check('a cross removes an account', (await p.locator('.srcrow').count()) === 1);
     await ctx.close();
   }
 
