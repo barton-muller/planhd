@@ -151,7 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready || !ver) return;
-    const t = setTimeout(() => void sync(), 4000);
+    const t = setTimeout(() => void sync(), 1500);
     return () => clearTimeout(t);
   }, [ver, ready, sync]);
 
