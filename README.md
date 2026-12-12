@@ -64,6 +64,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 - Android widget polish: your tasks by priority with a play button each, the running timer and quick add are built into the Android app and being tried out.
 - Suggested time entries from computer and phone usage, accepted by you, never automatic.
 - GitLab issues and merge requests in the inbox.
+- Distribution on IzzyOnDroid and F-Droid, with a bundled (offline) build of the app for them. The apps load the live site for now, which is handy while testing.
 - A short first-run walkthrough.
 
 ## About this project
