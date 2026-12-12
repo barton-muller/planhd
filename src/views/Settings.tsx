@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
-import { COLORS, liveList, mergeState, sanitizeState, type Color } from '../model';
+import { COLORS, dateKey, hm, liveList, mergeState, sanitizeState, type Color } from '../model';
 import { GoogleMark, Ic, SwapIcon, type IconName } from '../icons';
 import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
@@ -91,6 +91,18 @@ export function Settings() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
     a.download = `planhd-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  // Tracked time as a spreadsheet: one row per entry, newest first. Quotes are doubled and formulas are defanged.
+  const exportCsv = () => {
+    const cell = (v: string) => { const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const rows = liveList(s.entries).sort((a, b) => b.start - a.start).map((e) => [
+      dateKey(e.start), hm(e.start), hm(e.end), String(Math.round((e.end - e.start) / 60000)), e.desc,
+      e.task && s.tasks[e.task] ? s.tasks[e.task]!.title : '', e.project && s.projects[e.project] ? s.projects[e.project]!.name : '',
+    ].map(cell).join(','));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([['date,start,end,minutes,description,task,project', ...rows].join('\n') + '\n'], { type: 'text/csv' }));
+    a.download = `planhd-time-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   };
   const importJson = async (f: File | undefined) => {
@@ -221,6 +233,7 @@ export function Settings() {
       <Sec icon="download" title="Backup">
         <div className="actgrid">
           <button className="btn" onClick={exportJson}><Ic n="download" size={18} /> Export</button>
+          <button className="btn" onClick={exportCsv}><Ic n="download" size={18} /> Time (CSV)</button>
           <label className="btn" style={{ margin: 0 }}><Ic n="upload" size={18} /> Import<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label>
         </div>
       </Sec>

@@ -23,7 +23,9 @@ Tauri shell (Android, macOS) wraps the same site
 `Project {name,color}`, `Task {title,prio 0-3,due,project,est,today,done,parent,source,notes}`, `Box {task,start,end,gcal}` (planned), `Entry {start,end,desc,task,project}` (tracked), `Triage {decision,until,task}`, `EvMeta {project}` (project for a calendar event), `Running {start,desc,task,project}`. Every record has `id`, `updatedAt` (epoch ms) and optional `deleted`.
 
 - Merge per record, newest `updatedAt` wins; equal timestamps are decided by content so devices agree. Deletes are tombstones. Device clocks matter: a clock far in the future wins every conflict.
-- Files: `planhd/data.json` and `planhd/time/YYYY-MM.json` (one per month, well below the 1 MB file limit). Triage records hold no message content; those for mail read or deleted are removed at once, others after 90 days.
+- Files: `planhd/data.json`, `planhd/time/YYYY-MM.json` (one per month, well below the 1 MB file limit) and `planhd/done/YYYY.json` (tasks finished over 180 days ago, moved out of `data.json` by `toFiles`). All are read and merged as one state; a task's file depends only on its age.
+- `prefs` (in `data.json`): team, working hours, mirror switch and chosen calendars as one last-writer-wins record, so they follow you between devices. Tokens and sign-ins are never in it.
+- Repeating tasks (`repeat`): finishing one marks it done and makes the next occurrence (`complete` in `src/store.tsx`, `nextDue` in the model); the toast offers Undo. Triage records hold no message content; those for mail read or deleted are removed at once, others after 90 days.
 - "Today" is `task.today = date key`; a flag from an earlier day counts as today until done. Subtasks have `parent`.
 - Stats clip entries at local midnight; the running timer counts up to now. Entries shorter than 5 s are dropped when the timer stops.
 - Ids are a prefix plus 48 random bits.

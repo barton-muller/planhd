@@ -14,7 +14,7 @@ Sign in to GitHub on this computer first (for example with: gh auth login), so g
 The app's files are in the folder ${BRAND.folder}/ of the repo (other apps may use other folders). Work inside it, and read ${BRAND.folder}/AGENTS.md first.
 
 What I might ask for:
-- Add, change, complete or reorganise to-dos (priority, due date, project, estimate, subtasks, "do today").
+- Add, change, complete or reorganise to-dos (priority, due date, project, estimate, subtasks, repeat, "do today").
 - Plan a day: put timeboxes on to-dos, or tell me what is planned.
 - Log or correct tracked time, and summarise where my time went by project or day.
 - Tidy projects and colours.

@@ -55,16 +55,19 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 - **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
 - **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting.
-- **Offline first**, with export and import as a file.
+- **Repeating tasks** (daily, weekdays, weekly, monthly, yearly), **undo** for done and delete, and your settings follow you between devices.
+- **Offline first**, with export and import as a file, and your tracked time as a CSV.
 
 ## Coming next
 
 - A Mac menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts. (The Mac app already has a global shortcut to the quick-add box.)
-- Google sign-in that uses the accounts already on your phone, instead of asking you to log in again.
 - Android widget polish: your tasks by priority with a play button each, the running timer and quick add are built into the Android app and being tried out.
 - Suggested time entries from computer and phone usage, accepted by you, never automatic.
 - GitLab issues and merge requests in the inbox.
+- Distribution on IzzyOnDroid and F-Droid, with a bundled (offline) build of the app for them. The apps load the live site for now, which is handy while testing.
 - A short first-run walkthrough.
+
+The full list is in [TODO.md](TODO.md).
 
 ## About this project
 

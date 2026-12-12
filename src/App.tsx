@@ -27,7 +27,7 @@ function Zone({ tab, children }: { tab: Tab; children: ReactNode }) {
 }
 
 export function App() {
-  const { ready, demo, sync_, sync, settings } = useStore();
+  const { ready, demo, sync_, sync, settings, toast, dismissToast } = useStore();
   const wide = useWide();
   const [raw, setRaw] = useState(route);
   const [armed, setArmed] = useState<Id | null>(null);
@@ -49,6 +49,9 @@ export function App() {
   }, []);
   if (!ready) return null;
 
+  const toastEl = toast && (
+    <div className="toast" role="status"><span>{toast.msg}</span>{toast.undo && <button onClick={() => { toast.undo?.(); dismissToast(); }}>Undo</button>}<button aria-label="Dismiss" onClick={dismissToast}>×</button></div>
+  );
   const zones = raw === 'work' || raw === 'tasks' || raw === 'plan' || raw === 'triage';
   const tab: Tab = wide ? (zones ? 'work' : raw) : raw === 'work' ? 'tasks' : raw;
   const q = demo ? '?demo' : '';
@@ -60,6 +63,7 @@ export function App() {
     const items: Tab[] = ['work', 'stats'];
     return (
       <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
+        {toastEl}
         <div className="shell">
           <nav className="rail" aria-label="Main">
             <span className="logo"><Mascot team={settings.team} size={36} animate={spinning} label="PlanHD" /></span>
@@ -81,6 +85,7 @@ export function App() {
   const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats'];
   return (
     <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
+      {toastEl}
       <div className="narrow">
         <header className="head"><span className="logo"><Mascot team={settings.team} size={34} animate={spinning} label="PlanHD" /></span><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
         <main className="scroll" data-scroll>{body(tab)}</main>

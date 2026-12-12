@@ -14,7 +14,12 @@ export interface Task extends Rec {
   today?: string; done?: number; parent?: Id; source?: Source;
   order?: number;     // manual position among its siblings; tasks without one follow, in date order
   created?: number;   // epoch ms; the tie-break after the due date
+  repeat?: Repeat;    // finishing it makes the next one
 }
+export type Repeat = 'day' | 'weekday' | 'week' | 'month' | 'year';
+export const REPEATS: Repeat[] = ['day', 'weekday', 'week', 'month', 'year'];
+// Settings that follow you to your other devices (the rest, such as sign-ins, stay on the device).
+export interface Prefs { team?: 'mouse' | 'fox'; dayStart?: number; dayEnd?: number; mirror?: boolean; cals?: string[] }
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
 // A decision about an inbox item, kept so it does not come back. Carries no message content (older records had a sender and subject; they are stripped on read).
@@ -29,10 +34,11 @@ export interface State {
   projects: Record<Id, Project>; tasks: Record<Id, Task>; boxes: Record<Id, Box>;
   entries: Record<Id, Entry>; triage: Record<Id, Triage>; evmeta: Record<Id, EvMeta>;
   running: { updatedAt: number; value: Running | null };
+  prefs: { updatedAt: number; value: Prefs | null };
 }
 
 export const emptyState = (): State => ({
-  v: 1, projects: {}, tasks: {}, boxes: {}, entries: {}, triage: {}, evmeta: {}, running: { updatedAt: 0, value: null },
+  v: 1, projects: {}, tasks: {}, boxes: {}, entries: {}, triage: {}, evmeta: {}, running: { updatedAt: 0, value: null }, prefs: { updatedAt: 0, value: null },
 });
 
 export const now = () => Date.now();
@@ -57,6 +63,18 @@ export const addDays = (k: string, n: number) => {
   d.setDate(d.getDate() + n);
   return dateKey(d);
 };
+// The date of the next occurrence of a repeating task, after `from`.
+export function nextDue(from: string, repeat: Repeat): string {
+  const d = keyToDate(from);
+  if (repeat === 'day') return addDays(from, 1);
+  if (repeat === 'week') return addDays(from, 7);
+  if (repeat === 'weekday') { let k = addDays(from, 1); while ([0, 6].includes(keyToDate(k).getDay())) k = addDays(k, 1); return k; }
+  const months = repeat === 'month' ? 1 : 12;
+  const day = d.getDate();
+  const n = new Date(d.getFullYear(), d.getMonth() + months, 1);
+  n.setDate(Math.min(day, new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate()));   // 31 Jan + 1 month is the end of February
+  return dateKey(n);
+}
 export const dayStart = (k: string) => keyToDate(k).getTime();
 export const dayEnd = (k: string) => dayStart(addDays(k, 1));
 export const daysBetween = (a: string, b: string) => {
@@ -98,6 +116,7 @@ export function mergeState(a: State, b: State): State {
     projects: mergeColl(a.projects, b.projects), tasks: mergeColl(a.tasks, b.tasks), boxes: mergeColl(a.boxes, b.boxes),
     entries: mergeColl(a.entries, b.entries), triage: mergeColl(a.triage, b.triage), evmeta: mergeColl(a.evmeta, b.evmeta),
     running: b.running.updatedAt > a.running.updatedAt ? b.running : a.running,
+    prefs: b.prefs.updatedAt > a.prefs.updatedAt ? b.prefs : a.prefs,
   };
 }
 
@@ -111,12 +130,21 @@ const sortKeys = (v: unknown): unknown => {
 };
 export const canon = (v: unknown) => JSON.stringify(sortKeys(v), null, 1) + '\n';
 const monthOf = (ts: number) => dateKey(ts).slice(0, 7);
-export const isDataPath = (p: string) => p === 'data.json' || /^time\/\d{4}-\d{2}\.json$/.test(p);
+export const isDataPath = (p: string) => p === 'data.json' || /^time\/\d{4}-\d{2}\.json$/.test(p) || /^done\/\d{4}\.json$/.test(p);
+// Tasks finished more than this long ago move to done/YYYY.json, so data.json stays small.
+export const ARCHIVE_DAYS = 180;
 
-export function toFiles(s: State): Record<string, string> {
+export function toFiles(s: State, nowTs: number = Date.now()): Record<string, string> {
+  const cut = nowTs - ARCHIVE_DAYS * 86400000;
+  const live: Record<Id, Task> = {}, old: Record<string, Record<Id, Task>> = {};
+  for (const t of Object.values(s.tasks)) {
+    if (t.done && t.done < cut) (old[String(new Date(t.done).getFullYear())] ??= {})[t.id] = t;
+    else live[t.id] = t;
+  }
   const files: Record<string, string> = {
-    'data.json': canon({ v: 1, projects: s.projects, tasks: s.tasks, boxes: s.boxes, triage: s.triage, evmeta: s.evmeta, running: s.running }),
+    'data.json': canon({ v: 1, projects: s.projects, tasks: live, boxes: s.boxes, triage: s.triage, evmeta: s.evmeta, running: s.running, prefs: s.prefs }),
   };
+  for (const [y, tasks] of Object.entries(old)) files[`done/${y}.json`] = canon({ v: 1, tasks });
   const byMonth: Record<string, Record<Id, Entry>> = {};
   for (const e of Object.values(s.entries)) (byMonth[monthOf(e.start)] ??= {})[e.id] = e;
   for (const [m, entries] of Object.entries(byMonth)) files[`time/${m}.json`] = canon({ v: 1, entries });
@@ -134,13 +162,22 @@ const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof R
   projects: (r) => ({ name: str(r.name, 'Project'), color: COLORS.includes(r.color as Color) ? (r.color as Color) : 'base' }),
   tasks: (r) => ({
     title: str(r.title, '(untitled)'), notes: optStr(r.notes), prio: ([0, 1, 2, 3].includes(r.prio as number) ? r.prio : 0) as Prio, due: optDate(r.due), project: optStr(r.project),
-    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created),
+    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created), repeat: REPEATS.includes(r.repeat as Repeat) ? (r.repeat as Repeat) : undefined,
     source: isObj(r.source) && (r.source.kind === 'mail' || r.source.kind === 'github') ? { kind: r.source.kind, ref: str(r.source.ref), url: optStr(r.source.url) } : undefined,
   }),
   boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),
   entries: (r) => ({ start: num(r.start), end: num(r.end), desc: str(r.desc), task: optStr(r.task), project: optStr(r.project) }),
   triage: (r) => ({ decision: (['todo', 'read', 'drop', 'snooze'].includes(r.decision as string) ? r.decision : 'read') as Triage['decision'], until: optNum(r.until), task: optStr(r.task), subject: undefined, from: undefined } as never),
   evmeta: (r) => ({ project: optStr(r.project) }),
+};
+const cleanPrefs = (v: Record<string, unknown>): Prefs => {
+  const o: Prefs = {};
+  if (v.team === 'mouse' || v.team === 'fox') o.team = v.team;
+  if (typeof v.dayStart === 'number' && v.dayStart >= 0 && v.dayStart <= 23) o.dayStart = Math.floor(v.dayStart);
+  if (typeof v.dayEnd === 'number' && v.dayEnd >= 1 && v.dayEnd <= 24) o.dayEnd = Math.floor(v.dayEnd);
+  if (typeof v.mirror === 'boolean') o.mirror = v.mirror;
+  if (Array.isArray(v.cals)) o.cals = v.cals.filter((x): x is string => typeof x === 'string').slice(0, 50);
+  return o;
 };
 export function sanitizeState(j: unknown): State {
   const out = emptyState();
@@ -154,6 +191,9 @@ export function sanitizeState(j: unknown): State {
       dst[id] = Object.fromEntries(Object.entries({ ...r, ...(FIX[c](r) as object), id, updatedAt: num(r.updatedAt), deleted: r.deleted === true ? true : undefined }).filter(([, x]) => x !== undefined)) as unknown as Rec;
     }
   }
+  const pf = isObj(j.prefs) ? j.prefs : null;
+  const pv = pf && isObj(pf.value) ? pf.value : null;
+  out.prefs = { updatedAt: num(pf?.updatedAt), value: pv ? cleanPrefs(pv) : null };
   const run = isObj(j.running) ? j.running : null;
   const v = run && isObj(run.value) ? run.value : null;
   out.running = { updatedAt: num(run?.updatedAt), value: v ? { start: num(v.start, Date.now()), desc: str(v.desc), task: optStr(v.task), project: optStr(v.project) } : null };

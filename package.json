@@ -11,7 +11,8 @@
     "app:icons": "tauri icon public/icon.svg -o src-tauri/icons",
     "app:dev": "tauri dev --config src-tauri/tauri.bundled.conf.json",
     "app:mac": "tauri build --config src-tauri/tauri.bundled.conf.json",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:ui": "node scripts/ui-check.cjs"
   },
   "dependencies": {
     "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#521338114947cdfcf4c4d1942bdf06e837e47269",

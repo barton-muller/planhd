@@ -25,7 +25,10 @@ object TimerNotification {
     nm.createNotificationChannel(NotificationChannel(CHANNEL, "Running timer", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
     val open = PendingIntent.getActivity(ctx, 3, ctx.packageManager.getLaunchIntentForPackage(ctx.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val stop = PendingIntent.getBroadcast(ctx, 4, Intent(ctx, ActionReceiver::class.java).setAction(TodayWidget.ACTION_STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    // On a locked screen only a generic line shows; the task name appears once the phone is unlocked.
+    val generic = Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("PlanHD timer").setUsesChronometer(true).setWhen(running.start).setShowWhen(true).build()
     val n = Notification.Builder(ctx, CHANNEL)
+      .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(generic)
       .setSmallIcon(R.drawable.ic_notify)
       .setContentTitle(running.desc.ifBlank { "Working" })
       .setContentText("PlanHD timer")

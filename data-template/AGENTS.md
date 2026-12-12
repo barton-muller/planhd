@@ -5,12 +5,14 @@ This folder holds the data of the planning app planhd (https://github.com/barton
 ## What the data means
 - `data.json`
   - `projects`: `{id, name, color}`. Colour is a Flexoki name: red, orange, yellow, green, cyan, blue, purple, magenta, base.
-  - `tasks`: `{id, title, prio, due, project, est, today, done, parent, notes, source}`. `prio` is 0 to 3 (3 high). `due` is a date `YYYY-MM-DD`. `est` is minutes. `today` is the date the task is flagged for ("do today"); a flag from an earlier day still counts as today until the task is done. `done` is epoch ms when completed. `parent` makes a task a subtask. `source` links a to-do to the email or GitHub item it came from.
+  - `tasks`: `{id, title, prio, due, project, est, today, done, parent, notes, source}`. `prio` is 0 to 3 (3 high). `due` is a date `YYYY-MM-DD`. `est` is minutes. `today` is the date the task is flagged for ("do today"); a flag from an earlier day still counts as today until the task is done. `done` is epoch ms when completed. `parent` makes a task a subtask (one level only: a subtask cannot have subtasks). `repeat` is day, weekday, week, month or year; finishing the task makes the next one (use `done()`, which does it). `order` is a manual position among siblings (lower first); tasks without one follow in due-date order, then by `created` (epoch ms). `source` links a to-do to the email or GitHub item it came from.
   - `boxes`: planned timeboxes `{id, task, start, end}` (epoch ms): when you intend to work on a task. Shown outlined in the day view.
   - `triage`: decisions about inbox items `{id, decision, until, task}`. Decision is todo, read, drop or snooze. Never store message content, senders or subjects.
   - `evmeta`: a project assigned to a calendar event `{id, project}`; id is `<calendarId>:<eventId>`.
   - `running`: `{updatedAt, value}`, the one running timer, `value` is `{start, desc, task, project}` or null.
 - `time/YYYY-MM.json`: tracked entries `{id, start, end, desc, task, project}` for that month (by local start time). Shown solid in the day view and counted in the stats.
+- `done/YYYY.json`: tasks finished more than 180 days ago, moved there by the app to keep `data.json` small. `scripts/data.py` reads them too.
+- `prefs` in `data.json`: settings that follow you between devices (`team`, `dayStart`, `dayEnd`, `mirror`, `cals`), one record `{updatedAt, value}`.
 - All times are epoch milliseconds. Dates are local `YYYY-MM-DD`.
 
 ## Editing rules

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, addDays, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Id, type Task } from '../model';
+import { PRIO_LABEL, addDays, cmpTask, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Id, type Task } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { TaskForm } from './TaskForm';
@@ -19,16 +19,15 @@ export interface Probe { kind: 'nest' | 'out' | 'reorder' | null; parent?: Id; r
 const NONE: Probe = { kind: null };
 
 interface RowProps {
-  t: Task; today: string; sub?: boolean; open: boolean; onToggle(): void; mark?: 'before' | 'after' | 'nest' | null;
+  t: Task; kids: Task[]; today: string; sub?: boolean; open: boolean; onToggle(): void; mark?: 'before' | 'after' | 'nest' | null;
   probe(id: Id, x: number, y: number, dx: number): Probe; onProbe(p: Probe | null): void; apply(id: Id, p: Probe): void;
 }
 
-function Row({ t, today, sub, open, onToggle, mark, probe, onProbe, apply }: RowProps) {
-  const { s, put, start } = useStore();
+function Row({ t, kids, today, sub, open, onToggle, mark, probe, onProbe, apply }: RowProps) {
+  const { s, put, start, complete } = useStore();
   const { setArmed, wide } = useUi();
   const [lift, setLift] = useState<{ dx: number; dy: number; intent: string } | null>(null);
   const justDragged = useRef(false);
-  const kids = subtasks(s, t.id);
   const flagged = !!t.today && t.today <= today;
   const done = !!t.done;
   const plan = () => { put('tasks', { id: t.id, today: flagged ? t.today : today }); setArmed(t.id); if (!wide) go('plan'); };
@@ -84,13 +83,15 @@ function Row({ t, today, sub, open, onToggle, mark, probe, onProbe, apply }: Row
     <div className={`trow${sub ? ' sub' : ''}${mark === 'nest' ? ' dropon' : ''}${sub && mark === 'before' ? ' m-before' : ''}${sub && mark === 'after' ? ' m-after' : ''}`} data-task-id={t.id}>
     {lift && <div className={`slot ${lift.intent}`} aria-hidden />}
     <div className={`task${done ? ' done' : ''}${lift !== null ? ' lifted' : ''}`} style={lift ? { transform: `translate(${lift.dx}px, ${lift.dy}px) rotate(.6deg)` } : undefined} onPointerDown={down}>
-      <button className={`ring p${t.prio}${done ? ' on' : ''}`} aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => put('tasks', { id: t.id, done: done ? undefined : Date.now() })}>{done && <Ic n="check" />}</button>
+      <button className={`ring p${t.prio}${done ? ' on' : ''}`} aria-label={done ? 'Mark not done' : 'Mark done'} onClick={() => (done ? put('tasks', { id: t.id, done: undefined }) : complete(t.id))}>{done && <Ic n="check" />}</button>
       <div className="body">
         <button className="t" aria-expanded={open} onClick={() => { if (!justDragged.current) onToggle(); }}>{t.title}</button>
         <div className="meta">
           <ProjChip s={s} id={t.project} />
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
           {t.est ? <span>{durShort(t.est * 60000)}</span> : null}
+          {t.repeat && <span title={`Repeats: ${t.repeat}`}><Ic n="refresh" size={13} /></span>}
+          {t.notes?.trim() && <span title="Has notes"><Ic n="edit" size={13} /></span>}
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
           {safeUrl(t.source?.url) && <a href={safeUrl(t.source?.url)} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source?.kind}`}><Ic n={t.source?.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}
         </div>
@@ -106,6 +107,7 @@ function Row({ t, today, sub, open, onToggle, mark, probe, onProbe, apply }: Row
   );
 }
 
+const CAP = 120;   // rows drawn per priority group until "Show all"
 type DateFilter = 'all' | 'today' | 'overdue' | 'week' | 'nodate';
 interface Filter { date: DateFilter; prios: number[]; projs: string[] }
 const DATES: [DateFilter, string][] = [['all', 'All'], ['today', 'Today'], ['overdue', 'Overdue'], ['week', 'Next 7 days'], ['nodate', 'No date']];
@@ -122,9 +124,18 @@ export function Tasks() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [live, setLive] = useState<Probe | null>(null);
   const [note, setNote] = useState('');
+  const [all_, setAll] = useState<number[]>([]);
   useEffect(() => { lsSet('taskfilter', JSON.stringify(filter)); }, [filter]);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 3500); return () => clearTimeout(t); }, [note]);
 
+  // Subtasks by parent, worked out once per change (a list of thousands of tasks must not search for them row by row).
+  const kidsOf = useMemo(() => {
+    const m: Record<string, Task[]> = {};
+    for (const k of liveList(s.tasks)) if (k.parent) (m[k.parent] ??= []).push(k);
+    for (const l of Object.values(m)) l.sort(cmpTask);
+    return m;
+  }, [s.tasks]);
+  const none: Task[] = [];
   const all = liveList(s.tasks).filter((t) => !t.parent);
   const open = all.filter((t) => !t.done);
   const week = addDays(today, 7);
@@ -226,22 +237,22 @@ export function Tasks() {
       {groups.map((g) => (
         <section key={g.prio} className="pgroup" style={{ '--pc': cvar(PRIO_COLOR[g.prio]) } as React.CSSProperties} aria-label={`${PRIO_LABEL[g.prio]} priority`}>
           <div className="ghd">{PRIO_LABEL[g.prio]}<span className="n">{g.tasks.length}</span></div>
-          <div className="prows">{g.tasks.map((t) => {
+          <div className="prows">{(all_.includes(g.prio) ? g.tasks : g.tasks.slice(0, CAP)).map((t) => {
             const m = markOf(t.id);
             return (
               <div key={t.id} className={`tgrp${m === 'before' ? ' m-before' : m === 'after' ? ' m-after' : ''}`}>
-                <Row t={t} today={today} mark={m === 'nest' ? 'nest' : null} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />
-                {subtasks(s, t.id).map((k) => <Row key={k.id} t={k} sub today={today} mark={markOf(k.id)} open={openId === k.id} onToggle={() => setOpenId(openId === k.id ? null : k.id)} {...rowProps} />)}
+                <Row t={t} kids={kidsOf[t.id] ?? none} today={today} mark={m === 'nest' ? 'nest' : null} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />
+                {(kidsOf[t.id] ?? none).map((k) => <Row key={k.id} t={k} kids={none} sub today={today} mark={markOf(k.id)} open={openId === k.id} onToggle={() => setOpenId(openId === k.id ? null : k.id)} {...rowProps} />)}
               </div>
             );
-          })}</div>
+          })}{g.tasks.length > CAP && !all_.includes(g.prio) && <button className="btn wide" onClick={() => setAll([...all_, g.prio])}>Show all {g.tasks.length}</button>}</div>
         </section>
       ))}
       {!groups.length && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>{filtered ? 'Nothing matches these filters.' : 'No tasks yet.'}</span></div>}
       {done.length > 0 && (
         <>
           <div className="ghd tap" role="button" tabIndex={0} aria-expanded={showDone} onClick={() => setShowDone(!showDone)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setShowDone(!showDone))}><Ic n={showDone ? 'chevd' : 'chevr'} size={16} />Completed<span className="n">{done.length}</span></div>
-          {showDone && done.map((t) => <Row key={t.id} t={t} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />)}
+          {showDone && done.map((t) => <Row key={t.id} t={t} kids={kidsOf[t.id] ?? none} today={today} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} {...rowProps} />)}
         </>
       )}
     </div>
