@@ -23,7 +23,7 @@ ureq = { version = "2", features = ["json"] }
 url = "2"
 sha2 = "0.10"
 base64 = "0.22"
-rand = "0.8"
+rand = "0.10"
 open = "5"
 
 # Smaller, faster release builds (the shell only wraps a web view, so there is little code to optimise for speed).
