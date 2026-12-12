@@ -23,8 +23,10 @@ if 'TodayWidget' not in s:
     open(mf, 'w').write(s)
 gf = f'{app}/build.gradle.kts'
 g = open(gf).read()
-if 'play-services-auth' not in g:
-    g = re.sub(r'dependencies\s*\{', 'dependencies {\n    implementation("androidx.webkit:webkit:1.12.1")\n    implementation("com.google.android.gms:play-services-auth:21.3.0")', g, count=1)
+if 'net.openid:appauth' not in g:
+    g = re.sub(r'dependencies\s*\{', 'dependencies {\n    implementation("androidx.webkit:webkit:1.12.1")\n    implementation("net.openid:appauth:0.11.1")', g, count=1)
+    # AppAuth's redirect receiver listens for this scheme (the reversed client ID, as Google requires).
+    g = re.sub(r'defaultConfig\s*\{', 'defaultConfig {\n        manifestPlaceholders["appAuthRedirectScheme"] = "com.googleusercontent.apps.%s"' % '1066519369127-qg94ced87q4irg92fn6lnanl987mke5u', g, count=1)
     open(gf, 'w').write(g)
 PY
 echo "android extras applied for package $pkg"
