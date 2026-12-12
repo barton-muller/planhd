@@ -22,7 +22,7 @@ export interface Repeat { every: number; unit: RepeatUnit }
 export const describeRepeat = (r: Repeat) => (r.every === 1 ? `Every ${r.unit}` : `Every ${r.every} ${r.unit}s`);
 // Settings that follow you to your other devices (the rest, such as sign-ins, stay on the device).
 export interface Prefs { team?: 'mouse' | 'fox'; dayStart?: number; dayEnd?: number; mirror?: boolean; cals?: string[] }
-export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
+export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string }; local?: true }   // local: never copied to Google Calendar (made from an existing event)
 export interface Entry extends Rec { start: number; end: number; desc: string; task?: Id; project?: Id }
 // A decision about an inbox item, kept so it does not come back. Carries no message content (older records had a sender and subject; they are stripped on read).
 export interface Triage extends Rec { decision: 'todo' | 'read' | 'drop' | 'snooze'; until?: number; task?: Id }
@@ -170,7 +170,7 @@ const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof R
     est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created), repeat: cleanRepeat(r.repeat),
     source: isObj(r.source) && (r.source.kind === 'mail' || r.source.kind === 'github') ? { kind: r.source.kind, ref: str(r.source.ref), url: optStr(r.source.url) } : undefined,
   }),
-  boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),
+  boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined, local: r.local === true ? true : undefined }),
   entries: (r) => ({ start: num(r.start), end: num(r.end), desc: str(r.desc), task: optStr(r.task), project: optStr(r.project) }),
   triage: (r) => ({ decision: (['todo', 'read', 'drop', 'snooze'].includes(r.decision as string) ? r.decision : 'read') as Triage['decision'], until: optNum(r.until), task: optStr(r.task), subject: undefined, from: undefined } as never),
   evmeta: (r) => ({ project: optStr(r.project) }),

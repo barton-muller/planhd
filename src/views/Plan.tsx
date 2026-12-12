@@ -38,7 +38,7 @@ function layout(items: Item[]): Placed[] {
 }
 
 export function Plan() {
-  const { s, put, remove, start, stop, settings, demo } = useStore();
+  const { s, put, remove, start, stop, settings, demo, batch } = useStore();
   const START_H = 0, END_H = 24;
   const workA = settings.dayStart, workB = settings.dayEnd;
   const [HH, setHh] = useState(() => Math.min(MAX_HH, Math.max(MIN_HH, Number(lsGet('planhh')) || 52)));
@@ -102,7 +102,7 @@ export function Plan() {
   // ---- mirroring timeboxes to Google Calendar (one way, only when switched on) ----
   const calId = settings.cals[0] ?? 'primary';
   const mirror = async (box: Box, title: string) => {
-    if (!connected || !settings.mirror) return;
+    if (!connected || !settings.mirror || box.local) return;
     try {
       if (box.deleted) { if (box.gcal) await G.deleteEvent(box.gcal.cal, box.gcal.id); }
       else if (box.gcal) await G.patchEvent(box.gcal.cal, box.gcal.id, title, box.start, box.end);
@@ -338,6 +338,16 @@ export function Plan() {
     setSel({ kind: 'entry', id });
   };
   // Calendar events and plan items often are real work (TA hours, meetings): copy their time into tracked time.
+  // A calendar entry is often a block of real hours (a seminar, teaching, a meeting): copy it into the plan as a task with a planned block at the
+  // same time. It is not mirrored back to Google Calendar, which already has the event.
+  const copyToPlan = (e: G.CalEvent) => {
+    const dup = liveList(s.boxes).find((x) => x.start === e.start && x.end === e.end && s.tasks[x.task]?.title === e.title);
+    if (dup) { setSel({ kind: 'box', id: dup.id }); return; }
+    batch(() => {
+      const task = put('tasks', { title: e.title, prio: 0, project: evProject(e), est: Math.max(5, Math.round((e.end - e.start) / 60000)), today: date });
+      setSel({ kind: 'box', id: put('boxes', { task, start: e.start, end: e.end, local: true }) });
+    });
+  };
   const copyToTracked = (v: { start: number; end: number; desc: string; task?: Id; project?: Id }) => {
     const id = put('entries', v);
     setSel({ kind: 'entry', id });
@@ -418,6 +428,7 @@ export function Plan() {
           <p className="muted" style={{ margin: '0 0 2px', fontSize: 12.5 }}>The project also applies to future events with this name.</p>
           <div className="actgrid">
             <button className="btn" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={16} /> Track now</button>
+            <button className="btn" onClick={() => copyToPlan(selEvent)}><Ic n="calplus" size={18} /> Copy to plan</button>
             <button className="btn" onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
           </div>
         </Sheet>

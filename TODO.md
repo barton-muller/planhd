@@ -34,6 +34,7 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - Search across tasks, per-task statistics, keyboard-only reordering, a Play Store listing, a GIF in the README. Promotion of git-as-backend and PlanHD is handled separately.
 
 ## Done
+- 2026-12-12: "Copy to plan" on a calendar entry in the Day view: makes a task and a planned block at the same time (not mirrored back to Google Calendar).
 - 2026-12-12: date and repeat sheet (calendar with today ringed, "every N" wheels), undo and redo buttons in the header instead of toasts, notification status in Settings, README images regenerated. Confirmed by you: Google sign-in on Android, GitHub, GitLab and Codeberg sign-ins work; trademark search found nothing.
 - 2026-12-12: repeating tasks, undo for done and delete, settings that follow you between devices (`prefs`), old done tasks archived to `done/YYYY.json`, time CSV export, rising app version numbers, private lock-screen notification, privacy page for the apps, SECURITY and CONTRIBUTING files, issue templates, Dependabot, pull-request checks, browser check script, 3000-task list tested (loads in ~0.2 s, rows capped per group).
 - 2026-12-11: AppAuth Google sign-in on Android (no Play services), third-party licence file, filters and drag-to-reorder and nest, timer notification, widget sheet, per-push releases for shell changes.

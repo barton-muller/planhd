@@ -78,6 +78,13 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
     check('filters narrow the list', overdue === 1 && (await p.locator('section.pgroup').count()) === 1);
     await p.getByRole('button', { name: 'Clear', exact: true }).click();
     check('nothing gets selected while dragging', (await p.evaluate(() => String(getSelection()))) === '');
+    // Day view: a calendar entry can be copied into the plan as a task with a planned block
+    await p.goto(`${URL}#/plan?demo`); await p.waitForTimeout(1000);
+    await p.getByText('Customer call').first().scrollIntoViewIfNeeded();
+    await p.getByText('Customer call').first().click();
+    await p.getByRole('button', { name: /Copy to plan/ }).click(); await p.waitForTimeout(400);
+    check('copy to plan opens the new planned block', (await p.getByRole('dialog').count()) === 1);
+    check('the new block shows the event title', (await p.getByRole('dialog').getByText('Customer call').count()) >= 1);
     await ctx.close();
   }
 
