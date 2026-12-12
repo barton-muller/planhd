@@ -183,9 +183,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     void sync();
-    const onVis = () => document.visibilityState === 'visible' && void sync();
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    // keep in step without a button: on return, focus, reconnect, on leaving (flush) and every 30 s while open (also retries after an error)
+    const go = () => void sync();
+    const tick = setInterval(() => document.visibilityState === 'visible' && go(), 30_000);
+    document.addEventListener('visibilitychange', go);
+    addEventListener('focus', go);
+    addEventListener('online', go);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', go);
+      removeEventListener('focus', go);
+      removeEventListener('online', go);
+    };
   }, [ready, sync]);
 
   const api: Api = { s: sRef.current, demo, ready, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
