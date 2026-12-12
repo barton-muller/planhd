@@ -138,19 +138,6 @@ export function ColorPick({ value, onChange, name }: { value: Color; onChange: (
   );
 }
 
-const short = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-export function DatePick({ value, onChange, label = 'Due date' }: { value?: string; onChange: (v: string | undefined) => void; label?: string }) {
-  return (
-    <span className="datepick">
-      <label className="ib wide" title={label}>
-        <Ic n="calendar" size={18} />{value && <span>{short(value)}</span>}
-        <input type="date" aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} onClick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()} />
-      </label>
-      {value && <IconBtn n="x" size={14} label={`Clear ${label.toLowerCase()}`} className="tiny" onClick={() => onChange(undefined)} />}
-    </span>
-  );
-}
-
 export const go = (t: string) => { location.hash = `#/${t}${/\bdemo\b/.test(location.search + location.hash) ? '?demo' : ''}`; };
 
 // A small dismissible tip, shown once per id. Dismissed tips are remembered on this device.

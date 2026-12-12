@@ -55,7 +55,7 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 - **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and GitHub review requests and assigned items, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
 - **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting.
-- **Repeating tasks** (daily, weekdays, weekly, monthly, yearly), **undo** for done and delete, and your settings follow you between devices.
+- **Repeating tasks** (every N days, weeks, months or years, set on a calendar), **undo and redo** in the header, and your settings follow you between devices.
 - **Offline first**, with export and import as a file, and your tracked time as a CSV.
 
 ## Coming next

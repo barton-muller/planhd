@@ -11,7 +11,7 @@ import { BRAND } from '../brand';
 import * as G from '../google';
 import { ghToken, setGhToken } from '../github';
 import { aiBrief } from '../aiBrief';
-import { shellBuild } from '../android';
+import { askNotifications, hasWidget, notificationStatus, shellBuild, type NotifStatus } from '../android';
 import { ssGet, ssSet } from '../storage';
 
 function Sec({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
@@ -37,7 +37,15 @@ export function Settings() {
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());
   const [shell, setShell] = useState<string | null>(null);
+  const [notif, setNotif] = useState<NotifStatus | null>(null);
   useEffect(() => { void shellBuild().then(setShell); }, []);
+  useEffect(() => {
+    if (!hasWidget()) return;
+    const f = () => void notificationStatus().then(setNotif);
+    f();
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []);
   const [signInErr, setSignInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
   useEffect(() => {
@@ -236,6 +244,13 @@ export function Settings() {
         <p className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>Review requests and assigned issues use your GitHub sign-in (the GitHub App needs read access to Issues and Pull requests). Or give an own token:</p>
         <label className="f">Token that can read issues and pull requests (optional)<input type="password" autoComplete="off" value={gh} onChange={(e) => { setGh(e.target.value); setGhToken(e.target.value); }} /></label>
       </Sec>
+
+      {notif && (
+        <Sec icon="clock" title="Timer notification">
+          <p className="muted" style={{ margin: '0 0 8px', fontSize: 14 }}>While a timer runs, a notification shows the task, a live clock and a Stop button. {notif.granted && notif.enabled ? 'Notifications are allowed.' : 'Notifications are blocked for PlanHD, so it cannot show.'}</p>
+          {!(notif.granted && notif.enabled) && <div className="actgrid"><button className="btn wide" onClick={() => askNotifications()}><Ic n="alert" size={18} /> Allow notifications</button></div>}
+        </Sec>
+      )}
 
       <Sec icon="eye" title="Tips">
         <p className="muted" style={{ margin: '0 0 8px', fontSize: 14 }}>Short how-to notes appear at the top of Inbox, Tasks and Day until you dismiss them.</p>

@@ -25,7 +25,8 @@ Tauri shell (Android, macOS) wraps the same site
 - Merge per record, newest `updatedAt` wins; equal timestamps are decided by content so devices agree. Deletes are tombstones. Device clocks matter: a clock far in the future wins every conflict.
 - Files: `planhd/data.json`, `planhd/time/YYYY-MM.json` (one per month, well below the 1 MB file limit) and `planhd/done/YYYY.json` (tasks finished over 180 days ago, moved out of `data.json` by `toFiles`). All are read and merged as one state; a task's file depends only on its age.
 - `prefs` (in `data.json`): team, working hours, mirror switch and chosen calendars as one last-writer-wins record, so they follow you between devices. Tokens and sign-ins are never in it.
-- Repeating tasks (`repeat`): finishing one marks it done and makes the next occurrence (`complete` in `src/store.tsx`, `nextDue` in the model); the toast offers Undo. Triage records hold no message content; those for mail read or deleted are removed at once, others after 90 days.
+- Repeating tasks (`repeat: {every, unit}`): finishing one marks it done and makes the next occurrence (`complete` in `src/store.tsx`, `nextDue` in the model). Older data with a word (`week`) is read as every 1 of that unit.
+- Undo and redo (header buttons) are per-record patches of what the user changed, not whole-state snapshots, so undoing never touches changes that arrived from another device. Triage records hold no message content; those for mail read or deleted are removed at once, others after 90 days.
 - "Today" is `task.today = date key`; a flag from an earlier day counts as today until done. Subtasks have `parent`.
 - Stats clip entries at local midnight; the running timer counts up to now. Entries shorter than 5 s are dropped when the timer stops.
 - Ids are a prefix plus 48 random bits.

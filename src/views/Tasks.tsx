@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, addDays, cmpTask, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Id, type Task } from '../model';
+import { PRIO_LABEL, addDays, cmpTask, describeRepeat, dateKey, durShort, groupTasks, keyToDate, liveList, safeUrl, subtasks, type Id, type Task } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { TaskForm } from './TaskForm';
@@ -90,7 +90,7 @@ function Row({ t, kids, today, sub, open, onToggle, mark, probe, onProbe, apply 
           <ProjChip s={s} id={t.project} />
           {t.due && <span className={t.due < today && !done ? 'over' : ''}>{fmtDue(t.due, today)}</span>}
           {t.est ? <span>{durShort(t.est * 60000)}</span> : null}
-          {t.repeat && <span title={`Repeats: ${t.repeat}`}><Ic n="refresh" size={13} /></span>}
+          {t.repeat && <span title={describeRepeat(t.repeat)}><Ic n="refresh" size={13} /></span>}
           {t.notes?.trim() && <span title="Has notes"><Ic n="edit" size={13} /></span>}
           {kids.length > 0 && <span>{kids.filter((k) => k.done).length}/{kids.length}</span>}
           {safeUrl(t.source?.url) && <a href={safeUrl(t.source?.url)} target="_blank" rel="noreferrer" aria-label={`Open source ${t.source?.kind}`}><Ic n={t.source?.kind === 'mail' ? 'mail' : 'pr'} size={14} /></a>}

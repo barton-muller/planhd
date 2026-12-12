@@ -43,10 +43,13 @@ const S = (patch) => ({ ...m.emptyState(), ...patch });
 
 // repeating tasks, prefs, and the archive of old done tasks
 {
-  assert.equal(m.nextDue('2026-01-31', 'month'), '2026-02-28');
-  assert.equal(m.nextDue('2026-12-11', 'weekday'), '2026-12-14');   // a Friday goes to Monday
-  assert.equal(m.nextDue('2026-12-11', 'year'), '2027-12-11');
-  assert.equal(m.nextDue('2026-12-11', 'week'), '2026-12-18');
+  assert.equal(m.nextDue('2026-01-31', { every: 1, unit: 'month' }), '2026-02-28');
+  assert.equal(m.nextDue('2026-12-11', { every: 3, unit: 'day' }), '2026-12-14');
+  assert.equal(m.nextDue('2026-12-11', { every: 1, unit: 'year' }), '2027-12-11');
+  assert.equal(m.nextDue('2026-12-11', { every: 2, unit: 'week' }), '2026-12-25');
+  assert.equal(m.nextDue('2026-12-11', { every: 2, unit: 'month' }), '2027-02-11');
+  assert.equal(m.describeRepeat({ every: 2, unit: 'week' }), 'Every 2 weeks');
+  assert.deepEqual(m.sanitizeState({ tasks: { a: { id: 'a', title: 't', repeat: 'week' } } }).tasks.a.repeat, { every: 1, unit: 'week' });
   const day = 86400e3, nowTs = Date.UTC(2026, 11, 11);
   const s = S({ tasks: { a: T('a', 1, { done: nowTs - 10 * day }), b: T('b', 1, { done: nowTs - 400 * day }), c: T('c', 1) }, prefs: { updatedAt: 5, value: { team: 'fox', dayStart: 7 } } });
   const f = m.toFiles(s, nowTs);
@@ -55,7 +58,7 @@ const S = (patch) => ({ ...m.emptyState(), ...patch });
   assert.deepEqual(m.fromFiles(f).prefs, { updatedAt: 5, value: { team: 'fox', dayStart: 7 } });
   assert.equal(m.mergeState(s, S({ prefs: { updatedAt: 9, value: { team: 'mouse' } } })).prefs.value.team, 'mouse');
   assert.deepEqual(m.sanitizeState({ prefs: { updatedAt: 1, value: { team: 'bad', dayStart: 99, cals: ['x', 5] } } }).prefs.value, { cals: ['x'] });
-  assert.equal(m.sanitizeState({ tasks: { a: { id: 'a', title: 't', repeat: 'hourly' } } }).tasks.a.repeat, undefined);
+  assert.equal(m.sanitizeState({ tasks: { a: { id: 'a', title: 't', repeat: { every: 0, unit: 'hour' } } } }).tasks.a.repeat, undefined);
 }
 
 // timer: start, switch, stop; very short runs are dropped; stop beats start in merge by clock

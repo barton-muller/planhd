@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { dateKey, dayEnd, dayStart, emptyState, keyToDate, nextDue, type Prefs, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { dateKey, dayEnd, dayStart, emptyState, nextDue, type Prefs, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
 import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
@@ -14,12 +14,11 @@ const PREFIX: Record<Coll, string> = { projects: 'p_', tasks: 't_', boxes: 'b_',
 
 // The settings that follow you between devices (kept in the synced data as `prefs`).
 const SYNCED = ['team', 'dayStart', 'dayEnd', 'mirror', 'cals'] as const;
-export interface Toast { id: number; msg: string; undo?: () => void }
 
 export interface Api {
   s: State; demo: boolean; ready: boolean;
-  toast: Toast | null; notify(msg: string, undo?: () => void): void; dismissToast(): void;
   complete(id: Id, at?: number): void;
+  undo(): void; redo(): void; canUndo: boolean; canRedo: boolean; batch(fn: () => void): void;
   settings: Settings; setSettings(p: Partial<Settings>): void;
   put<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id;
   remove(coll: Coll, id: Id): void;
@@ -40,7 +39,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [calTick, setCalTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [settings, setSettingsState] = useState(loadSettings);
-  const [toast, setToast] = useState<Toast | null>(null);
   const [sync_, setSync] = useState({ busy: false, msg: '' });
   const busy = useRef(false);
   const again = useRef(false);
@@ -93,25 +91,62 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSettingsState((cur) => { const n = { ...cur, ...p.value }; lsSet('settings', JSON.stringify(n)); return n; });
   });
 
-  const notify = useCallback((msg: string, undo?: () => void) => setToast({ id: Date.now(), msg, undo }), []);
-  const dismissToast = useCallback(() => setToast(null), []);
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast((x) => (x?.id === toast.id ? null : x)), 6000);
-    return () => clearTimeout(t);
-  }, [toast]);
+  // Undo and redo: a list of patches, each the previous version of a record the user changed. Applying one writes that version back with a fresh
+  // updatedAt, so it syncs like any edit and never touches records the user did not change (such as ones that arrived from another device).
+  interface Patch { coll: Coll; id: Id; prev: Rec | undefined }
+  interface HEntry { at: number; patches: Patch[] }
+  const hist = useRef<{ undo: HEntry[]; redo: HEntry[]; group: HEntry | null; silent: boolean }>({ undo: [], redo: [], group: null, silent: false });
+  const [histVer, setHistVer] = useState(0);
+  const record = useCallback((coll: Coll, id: Id, prev: Rec | undefined) => {
+    const h = hist.current;
+    if (h.silent || coll === 'triage' || coll === 'evmeta') return;
+    if (h.group) { h.group.patches.push({ coll, id, prev }); return; }
+    const last = h.undo[h.undo.length - 1];
+    if (last && last.patches.length === 1 && last.patches[0]!.coll === coll && last.patches[0]!.id === id && now() - last.at < 1500) last.at = now();   // typing in one field is one step
+    else { h.undo.push({ at: now(), patches: [{ coll, id, prev }] }); if (h.undo.length > 60) h.undo.shift(); }
+    h.redo = [];
+    setHistVer((v) => v + 1);
+  }, []);
+  const batch = useCallback((fn: () => void) => {
+    const h = hist.current;
+    if (h.group || h.silent) { fn(); return; }
+    h.group = { at: now(), patches: [] };
+    try { fn(); } finally {
+      const g = h.group; h.group = null;
+      if (g && g.patches.length) { h.undo.push(g); if (h.undo.length > 60) h.undo.shift(); h.redo = []; setHistVer((v) => v + 1); }
+    }
+  }, []);
+  const silent = useCallback((fn: () => void) => { const h = hist.current; const was = h.silent; h.silent = true; try { fn(); } finally { h.silent = was; } }, []);
+  const step = useCallback((from: HEntry[], to: HEntry[]) => {
+    const e = from.pop();
+    if (!e) return;
+    const inverse: HEntry = { at: now(), patches: [] };
+    for (const p of [...e.patches].reverse()) {
+      const cur = sRef.current;
+      const rec = (cur[p.coll] as Record<Id, Rec>)[p.id];
+      inverse.patches.push({ coll: p.coll, id: p.id, prev: rec });
+      const at = Math.max(now(), (rec?.updatedAt ?? 0) + 1);
+      const next = p.prev ? { ...p.prev, updatedAt: at } : rec ? { ...rec, deleted: true, updatedAt: at } : undefined;
+      if (next) commit({ ...cur, [p.coll]: { ...(cur[p.coll] as Record<Id, Rec>), [p.id]: next } });
+    }
+    to.push(inverse);
+    setHistVer((v) => v + 1);
+  }, [commit]);
+  const undo = useCallback(() => step(hist.current.undo, hist.current.redo), [step]);
+  const redo = useCallback(() => step(hist.current.redo, hist.current.undo), [step]);
 
   const put = useCallback(<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id => {
     const cur = sRef.current;
     const map = cur[coll] as Record<Id, Rec>;
     const id = rec.id ?? uid(PREFIX[coll]);
     const prev = map[id];
+    record(coll, id, prev);
     const next = { ...prev, ...rec, id, updatedAt: Math.max(now(), (prev?.updatedAt ?? 0) + 1) } as Rec & { created?: number };
     // A task remembers when it was made, so editing it does not move it in the list.
     if (coll === 'tasks') next.created = (prev as { created?: number } | undefined)?.created ?? (rec as { created?: number }).created ?? (prev ? prev.updatedAt : now());
     commit({ ...cur, [coll]: { ...map, [id]: next } });
     return id;
-  }, [commit]);
+  }, [commit, record]);
 
   const remove = useCallback((coll: Coll, id: Id) => {
     const map = sRef.current[coll] as Record<Id, Rec>;
@@ -125,26 +160,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => commit(stopRunning(sRef.current, now())), [commit]);
 
   // What was done on the Android widget while the app was closed, replayed with the time it happened.
-  // Finishing a task. A repeating one also makes the next occurrence, and the toast can undo both.
+  // Finishing a task. A repeating one also makes the next occurrence; undo takes back both together.
   const complete = useCallback((id: Id, at: number = now()) => {
     const t = sRef.current.tasks[id];
     if (!t || t.deleted || t.done) return;
-    put('tasks', { id, done: at });
-    let next: Id | undefined, nextKey = '';
-    if (t.repeat) {
-      const today = dateKey(at);
-      let due = nextDue(t.due ?? today, t.repeat);
-      for (let i = 0; i < 400 && due <= today; i++) due = nextDue(due, t.repeat);
-      next = put('tasks', { title: t.title, prio: t.prio, project: t.project, est: t.est, notes: t.notes, repeat: t.repeat, due });
-      nextKey = due;
-    }
-    notify(next ? `Done. The next one is due ${keyToDate(nextKey).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}.` : 'Done', () => {
-      put('tasks', { id, done: undefined });
-      if (next) put('tasks', { id: next, deleted: true });
+    batch(() => {
+      put('tasks', { id, done: at });
+      if (t.repeat) {
+        const today = dateKey(at);
+        let due = nextDue(t.due ?? today, t.repeat);
+        for (let i = 0; i < 400 && due <= today; i++) due = nextDue(due, t.repeat);
+        put('tasks', { title: t.title, prio: t.prio, project: t.project, est: t.est, notes: t.notes, repeat: t.repeat, due });
+      }
     });
-  }, [put, notify]);
+  }, [put, batch]);
 
-  const applyWidget = useCallback((acts: WidgetAction[]) => {
+  const applyWidget = useCallback((acts: WidgetAction[]) => silent(() => {
     for (const a of acts) {
       const cur = sRef.current;
       if (a.t === 'stop') commit(stopRunning(cur, a.ts));
@@ -158,7 +189,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         put('tasks', { title: a.title, prio, project, due, est: typeof a.est === 'number' ? a.est : undefined, today: a.today ? dateKey(a.ts) : undefined });
       } else if (a.t === 'route' && ['plan', 'tasks', 'triage', 'stats'].includes(a.route)) location.hash = `#/${a.route}`;
     }
-  }, [commit, put, start, complete]);
+  }), [commit, put, start, complete, silent]);
 
   const save = useCallback(() => {
     if (!demo) set('state', sRef.current).catch(() => setSync({ busy: false, msg: 'Could not save on this device (storage full or blocked). Sync to keep your data safe.' }));
@@ -248,7 +279,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, sync]);
 
-  const api: Api = { s: sRef.current, demo, ready, toast, notify, dismissToast, complete, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
+  const api: Api = { s: sRef.current, demo, ready, complete, undo, redo, canUndo: hist.current.undo.length > 0 && histVer >= 0, canRedo: hist.current.redo.length > 0, batch, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 

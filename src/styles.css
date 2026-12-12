@@ -421,12 +421,33 @@ h2{font-size:13px}
 .slot.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
 .slot.reorder{border-color:var(--ui3)}
 
-/* Toast with Undo */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);background:var(--tx);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;box-shadow:var(--shadow);font-size:15px}
-.toast button{background:none;border:0;color:var(--accent-on,var(--bg));font-weight:700;padding:8px 10px;border-radius:10px;text-decoration:underline}
-.toast button[aria-label=Dismiss]{text-decoration:none;font-size:20px;line-height:1}
-@media(min-width:1000px){.toast{bottom:24px}}
 .est select{border:0;background:none;color:inherit;font:inherit;max-width:110px}
 .wait{display:flex;align-items:center;gap:10px;padding:14px 4px;font-weight:600}
 .spinner{width:16px;height:16px;border:3px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
 .selchip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--green);font-weight:600;font-size:13px}
+
+/* Date and repeat sheet */
+.when{display:flex;flex-direction:column;gap:12px}
+.when .quick{display:flex;gap:6px;flex-wrap:wrap}
+.when .quick button,.whenbtns .btn{min-height:40px}
+.when .quick button{border:1px solid var(--ui2);background:none;border-radius:999px;padding:6px 14px}
+.cal .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal .calhead button{background:none;border:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calgrid .dow{font-size:12px;color:var(--tx2);padding:4px 0}
+.calgrid .day{aspect-ratio:1;max-height:44px;border:0;background:none;border-radius:50%;font-size:16px;position:relative}
+.calgrid .day.today{box-shadow:inset 0 0 0 2px var(--accent);font-weight:700}
+.calgrid .day.sel{background:var(--accent);color:var(--bg);box-shadow:none;font-weight:700}
+.repeat-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-top:1px solid var(--ui);font-size:16px}
+.repeat-row span{display:flex;align-items:center;gap:8px}
+.repeat-row input{width:22px;height:22px;accent-color:var(--accent)}
+.wheels{display:flex;align-items:center;justify-content:center;gap:18px}
+.wheels .every{color:var(--tx2);font-size:17px}
+.wheel{position:relative;height:calc(var(--row,44px) * 3);width:120px}
+.wheel-band{position:absolute;left:0;right:0;top:44px;height:44px;border-radius:12px;background:var(--bg2);pointer-events:none}
+.wheel-col{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;padding:44px 0;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:contain}
+.wheel-col::-webkit-scrollbar{display:none}
+.wheel-col button{display:block;width:100%;height:44px;scroll-snap-align:center;border:0;background:none;font-size:19px;color:var(--tx2)}
+.wheel-col button.on{color:var(--tx);font-weight:700}
+.sumline{margin:0;text-align:center;font-size:14px}
+.whenbtns{display:flex;gap:8px;align-items:center;margin-top:4px}

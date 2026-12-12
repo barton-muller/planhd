@@ -27,7 +27,7 @@ function Zone({ tab, children }: { tab: Tab; children: ReactNode }) {
 }
 
 export function App() {
-  const { ready, demo, sync_, sync, settings, toast, dismissToast } = useStore();
+  const { ready, demo, sync_, sync, settings, undo, redo, canUndo, canRedo } = useStore();
   const wide = useWide();
   const [raw, setRaw] = useState(route);
   const [armed, setArmed] = useState<Id | null>(null);
@@ -49,13 +49,11 @@ export function App() {
   }, []);
   if (!ready) return null;
 
-  const toastEl = toast && (
-    <div className="toast" role="status"><span>{toast.msg}</span>{toast.undo && <button onClick={() => { toast.undo?.(); dismissToast(); }}>Undo</button>}<button aria-label="Dismiss" onClick={dismissToast}>×</button></div>
-  );
   const zones = raw === 'work' || raw === 'tasks' || raw === 'plan' || raw === 'triage';
   const tab: Tab = wide ? (zones ? 'work' : raw) : raw === 'work' ? 'tasks' : raw;
   const q = demo ? '?demo' : '';
   const spinning = sync_.busy || refreshing;
+  const histBtns = <><IconBtn n="undo" label="Undo" onClick={undo} disabled={!canUndo} /><IconBtn n="redo" label="Redo" onClick={redo} disabled={!canRedo} /></>;
   const syncBtn = <IconBtn n="refresh" label={spinning ? 'Syncing' : sync_.msg ? `${sync_.msg}. Sync and refresh inbox` : 'Sync and refresh inbox'} onClick={() => { void sync(); window.dispatchEvent(new Event('planhd:refresh')); }} className={spinning ? 'spin' : sync_.msg && !sync_.msg.startsWith('Synced') ? 'err' : ''} />;
   const body = (t: Tab) => ({ triage: <Triage />, tasks: <Tasks />, plan: <Plan />, stats: <Stats />, settings: <Settings />, work: null })[t];
 
@@ -63,12 +61,12 @@ export function App() {
     const items: Tab[] = ['work', 'stats'];
     return (
       <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
-        {toastEl}
         <div className="shell">
           <nav className="rail" aria-label="Main">
             <span className="logo"><Mascot team={settings.team} size={36} animate={spinning} label="PlanHD" /></span>
             {items.map((k) => <a key={k} href={`#/${k}${q}`} title={META[k].label} aria-label={META[k].label} aria-current={tab === k ? 'page' : undefined}><Ic n={META[k].icon} size={22} /></a>)}
             <span className="sp" />
+            {histBtns}
             {syncBtn}
             <a href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a>
           </nav>
@@ -85,9 +83,8 @@ export function App() {
   const tabs: Tab[] = ['triage', 'tasks', 'plan', 'stats'];
   return (
     <UiCtx.Provider value={{ armed, setArmed, wide, refreshing, setRefreshing }}>
-      {toastEl}
       <div className="narrow">
-        <header className="head"><span className="logo"><Mascot team={settings.team} size={34} animate={spinning} label="PlanHD" /></span><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
+        <header className="head"><span className="logo"><Mascot team={settings.team} size={34} animate={spinning} label="PlanHD" /></span><h1>{META[tab].label}</h1>{demo && <span className="demo">Demo data</span>}{histBtns}{syncBtn}<a className="ib" href={`#/settings${q}`} title="Settings" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined}><Ic n="sliders" size={22} /></a></header>
         <main className="scroll" data-scroll>{body(tab)}</main>
         <TimerBar />
         <nav className="tabbar" aria-label="Main">
