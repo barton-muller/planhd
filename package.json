@@ -15,7 +15,7 @@
     "test:ui": "node scripts/ui-check.cjs"
   },
   "dependencies": {
-    "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#521338114947cdfcf4c4d1942bdf06e837e47269",
+    "git-as-backend": "git+https://github.com/barton-muller/git-as-backend.git#c403c357c781d6e96918c67e05d777859b4260f2",
     "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

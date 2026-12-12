@@ -2,10 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { COLORS, dateKey, hm, liveList, mergeState, sanitizeState, type Color } from '../model';
 import { GoogleMark, Ic, SwapIcon, type IconName } from '../icons';
-import { ColorPick, IconBtn, resetTips, Waiting } from '../ui';
+import { ColorPick, IconBtn, resetTips } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
-import { authAvailable, clearAuth, createRepo, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
-import { SignIn } from './SignIn';
+import { authAvailable, clearAuth, loadAuth, type AuthState, type RepoChoice } from '../auth';
+import { ConnectPanel } from './ConnectPanel';
 import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
@@ -26,9 +26,6 @@ function Sec({ icon, title, children }: { icon: IconName; title: string; childre
 export function Settings() {
   const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
   const [auth, setAuth] = useState<AuthState | null>(null);
-  const [repos, setRepos] = useState<RepoChoice[] | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [reposLoading, setReposLoading] = useState(false);
   const [gid, setGid] = useState(G.clientId());
   const [gh, setGh] = useState(ghToken());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
@@ -38,13 +35,10 @@ export function Settings() {
   const [gmail, setGmail] = useState(G.gmailOn());
   const [shell, setShell] = useState<string | null>(null);
   useEffect(() => { void shellBuild().then(setShell); }, []);
-  const [signInErr, setSignInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
+  const [signInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
   useEffect(() => {
-    loadAuth().then((a) => {
-      setAuth(a);
-      if (a) { setReposLoading(true); listRepos().then(setRepos).catch((e: Error) => setRepoMsg(e.message)).finally(() => setReposLoading(false)); }
-    }).catch(() => {}).finally(() => setAuthReady(true));
+    loadAuth().then(setAuth).catch(() => {});
   }, []);
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
@@ -55,28 +49,6 @@ export function Settings() {
   const connectRepo = (r: RepoChoice) => {
     setSettings({ sync: { repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) } });
     setTimeout(() => void sync(), 0);
-  };
-  const [creating, setCreating] = useState(false);
-  const [repoMsg, setRepoMsg] = useState('');
-  const makeRepo = async () => {
-    setCreating(true);
-    setRepoMsg('');
-    try {
-      const have = (await listRepos()).find((r) => r.full.split('/').pop() === 'app-data');
-      const made: RepoChoice = have ?? await createRepo('app-data', 'Data for apps built on git-as-backend').catch((e: Error) => {
-        throw new Error(/already exists/.test(e.message) ? 'You already have a repo called app-data, but this app cannot reach it yet.' + (installUrl() ? ' Add it with "Add existing".' : '') : e.message);
-      });
-      const list = await listRepos();
-      setRepos(list);
-      const ready = list.find((r) => r.id === made.id) ?? (made.provider === 'github' ? undefined : made); // GitLab and Codeberg need no install step, and a new repo can be missing from the list for a moment
-      if (!ready) { setRepoMsg(`Created ${made.full}, but the app cannot reach it yet.${installUrl() ? ' Tap Add existing and select it.' : ''}`); return; }
-      setRepoMsg('');
-      connectRepo(ready);
-    } catch (e) {
-      setRepoMsg(String((e as Error).message ?? e));
-    } finally {
-      setCreating(false);
-    }
   };
   const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
   const copyAi = async () => {
@@ -172,28 +144,10 @@ export function Settings() {
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
-        ) : authAvailable && !authReady ? (
-          <Waiting text="Checking sign-in…" />
-        ) : authAvailable && !auth ? (
-          <SignIn error={signInErr} onToken={(v) => { setSignInErr(''); connectWithToken(v.url, v.token, v.branch).then(saveToken).catch((e: Error) => setSignInErr(e.message)); }} />
-        ) : authAvailable && auth && creating ? (
-          <Waiting text="Setting up your app-data repo…" />
-        ) : authAvailable && auth ? (
+        ) : authAvailable ? (
           <>
-            <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b><br /><b>Next: choose a repo for your data.</b></p>
-            {reposLoading && <Waiting text="Loading your repos…" />}
-            {!reposLoading && repos && repos.length > 0 && (
-              <div className="repolist">
-                {repos.map((r) => <button key={r.id} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}<span className="selchip"><Ic n="plus" size={16} /> Select</span></button>)}
-              </div>
-            )}
-            {!reposLoading && repos && repos.length === 0 && !repoMsg && <p className="muted" style={{ margin: 0 }}>No repos yet. Press New to create one.</p>}
-            <div className="actgrid">
-              {installUrl() && <a className="btn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>}
-              <button className="btn" disabled={creating} onClick={() => void makeRepo()}><Ic n="plus" size={18} /> New</button>
-              <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="signout" size={18} /> Sign out</button>
-            </div>
-            {repoMsg && <p className="err" role="alert" style={{ fontSize: 13 }}>{repoMsg}</p>}
+            {signInErr && <p className="err" role="alert">{signInErr}</p>}
+            <ConnectPanel onChoose={connectRepo} onToken={(v) => connectWithToken(v.url, v.token, v.branch).then(saveToken)} onSignOut={() => setAuth(null)} refreshKey={auth?.login} />
           </>
         ) : null}
       </Sec>
