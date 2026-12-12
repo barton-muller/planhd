@@ -420,3 +420,10 @@ h2{font-size:13px}
 .tgrp.m-after::after,.trow.m-after::after{bottom:-2px}
 .slot.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
 .slot.reorder{border-color:var(--ui3)}
+
+/* Toast with Undo */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:80;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);background:var(--tx);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;box-shadow:var(--shadow);font-size:15px}
+.toast button{background:none;border:0;color:var(--accent-on,var(--bg));font-weight:700;padding:8px 10px;border-radius:10px;text-decoration:underline}
+.toast button[aria-label=Dismiss]{text-decoration:none;font-size:20px;line-height:1}
+@media(min-width:1000px){.toast{bottom:24px}}
+.est select{border:0;background:none;color:inherit;font:inherit;max-width:110px}

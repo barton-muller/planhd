@@ -43,7 +43,10 @@ jobs:
       - name: Add the launcher icons, status-bar padding and the home-screen widget
         run: PLANHD_SHELL_BUILD=$(git rev-parse --short HEAD) bash src-tauri/android-extra/apply.sh
       - name: Build the release APK
-        run: npx tauri android build --apk --target aarch64
+        run: |
+          # A version that rises with every build, so Android, IzzyOnDroid and update tools can tell builds apart.
+          code=$((100000 + ${{ github.run_number }}))
+          npx tauri android build --apk --target aarch64 --config "{\"version\":\"0.1.${{ github.run_number }}\",\"bundle\":{\"android\":{\"versionCode\":$code}}}"
       - name: Sign the APK
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -95,7 +98,7 @@ jobs:
         env:
           PLANHD_GOOGLE_DESKTOP_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
           PLANHD_SHELL_BUILD: ${{ github.sha }}
-        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg --config '{"version":"0.1.${{ github.run_number }}"}'
       - uses: actions/upload-artifact@v6
         with:
           name: PlanHD-macos

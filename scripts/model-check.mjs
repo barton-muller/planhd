@@ -41,6 +41,23 @@ const S = (patch) => ({ ...m.emptyState(), ...patch });
   assert.deepEqual(o, ['b', 'a', 'c']);
 }
 
+// repeating tasks, prefs, and the archive of old done tasks
+{
+  assert.equal(m.nextDue('2026-01-31', 'month'), '2026-02-28');
+  assert.equal(m.nextDue('2026-12-11', 'weekday'), '2026-12-14');   // a Friday goes to Monday
+  assert.equal(m.nextDue('2026-12-11', 'year'), '2027-12-11');
+  assert.equal(m.nextDue('2026-12-11', 'week'), '2026-12-18');
+  const day = 86400e3, nowTs = Date.UTC(2026, 11, 11);
+  const s = S({ tasks: { a: T('a', 1, { done: nowTs - 10 * day }), b: T('b', 1, { done: nowTs - 400 * day }), c: T('c', 1) }, prefs: { updatedAt: 5, value: { team: 'fox', dayStart: 7 } } });
+  const f = m.toFiles(s, nowTs);
+  assert.ok(f['done/2025.json'] && JSON.parse(f['data.json']).tasks.a && !JSON.parse(f['data.json']).tasks.b);
+  assert.deepEqual(Object.keys(m.fromFiles(f).tasks).sort(), ['a', 'b', 'c']);
+  assert.deepEqual(m.fromFiles(f).prefs, { updatedAt: 5, value: { team: 'fox', dayStart: 7 } });
+  assert.equal(m.mergeState(s, S({ prefs: { updatedAt: 9, value: { team: 'mouse' } } })).prefs.value.team, 'mouse');
+  assert.deepEqual(m.sanitizeState({ prefs: { updatedAt: 1, value: { team: 'bad', dayStart: 99, cals: ['x', 5] } } }).prefs.value, { cals: ['x'] });
+  assert.equal(m.sanitizeState({ tasks: { a: { id: 'a', title: 't', repeat: 'hourly' } } }).tasks.a.repeat, undefined);
+}
+
 // timer: start, switch, stop; very short runs are dropped; stop beats start in merge by clock
 {
   let s = m.startRunning(S(), { start: 1000, desc: 'a' }, 1000);

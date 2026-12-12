@@ -6,6 +6,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
+| git-as-backend | 0.4.0 | MIT | https://github.com/barton-muller/git-as-backend |
 | idb-keyval | 6.3.0 | Apache-2.0 | https://github.com/jakearchibald/idb-keyval |
 | react | 19.3.1 | MIT | https://github.com/react/react |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react |

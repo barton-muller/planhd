@@ -49,6 +49,12 @@ def load():
     for c in COLLS:
         data.setdefault(c, {})
     months = {p: _read(p).get('entries', {}) for p in sorted(glob.glob('time/*.json'))}
+    # Tasks finished long ago are kept by the app in done/YYYY.json. They are read here so they can be found; if one is changed it is saved
+    # into data.json and the app moves it back on its next sync.
+    for p in sorted(glob.glob('done/*.json')):
+        for k, t in _read(p).get('tasks', {}).items():
+            if k not in data['tasks'] or t.get('updatedAt', 0) > data['tasks'][k].get('updatedAt', 0):
+                data['tasks'][k] = t
     db = {'data': data, 'months': months}
     return db, copy.deepcopy(db)
 
@@ -71,23 +77,50 @@ def project(db, name, color='base'):
 
 def task(db, title=None, id=None, **kw):
     """Creates a task, or updates the one with this id. Fields: prio 0-3 (3 high), due 'YYYY-MM-DD', project id, est minutes,
-    today 'YYYY-MM-DD', notes, parent task id, done (epoch ms)."""
+    today 'YYYY-MM-DD', notes, parent task id, done (epoch ms), repeat (day, weekday, week, month, year), order (manual position among
+    siblings, lower first), created (epoch ms, set for you on new tasks)."""
     tid = id or _uid('t_')
     f = dict(kw)
     if title is not None:
         f['title'] = title
     if id is None:
         f.setdefault('prio', 0)
+        f.setdefault('created', now())
     return _put(db['data']['tasks'], tid, f)
 
 
+def _next_due(frm, repeat):
+    d = dt.date.fromisoformat(frm)
+    if repeat == 'day':
+        return (d + dt.timedelta(days=1)).isoformat()
+    if repeat == 'week':
+        return (d + dt.timedelta(days=7)).isoformat()
+    if repeat == 'weekday':
+        d += dt.timedelta(days=1)
+        while d.weekday() >= 5:
+            d += dt.timedelta(days=1)
+        return d.isoformat()
+    months = 1 if repeat == 'month' else 12
+    y, m = divmod(d.year * 12 + d.month - 1 + months, 12)
+    last = (dt.date(y + (m + 1) // 12, (m + 1) % 12 + 1, 1) - dt.timedelta(days=1)).day
+    return dt.date(y, m + 1, min(d.day, last)).isoformat()
+
+
 def done(db, tid, undo=False):
+    """Marks a task done (or not done). A repeating task (repeat: day, weekday, week, month or year) also gets its next occurrence, as in the app."""
     t = db['data']['tasks'][tid]
     if undo:
         t.pop('done', None)
         t['updatedAt'] = max(now(), t['updatedAt'] + 1)
     else:
         _put(db['data']['tasks'], tid, {'done': now()})
+        if t.get('repeat') in ('day', 'weekday', 'week', 'month', 'year'):
+            today = dt.date.today().isoformat()
+            due = _next_due(t.get('due') or today, t['repeat'])
+            while due <= today:
+                due = _next_due(due, t['repeat'])
+            keep = {k: t[k] for k in ('title', 'prio', 'project', 'est', 'notes', 'repeat') if k in t}
+            task(db, due=due, created=now(), **{k: v for k, v in keep.items() if k != 'title'}, title=keep.get('title'))
 
 
 def box(db, task_id, start, end):

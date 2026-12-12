@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { dateKey, dayEnd, dayStart, emptyState, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
+import { dateKey, dayEnd, dayStart, emptyState, keyToDate, nextDue, type Prefs, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
 import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
@@ -12,8 +12,14 @@ const loadSettings = (): Settings => {
 };
 const PREFIX: Record<Coll, string> = { projects: 'p_', tasks: 't_', boxes: 'b_', entries: 'e_', triage: 'x_', evmeta: 'v_' };
 
+// The settings that follow you between devices (kept in the synced data as `prefs`).
+const SYNCED = ['team', 'dayStart', 'dayEnd', 'mirror', 'cals'] as const;
+export interface Toast { id: number; msg: string; undo?: () => void }
+
 export interface Api {
   s: State; demo: boolean; ready: boolean;
+  toast: Toast | null; notify(msg: string, undo?: () => void): void; dismissToast(): void;
+  complete(id: Id, at?: number): void;
   settings: Settings; setSettings(p: Partial<Settings>): void;
   put<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id;
   remove(coll: Coll, id: Id): void;
@@ -34,6 +40,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [calTick, setCalTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [settings, setSettingsState] = useState(loadSettings);
+  const [toast, setToast] = useState<Toast | null>(null);
   const [sync_, setSync] = useState({ busy: false, msg: '' });
   const busy = useRef(false);
   const again = useRef(false);
@@ -67,7 +74,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       lsSet('settings', JSON.stringify(n));
       return n;
     });
-  }, []);
+    const synced = SYNCED.filter((k) => k in p);
+    if (synced.length && !demo) {
+      const cur = sRef.current;
+      const value: Prefs = { ...(cur.prefs.value ?? {}) };
+      for (const k of synced) (value as Record<string, unknown>)[k] = p[k];
+      const at = Math.max(now(), cur.prefs.updatedAt + 1);
+      lsSet('prefsAt', String(at));
+      commit({ ...cur, prefs: { updatedAt: at, value } });
+    }
+  }, [commit, demo]);
+
+  // Settings that arrived from another device replace the local ones, once.
+  useEffect(() => {
+    const p = sRef.current.prefs;
+    if (!p.value || p.updatedAt <= Number(lsGet('prefsAt') ?? 0)) return;
+    lsSet('prefsAt', String(p.updatedAt));
+    setSettingsState((cur) => { const n = { ...cur, ...p.value }; lsSet('settings', JSON.stringify(n)); return n; });
+  });
+
+  const notify = useCallback((msg: string, undo?: () => void) => setToast({ id: Date.now(), msg, undo }), []);
+  const dismissToast = useCallback(() => setToast(null), []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast((x) => (x?.id === toast.id ? null : x)), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const put = useCallback(<K extends Coll>(coll: K, rec: Partial<Colls[K]> & { id?: Id }): Id => {
     const cur = sRef.current;
@@ -93,11 +125,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => commit(stopRunning(sRef.current, now())), [commit]);
 
   // What was done on the Android widget while the app was closed, replayed with the time it happened.
+  // Finishing a task. A repeating one also makes the next occurrence, and the toast can undo both.
+  const complete = useCallback((id: Id, at: number = now()) => {
+    const t = sRef.current.tasks[id];
+    if (!t || t.deleted || t.done) return;
+    put('tasks', { id, done: at });
+    let next: Id | undefined, nextKey = '';
+    if (t.repeat) {
+      const today = dateKey(at);
+      let due = nextDue(t.due ?? today, t.repeat);
+      for (let i = 0; i < 400 && due <= today; i++) due = nextDue(due, t.repeat);
+      next = put('tasks', { title: t.title, prio: t.prio, project: t.project, est: t.est, notes: t.notes, repeat: t.repeat, due });
+      nextKey = due;
+    }
+    notify(next ? `Done. The next one is due ${keyToDate(nextKey).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}.` : 'Done', () => {
+      put('tasks', { id, done: undefined });
+      if (next) put('tasks', { id: next, deleted: true });
+    });
+  }, [put, notify]);
+
   const applyWidget = useCallback((acts: WidgetAction[]) => {
     for (const a of acts) {
       const cur = sRef.current;
       if (a.t === 'stop') commit(stopRunning(cur, a.ts));
-      else if (a.t === 'done') { const t = cur.tasks[a.id]; if (t && !t.deleted && !t.done) put('tasks', { id: a.id, done: a.ts }); }
+      else if (a.t === 'done') complete(a.id, a.ts);
       else if (a.t === 'start') { const t = cur.tasks[a.id]; if (t && !t.deleted) start({ task: t.id, project: t.project, desc: t.title, start: a.ts }); }
       else if (a.t === 'track') start({ desc: a.title, start: a.ts, project: a.project && cur.projects[a.project] ? a.project : undefined });
       else if (a.t === 'add') {
@@ -107,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         put('tasks', { title: a.title, prio, project, due, est: typeof a.est === 'number' ? a.est : undefined, today: a.today ? dateKey(a.ts) : undefined });
       } else if (a.t === 'route' && ['plan', 'tasks', 'triage', 'stats'].includes(a.route)) location.hash = `#/${a.route}`;
     }
-  }, [commit, put, start]);
+  }, [commit, put, start, complete]);
 
   const save = useCallback(() => {
     if (!demo) set('state', sRef.current).catch(() => setSync({ busy: false, msg: 'Could not save on this device (storage full or blocked). Sync to keep your data safe.' }));
@@ -197,7 +248,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, sync]);
 
-  const api: Api = { s: sRef.current, demo, ready, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
+  const api: Api = { s: sRef.current, demo, ready, toast, notify, dismissToast, complete, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 

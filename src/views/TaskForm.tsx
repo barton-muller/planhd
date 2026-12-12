@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../store';
-import { subtasks, type Id, type Prio, type Task } from '../model';
+import { REPEATS, subtasks, type Id, type Prio, type Repeat, type Task } from '../model';
 import { Ic } from '../icons';
 import { DatePick, IconBtn, PrioPick, ProjectPick } from '../ui';
 
@@ -13,7 +13,7 @@ export const Est = ({ value, onChange }: { value?: number; onChange: (v: number 
 
 // The one task form: used inside a task row, and as a pop-up when a to-do is made from a message.
 export function TaskForm({ t, onDeleted }: { t: Task; onDeleted?: () => void }) {
-  const { s, put, remove } = useStore();
+  const { s, put, remove, notify } = useStore();
   const [sub, setSub] = useState('');
   const kids = subtasks(s, t.id);
   return (
@@ -25,8 +25,14 @@ export function TaskForm({ t, onDeleted }: { t: Task; onDeleted?: () => void }) 
         <DatePick value={t.due} onChange={(due) => put('tasks', { id: t.id, due })} />
         <ProjectPick s={s} value={t.project} onChange={(project) => put('tasks', { id: t.id, project })} />
         <Est value={t.est} onChange={(est) => put('tasks', { id: t.id, est })} />
+        <label className="est" title="Repeat"><Ic n="refresh" size={16} />
+          <select aria-label="Repeat" value={t.repeat ?? ''} onChange={(e) => put('tasks', { id: t.id, repeat: (e.target.value || undefined) as Repeat | undefined })}>
+            <option value="">No repeat</option>
+            {REPEATS.map((r) => <option key={r} value={r}>{({ day: 'Daily', weekday: 'Weekdays', week: 'Weekly', month: 'Monthly', year: 'Yearly' } as const)[r]}</option>)}
+          </select>
+        </label>
         <span className="sp" />
-        <IconBtn n="trash" label="Delete task" onClick={() => { remove('tasks', t.id); kids.forEach((k) => remove('tasks', k.id)); onDeleted?.(); }} />
+        <IconBtn n="trash" label="Delete task" onClick={() => { remove('tasks', t.id); kids.forEach((k) => remove('tasks', k.id)); notify('Task deleted', () => { put('tasks', { id: t.id, deleted: undefined }); kids.forEach((k) => put('tasks', { id: k.id, deleted: undefined })); }); onDeleted?.(); }} />
       </div>
       {kids.map((k) => (
         <div className="sub" key={k.id}>
