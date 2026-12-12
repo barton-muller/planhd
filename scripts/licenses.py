@@ -48,7 +48,7 @@ ANDROID = [
     ('androidx.webkit:webkit', 'Apache-2.0', 'Android Open Source Project'),
     ('androidx.core, androidx.appcompat, androidx.activity (Tauri template)', 'Apache-2.0', 'Android Open Source Project'),
     ('org.jetbrains.kotlin:kotlin-stdlib', 'Apache-2.0', 'JetBrains s.r.o. and Kotlin contributors'),
-    ('com.google.android.gms:play-services-auth', 'Android Software Development Kit License / Google APIs Terms of Service (proprietary, free to use, not open source)', 'Google LLC'),
+    ('net.openid:appauth (AppAuth for Android)', 'Apache-2.0', 'OpenID Foundation and AppAuth contributors'),
 ]
 
 

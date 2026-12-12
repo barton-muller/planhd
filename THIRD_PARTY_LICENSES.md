@@ -6,7 +6,6 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
-| git-as-backend | 0.3.0 | MIT | https://github.com/barton-muller/git-as-backend |
 | idb-keyval | 6.3.0 | Apache-2.0 | https://github.com/jakearchibald/idb-keyval |
 | react | 19.3.1 | MIT | https://github.com/react/react |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react |
@@ -496,7 +495,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | androidx.webkit:webkit | Apache-2.0 | Android Open Source Project |
 | androidx.core, androidx.appcompat, androidx.activity (Tauri template) | Apache-2.0 | Android Open Source Project |
 | org.jetbrains.kotlin:kotlin-stdlib | Apache-2.0 | JetBrains s.r.o. and Kotlin contributors |
-| com.google.android.gms:play-services-auth | Android Software Development Kit License / Google APIs Terms of Service (proprietary, free to use, not open source) | Google LLC |
+| net.openid:appauth (AppAuth for Android) | Apache-2.0 | OpenID Foundation and AppAuth contributors |
 
 ## Design and tools
 

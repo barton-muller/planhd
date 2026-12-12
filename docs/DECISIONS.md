@@ -35,7 +35,7 @@ Running log of choices and why. Change an entry when a decision changes.
 - **Untrusted input:** repo and import data are repaired on read, not dropped (dropping would delete it from the repo on the next sync). Invalid JSON stops the sync and names the file.
 - **Email without a server:** fetch on open, no polling, no push.
 - **Security:** strict CSP meta tag, tokens in browser storage, data rendered as text, https-only links ([architecture](ARCHITECTURE.md#security)). Open risk: one origin shared with other apps on `github.io`; a custom domain would fix it.
-- **Google:** Identity Services token flow from the browser; apps in Testing mode expire sign-in about weekly. Blocked inside embedded WebViews.
+- **Google:** Identity Services token flow from the browser; in the Android app AppAuth (system browser, PKCE) so there is no Play services dependency and F-Droid or IzzyOnDroid distribution stays possible; apps in Testing mode expire sign-in about weekly. Blocked inside embedded WebViews.
 
 ## Integrations, order of work
 1. GitHub review requests and assigned items: done.
