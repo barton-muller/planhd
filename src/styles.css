@@ -427,3 +427,6 @@ h2{font-size:13px}
 .toast button[aria-label=Dismiss]{text-decoration:none;font-size:20px;line-height:1}
 @media(min-width:1000px){.toast{bottom:24px}}
 .est select{border:0;background:none;color:inherit;font:inherit;max-width:110px}
+.wait{display:flex;align-items:center;gap:10px;padding:14px 4px;font-weight:600}
+.spinner{width:16px;height:16px;border:3px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.selchip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--green);font-weight:600;font-size:13px}

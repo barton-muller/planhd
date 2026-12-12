@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { COLORS, dateKey, hm, liveList, mergeState, sanitizeState, type Color } from '../model';
 import { GoogleMark, Ic, SwapIcon, type IconName } from '../icons';
-import { ColorPick, IconBtn, resetTips } from '../ui';
+import { ColorPick, IconBtn, resetTips, Waiting } from '../ui';
 import { Mascot, Wordmark } from '../brand/mascot';
 import { authAvailable, clearAuth, createRepo, installUrl, listRepos, loadAuth, rememberReturn, type AuthState, type RepoChoice } from '../auth';
 import { SignIn } from './SignIn';
@@ -26,7 +26,9 @@ function Sec({ icon, title, children }: { icon: IconName; title: string; childre
 export function Settings() {
   const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
   const [auth, setAuth] = useState<AuthState | null>(null);
-  const [repos, setRepos] = useState<RepoChoice[]>([]);
+  const [repos, setRepos] = useState<RepoChoice[] | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [reposLoading, setReposLoading] = useState(false);
   const [gid, setGid] = useState(G.clientId());
   const [gh, setGh] = useState(ghToken());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
@@ -39,7 +41,10 @@ export function Settings() {
   const [signInErr, setSignInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
   useEffect(() => {
-    loadAuth().then((a) => { setAuth(a); if (a) listRepos().then(setRepos).catch(() => {}); }).catch(() => {});
+    loadAuth().then((a) => {
+      setAuth(a);
+      if (a) { setReposLoading(true); listRepos().then(setRepos).catch((e: Error) => setRepoMsg(e.message)).finally(() => setReposLoading(false)); }
+    }).catch(() => {}).finally(() => setAuthReady(true));
   }, []);
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
@@ -55,7 +60,7 @@ export function Settings() {
   const [repoMsg, setRepoMsg] = useState('');
   const makeRepo = async () => {
     setCreating(true);
-    setRepoMsg('Setting up your app-data repo…');
+    setRepoMsg('');
     try {
       const have = (await listRepos()).find((r) => r.full.split('/').pop() === 'app-data');
       const made: RepoChoice = have ?? await createRepo('app-data', 'Data for apps built on git-as-backend').catch((e: Error) => {
@@ -167,21 +172,28 @@ export function Settings() {
             </div>
             {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
           </>
+        ) : authAvailable && !authReady ? (
+          <Waiting text="Checking sign-in…" />
         ) : authAvailable && !auth ? (
           <SignIn error={signInErr} onToken={(v) => { setSignInErr(''); connectWithToken(v.url, v.token, v.branch).then(saveToken).catch((e: Error) => setSignInErr(e.message)); }} />
+        ) : authAvailable && auth && creating ? (
+          <Waiting text="Setting up your app-data repo…" />
         ) : authAvailable && auth ? (
           <>
-            <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b>. Pick the repo for your data:</p>
-            <div className="repolist">
-              {repos.map((r) => <button key={r.id} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}</button>)}
-              {!repos.length && <p className="muted" style={{ margin: 0 }}>No repos yet. Create one with New{installUrl() ? ' or add one below' : ''}.</p>}
-            </div>
+            <p style={{ margin: '0 0 4px' }}>Signed in as <b>{auth.login}</b><br /><b>Next: choose a repo for your data.</b></p>
+            {reposLoading && <Waiting text="Loading your repos…" />}
+            {!reposLoading && repos && repos.length > 0 && (
+              <div className="repolist">
+                {repos.map((r) => <button key={r.id} className="btn" onClick={() => connectRepo(r)}><Ic n="folder" size={18} /> {r.full}<span className="selchip"><Ic n="plus" size={16} /> Select</span></button>)}
+              </div>
+            )}
+            {!reposLoading && repos && repos.length === 0 && !repoMsg && <p className="muted" style={{ margin: 0 }}>No repos yet. Press New to create one.</p>}
             <div className="actgrid">
               {installUrl() && <a className="btn" href={installUrl()!} onClick={rememberReturn} target="_blank" rel="noreferrer"><Ic n="plus" size={18} /> Add existing</a>}
               <button className="btn" disabled={creating} onClick={() => void makeRepo()}><Ic n="plus" size={18} /> New</button>
               <button className="btn danger" onClick={() => { void clearAuth().then(() => setAuth(null)); }}><Ic n="signout" size={18} /> Sign out</button>
             </div>
-            {repoMsg && <p className="muted" style={{ fontSize: 13 }}>{repoMsg}</p>}
+            {repoMsg && <p className="err" role="alert" style={{ fontSize: 13 }}>{repoMsg}</p>}
           </>
         ) : null}
       </Sec>

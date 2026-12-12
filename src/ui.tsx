@@ -170,3 +170,8 @@ export function ProjChip({ s, id }: { s: State; id?: Id }) {
   if (!id || !s.projects[id] || s.projects[id]!.deleted) return null;
   return <span className="pp" style={{ '--c': cvar(projColor(s, id)) } as React.CSSProperties}><ProjIcon s={s} id={id} size={14} />{projName(s, id)}</span>;
 }
+
+/** A spinner and a message while a slow step runs. Same look in every app that signs in to a git host. */
+export function Waiting({ text }: { text: string }) {
+  return <div className="wait" role="status"><span className="spinner" aria-hidden="true" />{text}</div>;
+}
