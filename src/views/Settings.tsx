@@ -63,7 +63,7 @@ export function Settings() {
       });
       const list = await listRepos();
       setRepos(list);
-      const ready = list.find((r) => r.id === made.id);
+      const ready = list.find((r) => r.id === made.id) ?? (made.provider === 'github' ? undefined : made); // GitLab and Codeberg need no install step, and a new repo can be missing from the list for a moment
       if (!ready) { setRepoMsg(`Created ${made.full}, but the app cannot reach it yet.${installUrl() ? ' Tap Add existing and select it.' : ''}`); return; }
       setRepoMsg('');
       connectRepo(ready);
