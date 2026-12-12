@@ -22,3 +22,7 @@ Uses the GitHub sign-in (the GitHub App needs read access to Issues and Pull req
 npm install && npm run dev      # /#/tasks, add ?demo for sample data
 npm test && npm run build
 ```
+
+## When it syncs
+
+You never need to press Sync. The app syncs about 1.5 seconds after an edit, when you return to the app or window, when the connection comes back, and every 30 seconds while it is open. A failed sync is retried the same way.
