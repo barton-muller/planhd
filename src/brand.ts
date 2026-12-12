@@ -8,7 +8,7 @@ export const BRAND = {
   auth: {
     clientId: (import.meta.env?.VITE_GH_CLIENT_ID as string | undefined) || 'Iv23li69aGBxYokv1i8f',
     relay: (import.meta.env?.VITE_GH_RELAY as string | undefined) || 'https://pages-storage-active.barton-fna.workers.dev',
-    appSlug: (import.meta.env?.VITE_GH_APP_SLUG as string | undefined) || 'pages-storage-bm',
+    appSlug: (import.meta.env?.VITE_GH_APP_SLUG as string | undefined) || 'git-as-backendbm',
     gitlab: 'ffcb956a1702528e0e6c21af6a4d744822ad3d4ff91677bb9919436dec61a263', // public OAuth app IDs for GitLab and Codeberg, no secret; empty turns the button off
     codeberg: '9eaa1081-32a6-4969-8ffd-c4e69daa65e2',
   },
