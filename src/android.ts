@@ -6,6 +6,7 @@ interface Bridge { postMessage(m: string): void; onmessage: ((e: { data: string 
 const bridge = () => (window as unknown as { PlanHDBridge?: Bridge }).PlanHDBridge;
 export const hasWidget = () => !!bridge();
 
+export interface NotifStatus { granted: boolean; enabled: boolean; sdk: number }
 export type WidgetAction =
   | { t: 'start'; id: Id; ts: number } | { t: 'stop'; ts: number } | { t: 'done'; id: Id; ts: number }
   | { t: 'add'; title: string; ts: number; prio?: number; project?: Id; due?: string; est?: number; today?: boolean }
@@ -52,6 +53,7 @@ export function publish(s: State, nowTs: number) {
 
 // One handler for everything the app sends back: the widget actions (a list) and Google answers (an object).
 let onActions: ((a: WidgetAction[]) => void) | null = null;
+let pendingNotif: ((s: NotifStatus) => void) | null = null;
 let pendingInfo: ((s: string) => void) | null = null;
 let pendingGoogle: { ok(t: string): void; fail(e: Error): void } | null = null;
 function listen() {
@@ -63,6 +65,10 @@ function listen() {
       if (Array.isArray(m)) {
         const list = (m as WidgetAction[]).filter((a) => a && typeof a.ts === 'number').sort((x, y) => x.ts - y.ts);
         if (list.length) onActions?.(list);
+      } else if (m && typeof m === 'object' && (m as { t?: string }).t === 'notif') {
+        const n = m as { granted?: boolean; enabled?: boolean; sdk?: number };
+        pendingNotif?.({ granted: !!n.granted, enabled: !!n.enabled, sdk: n.sdk ?? 0 });
+        pendingNotif = null;
       } else if (m && typeof m === 'object' && (m as { t?: string }).t === 'info') {
         pendingInfo?.(String((m as { shell?: string }).shell ?? ''));
         pendingInfo = null;
@@ -113,3 +119,16 @@ export async function shellBuild(): Promise<string | null> {
   if (!invoke) return null;
   try { return await invoke('shell_build'); } catch { return null; }
 }
+
+// Whether the Android app may show notifications (the running-timer notification is one). Null outside the Android app.
+export function notificationStatus(): Promise<NotifStatus | null> {
+  const b = bridge();
+  if (!b) return Promise.resolve(null);
+  listen();
+  return new Promise((ok) => {
+    pendingNotif = ok;
+    b.postMessage(JSON.stringify({ t: 'notif' }));
+    setTimeout(() => { if (pendingNotif === ok) { pendingNotif = null; ok(null as unknown as NotifStatus); } }, 3000);
+  });
+}
+export const askNotifications = () => bridge()?.postMessage(JSON.stringify({ t: 'notif-ask' }));

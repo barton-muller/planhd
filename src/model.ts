@@ -16,8 +16,10 @@ export interface Task extends Rec {
   created?: number;   // epoch ms; the tie-break after the due date
   repeat?: Repeat;    // finishing it makes the next one
 }
-export type Repeat = 'day' | 'weekday' | 'week' | 'month' | 'year';
-export const REPEATS: Repeat[] = ['day', 'weekday', 'week', 'month', 'year'];
+export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
+export const REPEAT_UNITS: RepeatUnit[] = ['day', 'week', 'month', 'year'];
+export interface Repeat { every: number; unit: RepeatUnit }
+export const describeRepeat = (r: Repeat) => (r.every === 1 ? `Every ${r.unit}` : `Every ${r.every} ${r.unit}s`);
 // Settings that follow you to your other devices (the rest, such as sign-ins, stay on the device).
 export interface Prefs { team?: 'mouse' | 'fox'; dayStart?: number; dayEnd?: number; mirror?: boolean; cals?: string[] }
 export interface Box extends Rec { task: Id; start: number; end: number; gcal?: { cal: string; id: string } }
@@ -64,15 +66,12 @@ export const addDays = (k: string, n: number) => {
   return dateKey(d);
 };
 // The date of the next occurrence of a repeating task, after `from`.
-export function nextDue(from: string, repeat: Repeat): string {
+export function nextDue(from: string, r: Repeat): string {
+  if (r.unit === 'day') return addDays(from, r.every);
+  if (r.unit === 'week') return addDays(from, 7 * r.every);
   const d = keyToDate(from);
-  if (repeat === 'day') return addDays(from, 1);
-  if (repeat === 'week') return addDays(from, 7);
-  if (repeat === 'weekday') { let k = addDays(from, 1); while ([0, 6].includes(keyToDate(k).getDay())) k = addDays(k, 1); return k; }
-  const months = repeat === 'month' ? 1 : 12;
-  const day = d.getDate();
-  const n = new Date(d.getFullYear(), d.getMonth() + months, 1);
-  n.setDate(Math.min(day, new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate()));   // 31 Jan + 1 month is the end of February
+  const n = new Date(d.getFullYear(), d.getMonth() + r.every * (r.unit === 'month' ? 1 : 12), 1);
+  n.setDate(Math.min(d.getDate(), new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate()));   // 31 Jan + 1 month is the end of February
   return dateKey(n);
 }
 export const dayStart = (k: string) => keyToDate(k).getTime();
@@ -158,11 +157,17 @@ const optNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v 
 const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
 const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const optDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+// Older data stored the repeat as a word.
+const cleanRepeat = (v: unknown): Repeat | undefined => {
+  if (typeof v === 'string') return ({ day: { every: 1, unit: 'day' }, weekday: { every: 1, unit: 'day' }, week: { every: 1, unit: 'week' }, month: { every: 1, unit: 'month' }, year: { every: 1, unit: 'year' } } as Record<string, Repeat>)[v];
+  if (isObj(v) && REPEAT_UNITS.includes(v.unit as RepeatUnit) && typeof v.every === 'number' && Number.isInteger(v.every) && v.every >= 1 && v.every <= 999) return { every: v.every, unit: v.unit as RepeatUnit };
+  return undefined;
+};
 const FIX: { [K in Coll]: (r: Record<string, unknown>) => Omit<Colls[K], keyof Rec> } = {
   projects: (r) => ({ name: str(r.name, 'Project'), color: COLORS.includes(r.color as Color) ? (r.color as Color) : 'base' }),
   tasks: (r) => ({
     title: str(r.title, '(untitled)'), notes: optStr(r.notes), prio: ([0, 1, 2, 3].includes(r.prio as number) ? r.prio : 0) as Prio, due: optDate(r.due), project: optStr(r.project),
-    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created), repeat: REPEATS.includes(r.repeat as Repeat) ? (r.repeat as Repeat) : undefined,
+    est: optNum(r.est), today: optDate(r.today), done: optNum(r.done), parent: optStr(r.parent), order: optNum(r.order), created: optNum(r.created), repeat: cleanRepeat(r.repeat),
     source: isObj(r.source) && (r.source.kind === 'mail' || r.source.kind === 'github') ? { kind: r.source.kind, ref: str(r.source.ref), url: optStr(r.source.url) } : undefined,
   }),
   boxes: (r) => ({ task: str(r.task), start: num(r.start), end: num(r.end), gcal: isObj(r.gcal) ? { cal: str(r.gcal.cal), id: str(r.gcal.id) } : undefined }),

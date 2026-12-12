@@ -24,6 +24,8 @@ const P = {
   chevd: <path d="m6 9 6 6 6-6" />,
   mail: <><g transform="scale(.5)" strokeWidth="3.6"><rect x="5" y="9" width="38" height="29" rx="3" /><path d="M6 11 L24 27 L42 11" /><circle cx="17.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><circle cx="30.5" cy="15" r="2.5" fill="currentColor" stroke="none" /><path d="M18.5 21.8 L29.5 21.8 L24 28.5 Z" fill="currentColor" stroke="none" /></g></>,
   pr: <><circle cx="6" cy="6" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M6 8.2v7.6M18 15.8V10a3 3 0 0 0-3-3h-3" /></>,
+  undo: <><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>,
+  redo: <><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>,
   refresh: <><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5V13M12 16.5h.01" /></>,
   cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.2 4.2 0 0 1-.5 8.5z" />,

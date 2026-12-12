@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { PRIO_LABEL, dateKey, dur, liveList, type Entry, type Prio, type Task } from '../model';
+import { PRIO_LABEL, dateKey, dur, liveList, type Entry, type Prio, type Repeat, type Task } from '../model';
 import { Ic } from '../icons';
-import { DatePick, IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
+import { IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
 import { Est } from './TaskForm';
+import { WhenPick } from './When';
 
 export function TimerBar() {
   const { s, start, stop, put } = useStore();
@@ -14,6 +15,7 @@ export function TimerBar() {
   const [project, setProject] = useState<string | undefined>();
   const [prio, setPrio] = useState<Prio>(0);
   const [due, setDue] = useState<string | undefined>();
+  const [repeat, setRepeat] = useState<Repeat | undefined>();
   const [est, setEst] = useState<number | undefined>();
   const [flag, setFlag] = useState(false);
   const [open, setOpen] = useState(false);
@@ -67,12 +69,12 @@ export function TimerBar() {
       </div>
     );
   }
-  const reset = () => { setText(''); setProject(undefined); setPrio(0); setDue(undefined); setEst(undefined); setFlag(false); setOpen(false); setHl(-1); (document.activeElement as HTMLElement | null)?.blur?.(); };
-  const options = open || !!text.trim() || prio > 0 || !!due || !!est || flag || !!project;
+  const reset = () => { setText(''); setProject(undefined); setPrio(0); setDue(undefined); setRepeat(undefined); setEst(undefined); setFlag(false); setOpen(false); setHl(-1); (document.activeElement as HTMLElement | null)?.blur?.(); };
+  const options = open || !!text.trim() || prio > 0 || !!due || !!repeat || !!est || flag || !!project;
   const again = (e: Entry) => { start({ desc: e.desc, project: e.project, task: e.task }); reset(); };
   const pick = (t: Task) => { start({ task: t.id, project: t.project, desc: t.title }); reset(); };
   const free = () => { start({ desc: text.trim(), project }); reset(); };
-  const addTask = () => { if (text.trim()) put('tasks', { title: text.trim(), prio, due, project, est, today: flag ? dateKey(Date.now()) : undefined }); reset(); };
+  const addTask = () => { if (text.trim()) put('tasks', { title: text.trim(), prio, due, repeat, project, est, today: flag ? dateKey(Date.now()) : undefined }); reset(); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHl((h) => Math.min(list.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHl((h) => Math.max(-1, h - 1)); }
@@ -90,7 +92,7 @@ export function TimerBar() {
       {options && (
         <div className="copts">
           <PrioPick value={prio} onChange={setPrio} side={wide ? 'down' : 'up'} />
-          <DatePick value={due} onChange={setDue} />
+          <WhenPick due={due} repeat={repeat} onChange={(w) => { setDue(w.due); setRepeat(w.repeat); }} />
           <ProjectPick s={s} value={project} onChange={setProject} side={wide ? 'down' : 'up'} />
           <Est value={est} onChange={setEst} />
           <IconBtn n="today" label="Do today" on={flag} onClick={() => setFlag(!flag)} />
