@@ -13,7 +13,7 @@ Vite + React 19 + TypeScript PWA, deployed to GitHub Pages from `main`. Data mod
 
 ## Built from md3-git-app-starter
 
-`starter.json` lists the files that come from the [starter](https://github.com/barton-muller/md3-git-app-starter). Do not edit managed files; `.starter-ignore` names the ones PlanHD keeps its own copy of, with the reason. Update with `npm run sync-starter`, check with `npm run check:starter`. `.starter.json` skips the checks for the native shell and release pipeline, which have not moved to the starter yet (see `TODO.md`).
+`starter.json` lists the files that come from the [starter](https://github.com/barton-muller/md3-git-app-starter). Do not edit managed files; `.starter-ignore` names the ones PlanHD keeps its own copy of, with the reason. Update with `npm run sync-starter`, check with `npm run check:starter`. Releases: raise `version` in `package.json` (`docs/APPS.md`).
 
 - UI is mtrl components plus `--mtrl-sys-*` tokens. Register each component and its CSS in `src/main.tsx` (settings-only ones in `src/views/Settings.tsx`, which is loaded when first opened). `src/shell.css` is the starter's; overrides go in `src/styles.css`.
 - Icons are Material Symbols, listed in `src/icons.ts`; the face icons for navigation are in `src/brand/faces.ts`.

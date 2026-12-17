@@ -50,7 +50,7 @@ export function Settings() {
   const file = useRef<HTMLInputElement>(null);
   const [gid, setGid] = useState(G.clientId());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
-  const [msg, setMsg] = useState(() => { const m = ssGet('google-error') ?? ''; ssSet('google-error', ''); return m; });
+  const [msg, setMsg] = useState('');
   const [aiMsg, setAiMsg] = useState('');
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());

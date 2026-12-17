@@ -5,7 +5,7 @@ Gmail, Google Calendar, GitHub (browser, token) --> PlanHD (React, IndexedDB, lo
                                                         | syncState(): merge + one commit
                                                         v
                                            git-as-backend --> private repo, folder planhd/
-Tauri shell (Android, macOS) wraps the same site
+Tauri shell (Android, macOS) packs the same web build
 ```
 
 ## Code map
@@ -40,7 +40,7 @@ Hour height 52 px (24 to 160 by pinch), snap 15 minutes, whole 24 hours with wor
 - **CSP** (meta tag in the build): scripts from the site and Google's sign-in script only; connections to GitHub, the relay and Google APIs only; no frames except Google's, no objects, no base tag.
 - **Tokens:** the GitHub sign-in token and the Google access token are kept in browser storage (Google's in `sessionStorage`, one hour). A token pasted by hand is kept in `localStorage`. Anything that can run script on the origin can read them. Open risk: `barton-muller.github.io` is one origin shared by several apps; a custom domain would isolate them.
 - **Mail:** bodies are fetched on open, parsed inertly and kept in component state only. Header lines of what is in the inbox are cached on the device in IndexedDB, never synced; an entry goes when the message leaves the inbox or is handled, and all of it on Google sign-out.
-- **Shells:** the Tauri shell loads the site remotely with no native permissions.
+- **Shells:** the apps run their own copy of the web build. The page may use Tauri's core, open links and listen on a local address for sign-in. The Android widget channel accepts only the app's own page. The browser-only service worker is off.
 - **CI:** third-party actions are used by version tag, not commit hash.
 
 ## Tests (`npm test`)

@@ -1,35 +1,37 @@
 [package]
-name = "planhd"
+name = "app"
 version = "0.1.0"
-description = "PlanHD: tasks, time and inbox in one calm day"
-edition = "2021"
-rust-version = "1.77"
+description = "A Tauri App"
+authors = ["you"]
+license = ""
+repository = ""
+edition = "2024"
+rust-version = "1.92"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-name = "planhd_lib"
+name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-log = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-oauth = "2"
 
+# Desktop only: the quick-add shortcut and Google sign-in through the system browser (src/google.rs).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
 ureq = { version = "2", features = ["json"] }
 url = "2"
 sha2 = "0.10"
 base64 = "0.22"
 rand = "0.8"
 open = "5"
-
-# Smaller, faster release builds (the shell only wraps a web view, so there is little code to optimise for speed).
-[profile.release]
-opt-level = "s"
-lto = true
-codegen-units = 1
-strip = true
-panic = "abort"

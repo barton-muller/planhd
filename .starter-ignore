@@ -5,22 +5,16 @@ src/syncCore.ts
 src/storage.ts
 # Sign-in also finishes the extra inbox accounts and shows a "Signing in" notice.
 src/auth.ts
-# The shell version comes from PlanHD's own shell bridge, not the Tauri API (the shell loads the live site with no permissions).
-src/about.ts
 # The CSP needs Google's sign-in script, frame and APIs; the starter's config cannot add script or frame hosts.
 vite.config.ts
 # Passes VITE_GOOGLE_CLIENT_ID and skips docs-only pushes.
 .github/workflows/deploy.yml
-# The Android and Mac shell still loads the live site and is built by app.yml. Moving to release.yml would change its web origin.
+# Release: also passes the Google client settings into the build.
 .github/workflows/release.yml
-src-tauri/**
-scripts/setup-release.sh
-scripts/check-tauri.mjs
-scripts/check-android.mjs
-package.json#scripts.test:tauri
-package.json#scripts.test:android
-package.json#dependencies.@tauri-apps/plugin-opener
-package.json#dependencies.@fabianlars/tauri-plugin-oauth
+# Android project: PlanHD's widget, notification and Google sign-in need their own activity and dependencies.
+src-tauri/gen/android/app/src/main/java/{id}/MainActivity.kt
+src-tauri/gen/android/app/src/main/java/io/github/bartonmuller/planhd/MainActivity.kt
+src-tauri/gen/android/app/build.gradle.kts
 # No sharing add-on (gacb). src/views/gacb/ShareSteps.tsx is an empty stand-in that the managed sync steps import.
 src/gacb.ts
 src/views/gacb/**

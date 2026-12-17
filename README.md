@@ -29,7 +29,8 @@ PlanHD keeps your tasks, your time and your inbox in one place, for planning a d
 ## Install
 
 - **Phone or computer:** open the link above and use the browser's *Install app* (Safari: *Share*, *Add to Home Screen*). It works offline.
-- **Android app and Mac app:** built by CI, see [Android and macOS apps](docs/APPS.md). The Android app updates through Obtainium.
+- **Android app:** download the APK from [Releases](https://github.com/barton-muller/planhd/releases/latest), or follow the repo in Obtainium.
+- **Mac app** (Apple silicon): download the DMG from Releases. First open: `xattr -dr com.apple.quarantine /Applications/PlanHD.app`, or right-click, Open. More on [the apps](docs/APPS.md).
 
 Try it first with sample data: add `?demo` to the address. Demo data is never saved or synced.
 
@@ -81,7 +82,7 @@ npm run build
 | `src/views/` | Tasks, Plan (day), Triage, MailView, Stats, Settings, TimerBar |
 | `src/brand.ts`, `src/brand/`, `src/icons.ts` | Name, mascot and the face icons |
 | `starter.json`, `.starter.json` | Which files come from the app starter; `npm run sync-starter` updates them |
-| `src-tauri/` | Android and macOS shell, built by `.github/workflows/app.yml` |
+| `src-tauri/` | Android and macOS shell, released by `.github/workflows/release.yml` |
 | `data-template/` | Starter files written once into the data folder for AI agents |
 | `scripts/` | Tests, icon and screenshot generators, usage log |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [setup](docs/SETUP.md), [apps](docs/APPS.md), [design](docs/DESIGN.md), [AI usage](docs/USAGE.md) |
