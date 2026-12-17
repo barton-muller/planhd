@@ -29,7 +29,7 @@ tauri-plugin-oauth = "2"
 # Desktop only: the quick-add shortcut and Google sign-in through the system browser (src/google.rs).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
-ureq = { version = "2", features = ["json"] }
+ureq = { version = "3", features = ["json"] }
 url = "2"
 sha2 = "0.10"
 base64 = "0.22"
