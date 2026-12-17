@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { addDays, dateKey, safeUrl, withTime } from '../model';
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
-import { IconBtn, Tip, useUi } from '../ui';
+import { IconBtn, Tip, useUi } from '../controls';
 import * as G from '../google';
 import { listGithub, type GhItem } from '../github';
 import { accounts } from '../inbox';

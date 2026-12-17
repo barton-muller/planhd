@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE } from 'react';
 import { useStore } from '../store';
 import { addDays, dateKey, dayEnd, dayStart, dur, durShort, hm, keyToDate, liveList, withTime, type Box, type Entry, type Id } from '../model';
-import { Ic } from '../icons';
-import { IconBtn, ProjectPick, Sheet, Tip, cvar, projColor, useNow, useUi } from '../ui';
+import { Ic, icon, svgOf } from '../icons';
+import { IconBtn, ProjectPick, Sheet, Tip, cvar, projColor, useNow, useUi } from '../controls';
 import * as G from '../google';
 import { get, lsGet, lsSet, set } from '../storage';
 
@@ -392,9 +392,9 @@ export function Plan() {
           {times(selBox.start, selBox.end, (t) => saveBox(selBox.id, { start: t, end: Math.max(selBox.end - selBox.start + t, t + 15 * 60000) }), (t) => { if (t > selBox.start) saveBox(selBox.id, { end: t }); },
             <button className="ib big rec" aria-label="Track now" title="Track now" onClick={() => { start({ task: selBox.task, project: s.tasks[selBox.task]?.project, desc: taskTitle(selBox.task) }); close(); }}><Ic n="play" size={20} /></button>)}
           <div className="actgrid">
-            <button className="btn" onClick={() => copyToTracked({ start: selBox.start, end: selBox.end, desc: taskTitle(selBox.task), task: selBox.task, project: s.tasks[selBox.task]?.project })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
-            <button className="btn" onClick={() => { put('tasks', { id: selBox.task, done: Date.now() }); close(); }}><Ic n="check" size={18} /> Mark done</button>
-            <button className="btn danger" onClick={() => dropBox(selBox.id)}><Ic n="trash" size={18} /> Remove</button>
+            <m-button variant="outlined" icon={icon('more_time')} onClick={() => copyToTracked({ start: selBox.start, end: selBox.end, desc: taskTitle(selBox.task), task: selBox.task, project: s.tasks[selBox.task]?.project })}>Copy to tracked</m-button>
+            <m-button variant="outlined" icon={icon('check')} onClick={() => { put('tasks', { id: selBox.task, done: Date.now() }); close(); }}>Mark done</m-button>
+            <m-button variant="outlined" class="danger" icon={icon('delete')} onClick={() => dropBox(selBox.id)}>Remove</m-button>
           </div>
         </Sheet>
       )}
@@ -411,15 +411,15 @@ export function Plan() {
           </div>
           <p className="muted num" style={{ margin: '0 0 2px', fontSize: 13 }}>{dur(selEntry.end - selEntry.start)}</p>
           <div className="actgrid">
-            <button className="btn rec wide" onClick={() => { start({ desc: selEntry.desc, project: selEntry.project, task: selEntry.task }); close(); }}><Ic n="play" size={16} /> Continue this</button>
-            <button className="btn danger wide" onClick={() => { remove('entries', selEntry.id); close(); }}><Ic n="trash" size={18} /> Delete entry</button>
+            <m-button variant="filled" class="rec wide" icon={svgOf('play', 18)} onClick={() => { start({ desc: selEntry.desc, project: selEntry.project, task: selEntry.task }); close(); }}>Continue this</m-button>
+            <m-button variant="outlined" class="danger wide" icon={icon('delete')} onClick={() => { remove('entries', selEntry.id); close(); }}>Delete entry</m-button>
           </div>
         </Sheet>
       )}
       {sel?.kind === 'run' && run && (
         <Sheet title="Running timer" onClose={close}>
           <div className="row"><b style={{ flex: 1 }}>{run.desc || 'Running'}</b><span className="muted num">{dur(now - run.start)}</span><IconBtn n="x" label="Close" onClick={close} /></div>
-          <div className="actgrid"><button className="btn danger wide" onClick={() => { stop(); close(); }}><Ic n="stop" size={16} /> Stop timer</button></div>
+          <div className="actgrid"><m-button variant="outlined" class="danger wide" icon={svgOf('stop', 18)} onClick={() => { stop(); close(); }}>Stop timer</m-button></div>
         </Sheet>
       )}
       {selEvent && (
@@ -429,8 +429,8 @@ export function Plan() {
             <button className="ib big rec" aria-label="Track now" title="Track now" onClick={() => { start({ project: evProject(selEvent), desc: selEvent.title }); close(); }}><Ic n="play" size={20} /></button>)}
           <p className="muted" style={{ margin: '0 0 2px', fontSize: 12.5 }}>The project also applies to future events with this name.</p>
           <div className="actgrid">
-            <button className="btn" onClick={() => copyToPlan(selEvent)}><Ic n="calplus" size={18} /> Copy to plan</button>
-            <button className="btn" onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}><Ic n="clockplus" size={18} /> Copy to tracked</button>
+            <m-button variant="outlined" icon={icon('calendar_add_on')} onClick={() => copyToPlan(selEvent)}>Copy to plan</m-button>
+            <m-button variant="outlined" icon={icon('more_time')} onClick={() => copyToTracked({ start: selEvent.start, end: selEvent.end, desc: selEvent.title, project: evProject(selEvent) })}>Copy to tracked</m-button>
           </div>
         </Sheet>
       )}

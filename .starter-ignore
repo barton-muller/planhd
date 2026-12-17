@@ -1,0 +1,34 @@
+# Managed starter files PlanHD keeps its own version of. Why, per group (see AGENTS.md):
+# Data folder format (data.json, time/, done/), agent files and retry rules differ from the starter's one-file-per-kind sync.
+src/sync.ts
+src/syncCore.ts
+src/storage.ts
+# Sign-in also finishes the extra inbox accounts and shows a "Signing in" notice.
+src/auth.ts
+# The shell version comes from PlanHD's own shell bridge, not the Tauri API (the shell loads the live site with no permissions).
+src/about.ts
+# The CSP needs Google's sign-in script, frame and APIs; the starter's config cannot add script or frame hosts.
+vite.config.ts
+# Passes VITE_GOOGLE_CLIENT_ID and skips docs-only pushes.
+.github/workflows/deploy.yml
+# The Android and Mac shell still loads the live site and is built by app.yml. Moving to release.yml would change its web origin.
+.github/workflows/release.yml
+src-tauri/**
+scripts/setup-release.sh
+scripts/check-tauri.mjs
+scripts/check-android.mjs
+package.json#scripts.test:tauri
+package.json#scripts.test:android
+package.json#dependencies.@tauri-apps/plugin-opener
+package.json#dependencies.@fabianlars/tauri-plugin-oauth
+# No sharing add-on (gacb). src/views/gacb/ShareSteps.tsx is an empty stand-in that the managed sync steps import.
+src/gacb.ts
+src/views/gacb/**
+scripts/check-gacb.mjs
+package.json#scripts.test:gacb
+# No local http host test build.
+playwright.host.config.ts
+package.json#scripts.test:ui:host
+# The badge counts the workspace the project is developed in (see README), so it names that project.
+package.json#scripts.badge
+package.json#scripts.usage

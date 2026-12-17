@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createSignIn } from 'git-as-backend/signin-ui';
 import { HostIcon } from '../icons';
-import { IconBtn, Sheet } from '../ui';
+import { IconBtn, Sheet } from '../controls';
 import { providers } from '../auth';
 import { BRAND } from '../brand';
 import { accounts, addToken, hiddenStorageAccount, hostLabel, removeAccount, restoreStorageAccount, serverOf, startInboxSignIn, type Acct, type Host } from '../inbox';

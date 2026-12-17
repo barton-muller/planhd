@@ -17,7 +17,8 @@ Tauri shell (Android, macOS) wraps the same site
 | `src/store.tsx` | State in a ref, saved to IndexedDB 300 ms after a change and when the page is hidden, autosync 4 s after a change, on focus and on start; a change during a sync triggers another. |
 | `src/google.ts` | Google Identity Services token (one sign-in shared by parallel calls), Calendar read and write, Gmail headers, bodies on open, send, trash, archive. |
 | `src/github.ts`, `src/auth.ts` | GitHub inbox search; GitHub sign-in wiring. |
-| `src/views/` | Tasks, Plan, Triage, MailView, SwipeRow, Stats, Settings, TimerBar, TaskForm. |
+| `src/views/` | Tasks, Plan, Triage, MailView, SwipeRow, Stats, Settings, TimerBar, TaskForm. `connect/` and `settings/` come from the app starter. |
+| `src/AppShell.tsx`, `src/shell.css`, `src/theme.ts` | From the app starter: layout and appearance. `starter.json` lists all such files. |
 
 ## Data model
 `Project {name,color}`, `Task {title,prio 0-3,due,project,est,today,done,parent,source,notes}`, `Box {task,start,end,gcal}` (planned), `Entry {start,end,desc,task,project}` (tracked), `Triage {decision,until,task}`, `EvMeta {project}` (project for a calendar event), `Running {start,desc,task,project}`. Every record has `id`, `updatedAt` (epoch ms) and optional `deleted`.
@@ -44,4 +45,5 @@ Hour height 52 px (24 to 160 by pinch), snap 15 minutes, whole 24 hours with wor
 
 ## Tests (`npm test`)
 Merge and ties, validation of bad data, id uniqueness, file round trip and sharding, ordering, timer, stats across midnight, triage pruning, link filtering, and sync over a memory store (two devices converge, no write when unchanged, concurrent commit retried, brief 5xx retried).
-Not covered: UI interaction (checked by hand with Playwright in demo mode), Google and GitHub network calls, the real repo, the Tauri shells on a device.
+Browser tests (`npm run test:ui`, phone and laptop): composer, repeat, undo, CSV, inbox sources, drag to nest and reorder, filters, copy to plan. `npm run test:host` syncs against a real local Gitea.
+Not covered: Google and GitHub network calls, the Tauri shells on a device.

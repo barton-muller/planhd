@@ -47,6 +47,10 @@ Running log of choices and why. Change an entry when a decision changes.
 3. Mac bridge for Outlook (work) and IMAP.
 4. GitLab: deferred until the host and its CORS and token policy are known.
 
+## App starter (December 2026)
+- **Built on md3-git-app-starter:** one layout and one set of sync, appearance and test conventions across apps. Data model, files in the repo and storage keys did not change, so an existing install keeps its data.
+- **Kept from PlanHD:** its sync loop, store, Google and GitHub code, mascot, face icons, Flexoki colours, and the Android and Mac shell with its `app.yml` pipeline. Moving the shell to the starter's release pipeline would bundle the web files and change the app's origin, which drops on-device data that is not synced.
+
 ## Open questions
 - Will an institution mandate new Outlook, which has no scripting interface?
 - Can a free Apple ID sign a macOS app with an app group (for a real widget)? Unverified.

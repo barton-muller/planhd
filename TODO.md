@@ -3,6 +3,8 @@
 Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[~]` built but not yet tried on a real device, `[x]` done. Newest news at the bottom.
 
 ## Needs you
+- [~] The app now uses the app starter's layout (branch `starter-rewrite`). Look at it on the phone and laptop before it goes to `main`.
+- [ ] Should the Android and Mac apps move to the starter's release pipeline? They would then carry the web files, on a new origin: data not yet synced on a device would be lost, and sign-in callbacks change.
 - [ ] **Timer notification not seen yet.** It appears while a timer is running, if Android allows notifications for PlanHD. Settings now shows the status and an "Allow notifications" button. Check there first, then start a timer and pull down the shade.
 - [~] Try on the phone: timer notification, widget quick-add sheet, subtask drag, filter pills, composer and keyboard, repeating tasks and undo.
 - [~] Try the Mac app: shortcut (`Cmd+Shift+Space`), browser sign-in (needs the `GOOGLE_DESKTOP_CLIENT_SECRET` secret, which is set).
@@ -16,7 +18,6 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - [ ] Suggested time entries from phone and computer usage (accepted by you, never automatic).
 - [ ] First-run walkthrough.
 - [ ] Tags on tasks (projects cover most of it for now).
-- [ ] Add the browser checks (`npm run test:ui`) to CI; they need a Chromium download, so they run locally for now.
 - [ ] Unit tests for the Kotlin side (widget model, bridge messages).
 - [ ] `npm audit`: 4 moderate findings in `minimatch`, pulled in by the PWA build tooling (dev only, nothing shipped). Fix when `vite-plugin-pwa` 1.x is safe to take.
 - [ ] Pin third-party GitHub Actions by commit hash (Dependabot keeps them current).
@@ -34,6 +35,7 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - Search across tasks, per-task statistics, keyboard-only reordering, a Play Store listing, a GIF in the README. Promotion of git-as-backend and PlanHD is handled separately.
 
 ## Done
+- 2026-12-17: rebuilt on md3-git-app-starter with a Material 3 layout; same data format and behaviour (compared action by action against the old build). Settings gained Appearance (themes, contrast) and About; sync uses the starter's connect steps (sign out no longer asks to confirm). Fixed on the way: on a wide window the three columns did not scroll. Browser checks moved to `tests/` and run in CI on pull requests and branch pushes.
 - 2026-12-12: inbox sources redone in the style of the sync sign-in: + above a list of accounts (host mark, name, cross), the + opens the host sign-in buttons and a token form; GitHub, GitLab and Codeberg/Forgejo/Gitea items pooled; several tokens possible. (Earlier today's GitHub-only list is replaced.)
 - 2026-12-12: inbox redone: several GitHub accounts pooled (sync account listed automatically, extra ones by sign-in or token), Track now beside the times in the Day sheets, calendar options folded away, pull-down for which calendar planned blocks are copied into.
 - 2026-12-12: "Copy to plan" on a calendar entry in the Day view: makes a task and a planned block at the same time (not mirrored back to Google Calendar).

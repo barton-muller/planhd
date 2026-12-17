@@ -5,7 +5,8 @@ import type { State } from './model.ts';
 import { syncState as run } from './syncCore.ts';
 
 // provider is set when connected by sign-in (viaGitHub is the old form of provider 'github'); server is the host's origin, unset for GitHub.
-export interface SyncConfig { repo: string; branch: string; token: string; viaGitHub?: boolean; provider?: ProviderId; server?: string }
+// `kind` is only ever set by the starter's sharing add-on, which PlanHD does not include; the managed sync steps read it.
+export interface SyncConfig { kind?: 'gacb'; repo: string; branch: string; token: string; viaGitHub?: boolean; provider?: ProviderId; server?: string }
 
 export const providerOf = (c: SyncConfig | null) => c?.provider ?? (c?.viaGitHub ? 'github' as const : undefined);
 

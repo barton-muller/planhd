@@ -170,4 +170,4 @@ assert.equal(m.safeUrl('https://github.com/a/b/pull/1'), 'https://github.com/a/b
   const bad = { ...flaky, commit: async () => { throw new Error('GitHub 403: no permission'); } };
   await assert.rejects(() => syncState(bad, S({ tasks: { g: T('g', 6) } }), {}, 0), /403/);
 }
-console.log('model-check ok');
+console.log('check ok');

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from '../icons';
-import { IconBtn } from '../ui';
+import { IconBtn } from '../controls';
 import type { FullMail } from '../google';
 
 // Mail from HTML conversion arrives with runs of blank lines, odd spaces and invisible characters.

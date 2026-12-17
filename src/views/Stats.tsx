@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { addDays, dailyStats, dateKey, durShort, keyToDate, liveList } from '../model';
-import { cvar, useNow } from '../ui';
+import { cvar, useNow } from '../controls';
 
 const hours = (ms: number) => {
   const m = Math.round(ms / 60000);

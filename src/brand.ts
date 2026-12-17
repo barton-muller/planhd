@@ -1,5 +1,7 @@
 export const BRAND = {
   name: 'PlanHD',
+  short: 'PlanHD',
+  theme: 'baseline', // the mtrl theme styles.css turns into PlanHD's own (Flexoki) palette
   tagline: 'Tasks, time and inbox in one calm day. Your data in a git repo of your choice.',
   storage: 'planhd',
   folder: 'planhd',

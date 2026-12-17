@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { PRIO_LABEL, dateKey, dur, liveList, type Entry, type Prio, type Repeat, type Task } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../ui';
+import { IconBtn, PRIO_COLOR, PrioPick, ProjIcon, ProjectPick, cvar, projColor, projName, useNow, useUi } from '../controls';
 import { Est } from './TaskForm';
 import { WhenPick } from './When';
 
