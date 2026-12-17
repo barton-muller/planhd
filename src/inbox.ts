@@ -1,7 +1,7 @@
 import { createAuth, type ProviderId } from 'git-as-backend/auth';
 import { BRAND } from './brand';
 import { lsGet, lsSet, ssGet, ssSet } from './storage';
-import { freshAccess, loadAuth, rememberReturn } from './auth';
+import { freshAccess, loadAuth, rememberReturn, browserOptions } from './auth';
 
 // The git accounts whose review requests and assigned items fill the inbox, on GitHub, GitLab, and Codeberg or any Forgejo or Gitea server.
 // The account you sync with is listed on its own; more are added by signing in again (each kept apart from the sync sign-in) or with a token.
@@ -37,14 +37,18 @@ function migrate() {
 }
 
 // One sign-in object per added account, with its own storage, so several accounts never share a sign-in.
-const authFor = (slot: string) => createAuth({
-  name: `gh-inbox-${slot}`,
-  github: { clientId: BRAND.auth.clientId, relay: BRAND.auth.relay, appSlug: BRAND.auth.appSlug, cleanUrl: () => `${location.pathname}#/settings` },
-  gitlab: BRAND.auth.gitlab ? { clientId: BRAND.auth.gitlab } : undefined,
-  codeberg: BRAND.auth.codeberg ? { clientId: BRAND.auth.codeberg } : undefined,
-  redirectUri: location.origin === 'https://barton-muller.github.io' ? 'https://barton-muller.github.io/' : undefined,
-  cleanUrl: () => `${location.pathname}#/settings`,
-});
+const authFor = (slot: string) => {
+  const app = browserOptions((search) => finishInboxSignIn(search));
+  return createAuth({
+    name: `gh-inbox-${slot}`,
+    github: { clientId: BRAND.auth.clientId, relay: BRAND.auth.relay, appSlug: BRAND.auth.appSlug, cleanUrl: () => `${location.pathname}#/settings`, ...('redirectUri' in app ? { redirectUri: app.redirectUri } : {}) },
+    gitlab: BRAND.auth.gitlab ? { clientId: BRAND.auth.gitlab } : undefined,
+    codeberg: BRAND.auth.codeberg ? { clientId: BRAND.auth.codeberg } : undefined,
+    redirectUri: location.origin === 'https://barton-muller.github.io' ? 'https://barton-muller.github.io/' : undefined,
+    cleanUrl: () => `${location.pathname}#/settings`,
+    ...app,
+  });
+};
 
 export async function accounts(): Promise<Acct[]> {
   migrate();
@@ -110,12 +114,12 @@ export async function startInboxSignIn(host: Host) {
 }
 // True when the page was opened by returning from such a sign-in (so the sync sign-in must leave the address alone).
 export const inboxSignInPending = () => !!ssGet('inbox-pending');
-export async function finishInboxSignIn(): Promise<string> {
+export async function finishInboxSignIn(search?: string): Promise<string> {
   const { id, host } = JSON.parse(ssGet('inbox-pending') || '{}') as { id?: string; host?: Host };
   ssSet('inbox-pending', '');
   if (!id || !host) throw new Error('Sign-in was not started here. Try again.');
   const auth = authFor(id);
-  if (!(await auth.handleReturn())) throw new Error('The sign-in did not finish.');
+  if (!(await auth.handleReturn(search))) throw new Error('The sign-in did not finish.');
   const login = (await auth.login()) ?? '';
   if (await dupe(host, undefined, login)) { await auth.signOut().catch(() => {}); throw new Error(`${login} is already in the list.`); }
   save([...saved(), { id, source: 'signin', host, login }]);

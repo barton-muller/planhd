@@ -1,40 +1,60 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { defineDialog, defineList, defineRadios, defineSelect, defineTextField } from 'mtrl/elements';
+import 'mtrl/elements/css/dialog';
+import 'mtrl/elements/css/list';
+import 'mtrl/elements/css/radios';
+import 'mtrl/elements/css/select';
+import 'mtrl/elements/css/text-field';
 import { useStore } from '../store';
 import { COLORS, dateKey, hm, liveList, mergeState, sanitizeState, type Color } from '../model';
-import { GoogleMark, Ic, SwapIcon, type IconName } from '../icons';
-import { ColorPick, IconBtn, resetTips } from '../ui';
+import { Ic, icon, googleSvg } from '../icons';
+import { ColorPick, IconBtn, resetTips } from '../controls';
+import { Section } from '../ui';
+import { ConnectSteps } from './connect/ConnectSteps';
+import { useConnect } from './connect/useConnect';
+import { useEvent } from './connect/parts';
+import { About } from './settings/About';
+import { Appearance } from './settings/Appearance';
 import { Mascot, Wordmark } from '../brand/mascot';
-import { authAvailable, clearAuth, loadAuth, type AuthState, type RepoChoice } from '../auth';
-import { ConnectPanel } from './ConnectPanel';
-import { configured, connectWithToken, providerOf, type SyncConfig } from '../sync';
+import { configured } from '../sync';
 import { BRAND } from '../brand';
 import * as G from '../google';
 import { InboxSources } from './InboxSources';
 import { aiBrief } from '../aiBrief';
-import { askNotifications, hasWidget, notificationStatus, shellBuild, type NotifStatus } from '../android';
+import { askNotifications, hasWidget, notificationStatus, type NotifStatus } from '../android';
 import { ssGet, ssSet } from '../storage';
 
-function Sec({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+// Components only this page draws, so they are not part of the start-up download.
+[defineDialog, defineList, defineRadios, defineSelect, defineTextField].forEach((d) => d());
+
+// Custom elements report changes with their own events, which React does not wire up.
+function Toggle({ checked, onChange, children }: { checked: boolean; onChange: (on: boolean) => void; children: React.ReactNode }) {
+  const el = useRef<any>(null);
+  useEvent(el, 'change', (e) => onChange(!!e.target.checked));
+  return <m-checkbox ref={el} checked={checked || undefined}>{children}</m-checkbox>;
+}
+function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  const el = useRef<any>(null);
+  useEvent(el, 'change', (e) => onChange(e.target.value));
   return (
-    <section className="sec">
-      <div className="sec-head"><span className="ico"><Ic n={icon} size={20} /></span><h3>{title}</h3></div>
-      {children}
-    </section>
+    <m-select ref={el} label={label} value={value} key={options.map((o) => o[0]).join()}>
+      {options.map(([v, t]) => <m-select-option key={v} value={v}>{t}</m-select-option>)}
+    </m-select>
   );
 }
+const HOURS = (from: number): [string, string][] => Array.from({ length: 24 }, (_, i) => [String(i + from), `${String(i + from).padStart(2, '0')}:00`]);
 
 export function Settings() {
-  const { s, settings, setSettings, put, remove, sync, sync_, demo, replace } = useStore();
-  const [auth, setAuth] = useState<AuthState | null>(null);
+  const { s, settings, setSettings, put, remove, demo, replace, cfg, refreshAuth } = useStore();
+  const connect = useConnect();
+  const file = useRef<HTMLInputElement>(null);
   const [gid, setGid] = useState(G.clientId());
   const [cals, setCals] = useState<G.CalInfo[]>([]);
-  const [msg, setMsg] = useState(() => { const m = ssGet('google-error') ?? ''; ssSet('google-error', ''); return m; });
+  const [msg, setMsg] = useState('');
   const [aiMsg, setAiMsg] = useState('');
   const [connected, setConnected] = useState(G.wasConnected());
   const [gmail, setGmail] = useState(G.gmailOn());
-  const [shell, setShell] = useState<string | null>(null);
   const [notif, setNotif] = useState<NotifStatus | null>(null);
-  useEffect(() => { void shellBuild().then(setShell); }, []);
   useEffect(() => {
     if (!hasWidget()) return;
     const f = () => void notificationStatus().then(setNotif);
@@ -44,20 +64,10 @@ export function Settings() {
   }, []);
   const [signInErr] = useState(() => { const m = ssGet('signin-error') ?? ''; ssSet('signin-error', ''); return m; });
 
-  useEffect(() => {
-    loadAuth().then(setAuth).catch(() => {});
-  }, []);
+  // The header of the sync card shows who is signed in; read it again when the sign-in changes.
+  useEffect(() => { void refreshAuth(); }, [connect.state.login, refreshAuth]);
   useEffect(() => { if (connected && G.clientId()) G.listCalendars().then(setCals).catch((e) => setMsg(String(e.message ?? e))); }, [connected]);
 
-  const saveToken = (c: SyncConfig) => {
-    setSettings({ sync: c });
-    setTimeout(() => void sync(), 0);
-  };
-  const connectRepo = (r: RepoChoice) => {
-    setSettings({ sync: { repo: r.full, branch: r.branch, token: '', provider: r.provider, ...(r.provider === 'github' ? {} : { server: new URL(r.id).origin }) } });
-    setTimeout(() => void sync(), 0);
-  };
-  const state = sync_.busy ? 'syncing' : !sync_.msg ? 'idle' : sync_.msg.startsWith('Synced') ? 'ok' : 'error';
   const copyAi = async () => {
     const c = settings.sync;
     if (!c) return;
@@ -97,12 +107,12 @@ export function Settings() {
 
   return (
     <div className="set">
-      <section className="sec" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+      <section className="card who">
         <button type="button" className="mascot-btn" aria-label="PlanHD mascot" onClick={() => setSettings({ team: settings.team === 'mouse' ? 'fox' : 'mouse' })}><Mascot team={settings.team} size={64} animate /></button>
         <div><Wordmark size={26} /><div className="muted" style={{ fontSize: 13 }}>Tasks, time and inbox in one calm day.</div></div>
       </section>
 
-      <Sec icon="folder" title="Projects">
+      <Section title="Projects">
         {liveList(s.projects).sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
           <div key={p.id} className="prow">
             <ColorPick name={p.name} value={p.color} onChange={(color) => put('projects', { id: p.id, color })} />
@@ -111,61 +121,35 @@ export function Settings() {
           </div>
         ))}
         <IconBtn n="plus" label="New project" className="fill" onClick={() => put('projects', { name: 'New project', color: COLORS[liveList(s.projects).length % 8] as Color })} />
-      </Sec>
+      </Section>
 
-      <Sec icon="calendar" title="Working hours">
-        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>The calendar always shows the whole day, so nothing is hidden. Hours outside these are shaded and the day opens here. Pinch to zoom.</p>
-        <div className="row">
-          <label className="f" style={{ flex: 1 }}>From
-            <select value={settings.dayStart} onChange={(e) => { const v = Number(e.target.value); setSettings({ dayStart: v, dayEnd: Math.max(settings.dayEnd, v + 1) }); }}>
-              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
-            </select>
-          </label>
-          <label className="f" style={{ flex: 1 }}>To
-            <select value={settings.dayEnd} onChange={(e) => { const v = Number(e.target.value); setSettings({ dayEnd: v, dayStart: Math.min(settings.dayStart, v - 1) }); }}>
-              {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
-            </select>
-          </label>
+      <Section title="Working hours">
+        <p className="line">The calendar always shows the whole day, so nothing is hidden. Hours outside these are shaded and the day opens here. Pinch to zoom.</p>
+        <div className="pair">
+          <Select label="From" value={String(settings.dayStart)} options={HOURS(0)} onChange={(x) => { const v = Number(x); setSettings({ dayStart: v, dayEnd: Math.max(settings.dayEnd, v + 1) }); }} />
+          <Select label="To" value={String(settings.dayEnd)} options={HOURS(1)} onChange={(x) => { const v = Number(x); setSettings({ dayEnd: v, dayStart: Math.min(settings.dayStart, v - 1) }); }} />
         </div>
-      </Sec>
+      </Section>
 
-      <Sec icon="cloud" title="Sync data to a git repo">
-        <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>Your data is saved to a <b>private</b> repo you own on GitHub, GitLab or Codeberg, in the <code>{BRAND.folder}/</code> folder, so every device stays in step.</p>
-        {configured(settings.sync) ? (
+      <Section title="Sync data to a git repo">
+        <p className="line">Your data is saved to a <b>private</b> repo you own on GitHub, GitLab or Codeberg, in the <code>{BRAND.folder}/</code> folder, so every device stays in step.</p>
+        {signInErr && <p className="line err" role="alert">{signInErr}</p>}
+        <ConnectSteps c={connect} />
+        {configured(cfg) && !demo && (
           <>
-            <div className="syncsum">
-              <span className="ico"><Ic n="folder" size={22} /></span>
-              <div>
-                <div>Syncing with <b>{settings.sync.repo}</b></div>
-                {providerOf(settings.sync) && auth && <div className="muted" style={{ fontSize: 12.5 }}>Signed in as <b>{auth.login}</b></div>}
-              </div>
-            </div>
-            <p className={`status ${state}`} role="status"><Ic n={state === 'ok' ? 'check' : state === 'error' ? 'alert' : state === 'syncing' ? 'sync' : 'cloud'} size={16} />{state === 'syncing' ? 'Syncing…' : state === 'idle' ? 'Waiting…' : sync_.msg}</p>
-            <div className="actgrid">
-              <button className="btn" onClick={() => void sync()} disabled={demo || sync_.busy}><Ic n="sync" size={18} /> Sync now</button>
-              <button className="btn" onClick={() => void copyAi()}><Ic n="copy" size={18} /> Copy for AI</button>
-              <button className="btn" aria-label="Change repo" title="Change repo" onClick={() => setSettings({ sync: null })}><SwapIcon /></button>
-              {providerOf(settings.sync)
-                ? <button className="btn danger" onClick={() => { if (confirm('Sign out on this device? Your data stays here.')) void clearAuth().then(() => { setAuth(null); setSettings({ sync: null }); }); }}><Ic n="signout" size={18} /> Sign out</button>
-                : <button className="btn danger" onClick={() => setSettings({ sync: null })}><Ic n="signout" size={18} /> Disconnect</button>}
-            </div>
-            {aiMsg && <p className="muted" style={{ fontSize: 13 }}>{aiMsg}</p>}
+            <div className="actgrid"><m-button variant="outlined" icon={icon('content_copy')} onClick={() => void copyAi()}>Copy for AI</m-button></div>
+            {aiMsg && <p className="line">{aiMsg}</p>}
           </>
-        ) : authAvailable ? (
-          <>
-            {signInErr && <p className="err" role="alert">{signInErr}</p>}
-            <ConnectPanel onChoose={connectRepo} onToken={(v) => connectWithToken(v.url, v.token, v.branch).then(saveToken)} onSignOut={() => setAuth(null)} refreshKey={auth?.login} />
-          </>
-        ) : null}
-      </Sec>
+        )}
+      </Section>
 
-      <Sec icon="mail" title="Google: calendar and Gmail">
+      <Section title="Google: calendar and Gmail">
         {!connected ? (
           <>
-            <button className="gbtn" onClick={() => void googleIn()}><GoogleMark size={20} /> Sign in with Google</button>
-            {msg && <p className="err" role="alert">{msg}</p>}
-            <p className="muted" style={{ fontSize: 12.5, margin: '8px 0 0' }}>Shows your calendar events and your unread mail. Nothing is stored on a server. <a href="./privacy.html">Privacy</a></p>
-            <details style={{ marginTop: 8 }}>
+            <m-button variant="outlined" class="gbtn" icon={googleSvg} onClick={() => void googleIn()}>Sign in with Google</m-button>
+            {msg && <p className="line err" role="alert">{msg}</p>}
+            <p className="line">Shows your calendar events and your unread mail. Nothing is stored on a server. <a href="./privacy.html">Privacy</a></p>
+            <details>
               <summary>Advanced: use another Google client ID</summary>
               <label className="f">OAuth client ID<input autoComplete="off" autoCorrect="off" data-lpignore="true" data-1p-ignore value={gid} onChange={(e) => setGid(e.target.value)} /></label>
             </details>
@@ -176,55 +160,55 @@ export function Settings() {
               <span className="ico"><Ic n="check" size={22} /></span>
               <div><div>Signed in to Google</div><div className="muted" style={{ fontSize: 12.5 }}>Calendar{gmail ? ' and Gmail' : ''}</div></div>
             </div>
-            {msg && <p className="err" role="alert">{msg}</p>}
+            {msg && <p className="line err" role="alert">{msg}</p>}
             <div className="actgrid">
-              <button className="btn" onClick={() => void googleIn()}><Ic n="refresh" size={18} /> Sign in again</button>
-              <button className="btn danger" onClick={googleOut}><Ic n="x" size={18} /> Sign out</button>
+              <m-button variant="outlined" icon={icon('refresh')} onClick={() => void googleIn()}>Sign in again</m-button>
+              <m-button variant="outlined" class="danger" icon={icon('close')} onClick={googleOut}>Sign out</m-button>
             </div>
-            <label className="inline"><input type="checkbox" checked={gmail} onChange={(e) => { G.setGmailOn(e.target.checked); setGmail(e.target.checked); googleOut(); setMsg('Sign in again to apply.'); }} />Include Gmail (read, reply, archive, delete to Trash)</label>
+            <Toggle checked={gmail} onChange={(on) => { G.setGmailOn(on); setGmail(on); googleOut(); setMsg('Sign in again to apply.'); }}>Include Gmail (read, reply, archive, delete to Trash)</Toggle>
             {cals.length > 0 && (
               <details className="calopts">
                 <summary>Calendar options</summary>
                 <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Calendars in the day view</div>
-                {cals.map((c) => <label key={c.id} className="inline"><input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggleCal(c.id)} /><span className="dot" style={{ background: c.color }} />{c.name}</label>)}
-                <label className="inline"><input type="checkbox" checked={settings.mirror} onChange={(e) => setSettings({ mirror: e.target.checked })} />Copy planned blocks to a calendar (one way)</label>
+                {cals.map((c) => <label key={c.id} className="inline"><Toggle checked={selected.includes(c.id)} onChange={() => toggleCal(c.id)}><span className="dot" style={{ background: c.color }} />{c.name}</Toggle></label>)}
+                <Toggle checked={settings.mirror} onChange={(on) => setSettings({ mirror: on })}>Copy planned blocks to a calendar (one way)</Toggle>
                 {settings.mirror && (
-                  <label className="f">Copy into
-                    <select value={settings.mirrorCal || cals.find((c) => c.writable)?.id || ''} onChange={(e) => setSettings({ mirrorCal: e.target.value })}>
-                      {cals.filter((c) => c.writable).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </label>
+                  <Select label="Copy into" value={settings.mirrorCal || cals.find((c) => c.writable)?.id || ''} options={cals.filter((c) => c.writable).map((c) => [c.id, c.name])} onChange={(v) => setSettings({ mirrorCal: v })} />
                 )}
               </details>
             )}
           </>
         )}
-      </Sec>
+      </Section>
 
-      <Sec icon="pr" title="Inbox sources">
+      <Section title="Inbox sources">
         <InboxSources />
-      </Sec>
+      </Section>
 
       {notif && (
-        <Sec icon="clock" title="Timer notification">
-          <p className="muted" style={{ margin: '0 0 8px', fontSize: 14 }}>While a timer runs, a notification shows the task, a live clock and a Stop button. {notif.granted && notif.enabled ? 'Notifications are allowed.' : 'Notifications are blocked for PlanHD, so it cannot show.'}</p>
-          {!(notif.granted && notif.enabled) && <div className="actgrid"><button className="btn wide" onClick={() => askNotifications()}><Ic n="alert" size={18} /> Allow notifications</button></div>}
-        </Sec>
+        <Section title="Timer notification">
+          <p className="line">While a timer runs, a notification shows the task, a live clock and a Stop button. {notif.granted && notif.enabled ? 'Notifications are allowed.' : 'Notifications are blocked for PlanHD, so it cannot show.'}</p>
+          {!(notif.granted && notif.enabled) && <div className="actgrid"><m-button variant="outlined" icon={icon('error')} onClick={() => askNotifications()}>Allow notifications</m-button></div>}
+        </Section>
       )}
 
-      <Sec icon="eye" title="Tips">
-        <p className="muted" style={{ margin: '0 0 8px', fontSize: 14 }}>Short how-to notes appear at the top of Inbox, Tasks and Day until you dismiss them.</p>
-        <div className="actgrid"><button className="btn wide" onClick={() => { resetTips(); setMsg('Tips will show again.'); }}><Ic n="eye" size={18} /> Show tips again</button></div>
-      </Sec>
+      <Section title="Tips">
+        <p className="line">Short how-to notes appear at the top of Inbox, Tasks and Day until you dismiss them.</p>
+        <div className="actgrid"><m-button variant="outlined" icon={icon('visibility')} onClick={() => { resetTips(); setMsg('Tips will show again.'); }}>Show tips again</m-button></div>
+      </Section>
 
-      <Sec icon="download" title="Backup">
+      <Section title="Backup">
         <div className="actgrid">
-          <button className="btn" onClick={exportJson}><Ic n="download" size={18} /> Export</button>
-          <button className="btn" onClick={exportCsv}><Ic n="download" size={18} /> Time (CSV)</button>
-          <label className="btn" style={{ margin: 0 }}><Ic n="upload" size={18} /> Import<input type="file" accept="application/json" className="sr" onChange={(e) => void importJson(e.target.files?.[0])} /></label>
+          <m-button variant="outlined" icon={icon('download')} onClick={exportJson}>Export</m-button>
+          <m-button variant="outlined" icon={icon('download')} onClick={exportCsv}>Time (CSV)</m-button>
+          <m-button variant="outlined" icon={icon('upload')} onClick={() => file.current?.click()}>Import</m-button>
         </div>
-      </Sec>
-      <p className="muted" style={{ fontSize: 12, margin: '18px 4px' }}><Wordmark size={14} /> · App {__BUILD__}{shell ? ` · Shell ${shell}` : ''} · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./licenses.txt">Licences</a></p>
+        <input ref={file} type="file" accept="application/json" className="sr" aria-label="Import" tabIndex={-1} onChange={(e) => void importJson(e.target.files?.[0])} />
+      </Section>
+
+      <Appearance />
+      <About />
+      <p className="muted foot"><a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./licenses.txt">Licences</a></p>
     </div>
   );
 }

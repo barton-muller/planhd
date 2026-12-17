@@ -5,7 +5,7 @@ Gmail, Google Calendar, GitHub (browser, token) --> PlanHD (React, IndexedDB, lo
                                                         | syncState(): merge + one commit
                                                         v
                                            git-as-backend --> private repo, folder planhd/
-Tauri shell (Android, macOS) wraps the same site
+Tauri shell (Android, macOS) packs the same web build
 ```
 
 ## Code map
@@ -17,7 +17,8 @@ Tauri shell (Android, macOS) wraps the same site
 | `src/store.tsx` | State in a ref, saved to IndexedDB 300 ms after a change and when the page is hidden, autosync 4 s after a change, on focus and on start; a change during a sync triggers another. |
 | `src/google.ts` | Google Identity Services token (one sign-in shared by parallel calls), Calendar read and write, Gmail headers, bodies on open, send, trash, archive. |
 | `src/github.ts`, `src/auth.ts` | GitHub inbox search; GitHub sign-in wiring. |
-| `src/views/` | Tasks, Plan, Triage, MailView, SwipeRow, Stats, Settings, TimerBar, TaskForm. |
+| `src/views/` | Tasks, Plan, Triage, MailView, SwipeRow, Stats, Settings, TimerBar, TaskForm. `connect/` and `settings/` come from the app starter. |
+| `src/AppShell.tsx`, `src/shell.css`, `src/theme.ts` | From the app starter: layout and appearance. `starter.json` lists all such files. |
 
 ## Data model
 `Project {name,color}`, `Task {title,prio 0-3,due,project,est,today,done,parent,source,notes}`, `Box {task,start,end,gcal}` (planned), `Entry {start,end,desc,task,project}` (tracked), `Triage {decision,until,task}`, `EvMeta {project}` (project for a calendar event), `Running {start,desc,task,project}`. Every record has `id`, `updatedAt` (epoch ms) and optional `deleted`.
@@ -39,9 +40,10 @@ Hour height 52 px (24 to 160 by pinch), snap 15 minutes, whole 24 hours with wor
 - **CSP** (meta tag in the build): scripts from the site and Google's sign-in script only; connections to GitHub, the relay and Google APIs only; no frames except Google's, no objects, no base tag.
 - **Tokens:** the GitHub sign-in token and the Google access token are kept in browser storage (Google's in `sessionStorage`, one hour). A token pasted by hand is kept in `localStorage`. Anything that can run script on the origin can read them. Open risk: `barton-muller.github.io` is one origin shared by several apps; a custom domain would isolate them.
 - **Mail:** bodies are fetched on open, parsed inertly and kept in component state only. Header lines of what is in the inbox are cached on the device in IndexedDB, never synced; an entry goes when the message leaves the inbox or is handled, and all of it on Google sign-out.
-- **Shells:** the Tauri shell loads the site remotely with no native permissions.
+- **Shells:** the apps run their own copy of the web build. The page may use Tauri's core, open links and listen on a local address for sign-in. The Android widget channel accepts only the app's own page. The browser-only service worker is off.
 - **CI:** third-party actions are used by version tag, not commit hash.
 
 ## Tests (`npm test`)
 Merge and ties, validation of bad data, id uniqueness, file round trip and sharding, ordering, timer, stats across midnight, triage pruning, link filtering, and sync over a memory store (two devices converge, no write when unchanged, concurrent commit retried, brief 5xx retried).
-Not covered: UI interaction (checked by hand with Playwright in demo mode), Google and GitHub network calls, the real repo, the Tauri shells on a device.
+Browser tests (`npm run test:ui`, phone and laptop): composer, repeat, undo, CSV, inbox sources, drag to nest and reorder, filters, copy to plan. `npm run test:host` syncs against a real local Gitea.
+Not covered: Google and GitHub network calls, the Tauri shells on a device.

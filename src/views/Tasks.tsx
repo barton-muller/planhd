@@ -4,7 +4,7 @@ import { PRIO_LABEL, addDays, cmpTask, describeRepeat, dateKey, durShort, groupT
 import { Ic } from '../icons';
 import { Mascot } from '../brand/mascot';
 import { TaskForm } from './TaskForm';
-import { IconBtn, PRIO_COLOR, ProjChip, Tip, cvar, useUi, go } from '../ui';
+import { IconBtn, PRIO_COLOR, ProjChip, Tip, cvar, useUi, go } from '../controls';
 import { lsGet, lsSet } from '../storage';
 
 export const fmtDue = (k: string, today: string) => {
@@ -245,7 +245,7 @@ export function Tasks() {
                 {(kidsOf[t.id] ?? none).map((k) => <Row key={k.id} t={k} kids={none} sub today={today} mark={markOf(k.id)} open={openId === k.id} onToggle={() => setOpenId(openId === k.id ? null : k.id)} {...rowProps} />)}
               </div>
             );
-          })}{g.tasks.length > CAP && !all_.includes(g.prio) && <button className="btn wide" onClick={() => setAll([...all_, g.prio])}>Show all {g.tasks.length}</button>}</div>
+          })}{g.tasks.length > CAP && !all_.includes(g.prio) && <m-button variant="outlined" class="showall" onClick={() => setAll([...all_, g.prio])}>Show all {g.tasks.length}</m-button>}</div>
         </section>
       ))}
       {!groups.length && <div className="empty"><Mascot team={settings.team} size={84} animate /><span>{filtered ? 'Nothing matches these filters.' : 'No tasks yet.'}</span></div>}

@@ -1,10 +1,13 @@
 {
-  "$schema": "https://schema.tauri.app/config/2",
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "PlanHD",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "io.github.bartonmuller.planhd",
   "build": {
-    "frontendDist": "https://barton-muller.github.io/planhd/"
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
   },
   "app": {
     "windows": [
@@ -25,8 +28,6 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Productivity",
-    "shortDescription": "Plan, track and review a PhD day",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -35,11 +36,17 @@
       "icons/icon.ico"
     ],
     "android": {
-      "minSdkVersion": 24
+      "debugApplicationIdSuffix": ".debug"
     },
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "11.0"
+    },
+    "category": "Productivity",
+    "shortDescription": "Plan, track and review a PhD day",
+    "resources": {
+      "../THIRD_PARTY_LICENSES.md": "licenses/THIRD_PARTY_LICENSES.md",
+      "../LICENSE": "licenses/LICENSE"
     }
   }
 }

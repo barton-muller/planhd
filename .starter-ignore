@@ -1,0 +1,28 @@
+# Managed starter files PlanHD keeps its own version of. Why, per group (see AGENTS.md):
+# Data folder format (data.json, time/, done/), agent files and retry rules differ from the starter's one-file-per-kind sync.
+src/sync.ts
+src/syncCore.ts
+src/storage.ts
+# Sign-in also finishes the extra inbox accounts and shows a "Signing in" notice.
+src/auth.ts
+# The CSP needs Google's sign-in script, frame and APIs; the starter's config cannot add script or frame hosts.
+vite.config.ts
+# Passes VITE_GOOGLE_CLIENT_ID and skips docs-only pushes.
+.github/workflows/deploy.yml
+# Release: also passes the Google client settings into the build.
+.github/workflows/release.yml
+# Android project: PlanHD's widget, notification and Google sign-in need their own activity and dependencies.
+src-tauri/gen/android/app/src/main/java/{id}/MainActivity.kt
+src-tauri/gen/android/app/src/main/java/io/github/bartonmuller/planhd/MainActivity.kt
+src-tauri/gen/android/app/build.gradle.kts
+# No sharing add-on (gacb). src/views/gacb/ShareSteps.tsx is an empty stand-in that the managed sync steps import.
+src/gacb.ts
+src/views/gacb/**
+scripts/check-gacb.mjs
+package.json#scripts.test:gacb
+# No local http host test build.
+playwright.host.config.ts
+package.json#scripts.test:ui:host
+# The badge counts the workspace the project is developed in (see README), so it names that project.
+package.json#scripts.badge
+package.json#scripts.usage

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useReducer, useRef, 
 import { dateKey, dayEnd, dayStart, emptyState, nextDue, type Prefs, type Prio, hm, mergeState, now, sanitizeState, startRunning, stopRunning, uid, type Coll, type Colls, type Id, type Rec, type Running, type State } from './model';
 import { configured, syncState, type SyncConfig } from './sync';
 import { get, lsGet, lsSet, set } from './storage';
+import { loadAuth, type AuthState, type RepoChoice } from './auth';
 import { hasWidget, publish, pull, setCalendarMs, type WidgetAction } from './android';
 import * as G from './google';
 
@@ -25,7 +26,13 @@ export interface Api {
   start(r: Partial<Running>): void; stop(): void;
   sync(): Promise<void>; sync_: { busy: boolean; msg: string };
   replace(s: State): void;
+  // Read by the starter's sync steps (views/connect/).
+  cfg: SyncConfig | null; setCfg(c: SyncConfig | Pick<RepoChoice, 'branch' | 'provider'> & { repo: string } | null): void;
+  auth: AuthState | null; refreshAuth(): Promise<void>;
+  status: 'off' | 'idle' | 'syncing' | 'error'; message: string; lastSynced: number | null;
 }
+// The starter's repo step does not pass the host's address; GitLab and Codeberg sign-ins are only for their public hosts.
+const SERVERS: Partial<Record<string, string>> = { gitlab: 'https://gitlab.com', codeberg: 'https://codeberg.org' };
 const Ctx = createContext<Api>(null as never);
 export const useStore = () => useContext(Ctx);
 
@@ -41,6 +48,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState(loadSettings);
   const [sync_, setSync] = useState({ busy: false, msg: '' });
   const busy = useRef(false);
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
+  const [auth, setAuth] = useState<AuthState | null>(null);
   const again = useRef(false);
   const syncRef = useRef<() => Promise<void>>(async () => {});
 
@@ -206,6 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       commit(mergeState(sRef.current, merged), false);
       save();
       setSync({ busy: false, msg: `Synced ${hm(now())}` });
+      setLastSynced(now());
     } catch (e) {
       setSync({ busy: false, msg: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -279,7 +289,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, sync]);
 
-  const api: Api = { s: sRef.current, demo, ready, complete, undo, redo, canUndo: hist.current.undo.length > 0 && histVer >= 0, canRedo: hist.current.redo.length > 0, batch, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
+  const setCfg = useCallback<Api['setCfg']>((c) => {
+    if (!c) { setSync({ busy: false, msg: '' }); setLastSynced(null); setSettings({ sync: null }); return; }
+    const full: SyncConfig = { token: '', ...c };
+    if (full.provider && SERVERS[full.provider]) full.server ??= SERVERS[full.provider];
+    setSettings({ sync: full });   // the changed connection starts a sync, see the effect below `sync`
+  }, [setSettings]);
+  const refreshAuth = useCallback(async () => { setAuth(await loadAuth().catch(() => null)); }, []);
+  useEffect(() => { void refreshAuth(); }, [refreshAuth]);
+  const status: Api['status'] = !configured(settings.sync) ? 'off' : sync_.busy ? 'syncing' : sync_.msg && !sync_.msg.startsWith('Synced') ? 'error' : 'idle';
+
+  const api: Api = { cfg: settings.sync, setCfg, auth, refreshAuth, status, message: sync_.msg, lastSynced,  s: sRef.current, demo, ready, complete, undo, redo, canUndo: hist.current.undo.length > 0 && histVer >= 0, canRedo: hist.current.redo.length > 0, batch, settings, setSettings, put, remove, start, stop, sync, sync_, replace: (s) => commit(s) };
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 

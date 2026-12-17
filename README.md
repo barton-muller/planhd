@@ -1,19 +1,19 @@
-<p align="center"><img src="docs/img/hero.png" alt="PlanHD: tasks, time and inbox in one calm day, with your data in a git repo of your choice" width="100%"></p>
+<p align="center"><img src="docs/img/wide.png" alt="PlanHD: tasks, time and inbox in one calm day, with your data in a git repo of your choice" width="100%"></p>
 
 # PlanHD
 
 <p>
 <a href="https://github.com/barton-muller/planhd/actions/workflows/deploy.yml"><img alt="Deploy" src="https://github.com/barton-muller/planhd/actions/workflows/deploy.yml/badge.svg"></a>
 <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
-<img alt="Local first, no server" src="https://img.shields.io/badge/data-your%20git%20repo-orange">
+<img alt="Data in your git repo" src="https://img.shields.io/badge/data-your%20git%20repo-orange">
 <img alt="Built with Claude" src="https://img.shields.io/badge/built%20with-Claude-blueviolet">
-<a href="docs/USAGE.md"><img alt="AI tokens used" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Ftokens.json"></a>
-<a href="docs/USAGE.md#estimated-energy"><img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2Fdocs%2Fbadges%2Fenergy.json"></a>
+<img alt="AI tokens used" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2F.usage-badge%2Ftokens.json">
+<img alt="Estimated energy" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbarton-muller%2Fplanhd%2Fmain%2F.usage-badge%2Fenergy.json">
 </p>
 
-Your tasks, your time and your inbox, **stored in a git repo of your choice**: private, versioned, on every device, and editable by you or an AI agent. No account and no server.
+PlanHD keeps your tasks, your time and your inbox in one place, for planning a day and seeing how it went. The data lives in a git repo you choose: there is no account and no server.
 
-**[Open the app](https://barton-muller.github.io/planhd/)** &nbsp;·&nbsp; [Install it](#install) &nbsp;·&nbsp; [Your data](#your-data-lives-in-your-own-git-repo) &nbsp;·&nbsp; [Coming next](#coming-next) &nbsp;·&nbsp; [For developers](#for-developers)
+**[Open the app](https://barton-muller.github.io/planhd/)** &nbsp;·&nbsp; [Install it](#install) &nbsp;·&nbsp; [Your data](#your-data) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [For developers](#for-developers)
 
 <p align="center">
 <img src="docs/img/panel-tasks.png" width="32%" alt="Your to-do list, by priority">
@@ -28,17 +28,15 @@ Your tasks, your time and your inbox, **stored in a git repo of your choice**: p
 
 ## Install
 
-It is a web app: open it and install it from the browser. It then opens like any other app and works offline.
-
-- **Android:** Chrome menu, *Install app*. A sideloadable APK and a macOS app are also built by CI: [Android and macOS apps](docs/APPS.md).
-- **iPhone or iPad:** Safari, *Share*, *Add to Home Screen*.
-- **Computer:** any current browser. A wide window shows inbox, tasks and day side by side.
+- **Phone or computer:** open the link above and use the browser's *Install app* (Safari: *Share*, *Add to Home Screen*). It works offline.
+- **Android app:** download the APK from [Releases](https://github.com/barton-muller/planhd/releases/latest), or follow the repo in Obtainium.
+- **Mac app** (Apple silicon): download the DMG from Releases. First open: `xattr -dr com.apple.quarantine /Applications/PlanHD.app`, or right-click, Open. More on [the apps](docs/APPS.md).
 
 Try it first with sample data: add `?demo` to the address. Demo data is never saved or synced.
 
-## Your data lives in your own git repo
+## Your data
 
-Data is saved on your device and, optionally, to a **private repo you choose** on GitHub, GitLab or Codeberg (folder `planhd/`) through [git-as-backend](https://github.com/barton-muller/git-as-backend). Sign in and tap a repo, press **New** for a private `app-data` repo shared with your other apps, or use an access token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
+Data is saved on your device and, if you want, to a private git repo of your choice on GitHub, GitLab or Codeberg (folder `planhd/`), through [git-as-backend](https://github.com/barton-muller/git-as-backend). Sign in and pick a repo, or use an access token. Edits from two devices merge record by record, newest wins. Every change is a commit, so history and backup come with it.
 
 On first sync the app adds an `AGENTS.md` and a safe editing script to the folder, so you can tell an agent "move the figures task to Friday and plan two hours for it" and it edits the data correctly. *Settings, Copy for AI* gives it the brief.
 
@@ -46,41 +44,33 @@ Keep that repo private: it holds your tasks. Mail itself is never saved there, o
 
 ## Features
 
-<p align="center"><img src="docs/img/wide.png" width="100%" alt="Laptop layout: inbox, tasks and day side by side"></p>
-
 - **Tasks:** priority flags, deadlines, subtasks, coloured projects, estimates, "do today".
 - **Day:** the whole 24 hours with your calendar, your plan and your tracked time in three columns. Pinch to zoom, press and hold to drag, resize blocks, continue an earlier entry. Google Calendar events can be moved too, and plans mirrored to a calendar.
 - **Quick add:** one box at the bottom for everything. Type, set priority, date, project and time on the line below, then **+** for a task or **play** to track it.
 - **Timer:** one at a time. Pick a task, a recent activity or type anything.
 - **Inbox:** Gmail (read, reply, compose, archive, delete to Trash) and review requests and assigned issues from several GitHub, GitLab and Codeberg or Forgejo accounts, with swipe actions on a phone.
 - **Stats:** hours per day stacked by project for any date range, plus a project table.
-- **Look:** [Flexoki](https://stephango.com/flexoki) colours, light and dark by system setting.
 - **Repeating tasks** (every N days, weeks, months or years, set on a calendar), **undo and redo** in the header, and your settings follow you between devices.
 - **Offline first**, with export and import as a file, and your tracked time as a CSV.
-
-## Coming next
-
-- A Mac menu-bar timer, and Mail.app and Calendar.app access for work and IMAP accounts. (The Mac app already has a global shortcut to the quick-add box.)
-- Android widget polish: your tasks by priority with a play button each, the running timer and quick add are built into the Android app and being tried out.
-- Suggested time entries from computer and phone usage, accepted by you, never automatic.
-- GitLab issues and merge requests in the inbox.
-- Distribution on IzzyOnDroid and F-Droid, with a bundled (offline) build of the app for them. The apps load the live site for now, which is handy while testing.
-- A short first-run walkthrough.
-
-The full list is in [TODO.md](TODO.md).
+- **Look:** a Material 3 layout with [Flexoki](https://stephango.com/flexoki) colours. Other themes, light and dark, and contrast levels are under Settings, Appearance.
 
 ## About this project
 
-PlanHD is one person's planner, built to replace a pile of apps; TickTick and Toggl Track each cover a slice of what it does together. Most of the code was written by Claude, an AI assistant, from the author's instructions. The badges above are generated from a log of that work: [AI usage](docs/USAGE.md) lists the tokens and estimates the energy behind them, with the assumptions spelled out. The data model and sync have automated tests; the interface is checked by hand, so expect rough edges and keep a backup (*Settings, Backup*). Issues and pull requests are welcome.
+PlanHD is one person's planner, built to replace a pile of apps; TickTick and Toggl Track each cover a slice of what it does together. Most of the code was written by Claude, an AI assistant, from the author's instructions. It is checked by automated tests of the data model and sync (`npm test`), browser tests at phone and laptop size (`npm run test:ui`), and, for the move to the app starter, a comparison that runs the same actions in the old and new builds (`scripts/parity.mjs`). Expect rough edges and keep a backup (*Settings, Backup*).
+
+The token and energy badges come from a log of Claude Code sessions. They cover the whole workspace PlanHD is developed in, which holds several apps, so they overstate PlanHD alone. The log kept for PlanHD before December 2026 is in [AI usage](docs/USAGE.md).
+
+What is planned is in [TODO.md](TODO.md). Issues and pull requests are welcome.
 
 ## For developers
 
-Vite, React 19 and TypeScript, no UI library, a static site on GitHub Pages. State lives in IndexedDB. Sync is the shared host layer of [git-as-backend](https://github.com/barton-muller/git-as-backend). The Android and Mac apps are a [Tauri 2](https://tauri.app) shell around the same site.
+Made from [md3-git-app-starter](https://github.com/barton-muller/md3-git-app-starter): React, Vite, TypeScript, Material 3 ([mtrl](https://md3.io)), a static site on GitHub Pages, and a [Tauri 2](https://tauri.app) shell for Android and macOS.
 
 ```
 npm install
 npm run dev        # http://localhost:5173/#/tasks  (add ?demo for sample data)
-npm test           # merge, validation, files, stats, timer, and a two-device sync over a memory store
+npm test
+npm run test:ui
 npm run build
 ```
 
@@ -90,8 +80,9 @@ npm run build
 | `src/syncCore.ts`, `src/sync.ts`, `src/store.tsx` | Merge-and-commit loop, store set-up, app state and autosync |
 | `src/google.ts`, `src/github.ts`, `src/auth.ts` | Calendar and Gmail, GitHub inbox, GitHub sign-in |
 | `src/views/` | Tasks, Plan (day), Triage, MailView, Stats, Settings, TimerBar |
-| `src/brand.ts`, `src/brand/mascot.tsx`, `src/icons.tsx` | Name, mascot and the face icons |
-| `src-tauri/` | Android and macOS shell, built by `.github/workflows/app.yml` |
+| `src/brand.ts`, `src/brand/`, `src/icons.ts` | Name, mascot and the face icons |
+| `starter.json`, `.starter.json` | Which files come from the app starter; `npm run sync-starter` updates them |
+| `src-tauri/` | Android and macOS shell, released by `.github/workflows/release.yml` |
 | `data-template/` | Starter files written once into the data folder for AI agents |
 | `scripts/` | Tests, icon and screenshot generators, usage log |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [setup](docs/SETUP.md), [apps](docs/APPS.md), [design](docs/DESIGN.md), [AI usage](docs/USAGE.md) |
@@ -100,8 +91,8 @@ Fork it, turn on Pages (*Settings, Pages, Source: GitHub Actions*) and every pus
 
 ## Credits
 
-[Flexoki](https://stephango.com/flexoki) colours, [git-as-backend](https://github.com/barton-muller/git-as-backend) for sync, Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
+[Flexoki](https://stephango.com/flexoki) colours, [git-as-backend](https://github.com/barton-muller/git-as-backend) for sync, [mtrl](https://md3.io) components, Material Symbols icons, Google Identity Services for sign-in, [Tauri](https://tauri.app) for the apps.
 
 ## Licence
 
-[MIT](LICENSE), for the code and the mascot artwork alike: use it, change it, ship it, no strings beyond keeping the notice. There are no ads, no tracking and no plans to charge for it. What it builds on is listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (also in the apps and at `/licenses.txt`).
+[MIT](LICENSE), for the code and the mascot artwork alike. What it builds on is listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (also in the apps and at `/licenses.txt`).

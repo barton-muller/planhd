@@ -11,7 +11,7 @@ npx tsc --noEmit
 ```
 **Before a pull request**
 - `npm test` and `npx tsc --noEmit` pass.
-- If you touch the data model, update `src/model.ts` (including `FIX`, which validates every field), the tests in `scripts/model-check.mjs`, `data-template/` and the docs.
+- If you touch the data model, update `src/model.ts` (including `FIX`, which validates every field), the tests in `scripts/check.mjs`, `data-template/` and the docs.
 - Keep dependencies permissive (MIT, Apache-2.0, BSD, ISC); run `python3 scripts/licenses.py` after changing them.
 - Message bodies are never stored or synced. Data from a repo is untrusted: no HTML from it, links through `safeUrl`.
 - Colours come from the CSS variables, not hex values in components.

@@ -6,7 +6,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
-| git-as-backend | 0.4.0 | MIT | https://github.com/barton-muller/git-as-backend |
+| git-as-backend | 0.6.0 | MIT | https://github.com/barton-muller/git-as-backend |
 | idb-keyval | 6.3.0 | Apache-2.0 | https://github.com/jakearchibald/idb-keyval |
 | react | 19.3.1 | MIT | https://github.com/react/react |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react |
@@ -30,7 +30,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 
 ## Apps (Rust crates of the Android and desktop shells)
 
-454 crates, from `cargo metadata`. The list covers every platform, so a given build contains only part of it.
+467 crates, from `cargo metadata`. The list covers every platform, so a given build contains only part of it.
 
 | Crate | Version | Licence | Authors or source |
 |---|---|---|---|
@@ -38,13 +38,24 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | aho-corasick | 1.1.5 | Unlicense OR MIT | Andrew Gallant |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | Daniel Reiter Horn |
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | Daniel Reiter Horn |
-| android_system_properties | 0.1.7 | MIT OR Apache-2.0 | Nicolas Silva |
+| android_log-sys | 0.3.2 | MIT OR Apache-2.0 | The android_log_sys Developers |
+| android_logger | 0.15.1 | MIT OR Apache-2.0 | The android_logger Developers |
 | anyhow | 1.0.105 | MIT OR Apache-2.0 | David Tolnay |
+| app | 0.1.0 | ? | you |
+| async-broadcast | 0.7.2 | MIT OR Apache-2.0 | Stjepan Glavina, Yoshua Wuyts, Zeeshan Ali Khan |
 | async-channel | 2.5.0 | Apache-2.0 OR MIT | Stjepan Glavina |
+| async-executor | 1.14.1 | Apache-2.0 OR MIT | Stjepan Glavina, John Nunley |
+| async-io | 2.6.0 | Apache-2.0 OR MIT | Stjepan Glavina |
+| async-lock | 3.5.0 | Apache-2.0 OR MIT | Stjepan Glavina |
+| async-process | 2.6.0 | Apache-2.0 OR MIT | Stjepan Glavina |
+| async-recursion | 1.2.0 | MIT OR Apache-2.0 | Robert Usher |
+| async-signal | 0.2.15 | Apache-2.0 OR MIT | John Nunley |
+| async-task | 4.8.0 | Apache-2.0 OR MIT | Stjepan Glavina |
+| async-trait | 0.1.92 | MIT OR Apache-2.0 | David Tolnay |
 | atk | 0.19.0 | MIT | The gtk-rs Project Developers |
 | atk-sys | 0.19.0 | MIT | The gtk-rs Project Developers |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT | Stjepan Glavina, Contributors to futures-rs |
-| autocfg | 1.5.1 | Apache-2.0 OR MIT | Josh Stone |
+| autocfg | 1.5.2 | Apache-2.0 OR MIT | Josh Stone |
 | base64 | 0.21.7 | MIT OR Apache-2.0 | Alice Maz, Marshall Pierce |
 | base64 | 0.22.1 | MIT OR Apache-2.0 | Marshall Pierce |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | Marshall Pierce |
@@ -54,11 +65,10 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 | RustCrypto Developers |
 | block-buffer | 0.12.2 | MIT OR Apache-2.0 | RustCrypto Developers |
 | block2 | 0.6.2 | MIT | Mads Marquart |
+| blocking | 1.7.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/blocking |
 | brotli | 9.1.5 | BSD-3-Clause AND MIT | Daniel Reiter Horn, The Brotli Authors |
 | brotli-decompressor | 6.4.2 | BSD-3-Clause/MIT | Daniel Reiter Horn, The Brotli Authors |
-| bs58 | 0.5.1 | MIT/Apache-2.0 | https://github.com/Nullus157/bs58-rs |
 | bumpalo | 3.20.4 | MIT OR Apache-2.0 | Nick Fitzgerald |
-| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | Lokathor |
 | byteorder | 1.5.1 | Unlicense OR MIT | Andrew Gallant |
 | bytes | 1.12.2 | MIT | Carl Lerche, Sean McArthur |
 | cairo-rs | 0.22.11 | MIT | The gtk-rs Project Developers |
@@ -72,11 +82,10 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | cfb | 0.14.0 | MIT | Matthew D. Steele |
 | cfg-expr | 0.20.11 | MIT OR Apache-2.0 | Embark, Jake Shadle |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | Alex Crichton |
-| chrono | 0.4.46 | MIT OR Apache-2.0 | https://github.com/chronotope/chrono |
 | combine | 4.6.10 | MIT | Markus Westerlind |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT | Stjepan Glavina, Taiki Endo, John Nunley |
 | const-oid | 0.10.3 | Apache-2.0 OR MIT | RustCrypto Developers |
-| cookie | 0.18.3 | MIT OR Apache-2.0 | Sergio Benitez, Alex Crichton |
+| cookie | 0.18.4 | MIT OR Apache-2.0 | Sergio Benitez, Alex Crichton |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | The Servo Project Developers |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | The Servo Project Developers |
 | core-graphics | 0.25.0 | MIT OR Apache-2.0 | The Servo Project Developers |
@@ -114,6 +123,10 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 | David Tolnay |
 | embed-resource | 3.0.12 | MIT | наб, Cat Plus Plus, Liigo |
 | embed_plist | 1.2.2 | MIT OR Apache-2.0 | Nikolai Vazquez |
+| endi | 1.1.1 | MIT | Zeeshan Ali Khan |
+| enumflags2 | 0.7.12 | MIT OR Apache-2.0 | maik klein, Maja Kądziołka |
+| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | maik klein, Maja Kądziołka |
+| env_filter | 0.1.4 | MIT OR Apache-2.0 | https://github.com/rust-cli/env_logger |
 | equivalent | 1.0.3 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/equivalent |
 | erased-serde | 0.4.11 | MIT OR Apache-2.0 | David Tolnay |
 | errno | 0.3.15 | MIT OR Apache-2.0 | Chris Wong, Dan Gohman |
@@ -121,6 +134,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | John Nunley |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | Stjepan Glavina |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | The image-rs Developers |
+| fern | 0.7.1 | MIT | David Ross |
 | field-offset | 0.3.6 | MIT OR Apache-2.0 | Diggory Blake |
 | find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 | Alex Crichton, Josh Triplett |
@@ -134,6 +148,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | futures-core | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-executor | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-io | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
+| futures-lite | 2.7.0 | Apache-2.0 OR MIT | Stjepan Glavina, Contributors to futures-rs |
 | futures-macro | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
@@ -164,6 +179,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | hashbrown | 0.12.3 | MIT OR Apache-2.0 | Amanieu d'Antras |
 | hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | heck | 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck |
+| hermit-abi | 0.5.3 | MIT OR Apache-2.0 | https://github.com/hermit-os/hermit-rs |
 | hex | 0.4.3 | MIT OR Apache-2.0 | KokaKiwi |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 | The html5ever Project Developers |
 | http | 1.6.0 | MIT OR Apache-2.0 | Alex Crichton, Carl Lerche, Sean McArthur |
@@ -173,8 +189,6 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | hybrid-array | 0.4.16 | MIT OR Apache-2.0 | RustCrypto Developers |
 | hyper | 1.13.1 | MIT | Sean McArthur |
 | hyper-util | 0.1.22 | MIT | Sean McArthur |
-| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | Andrew Straw, René Kijewski, Ryan Lopopolo |
-| iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | René Kijewski |
 | ico | 0.6.0 | MIT | Matthew D. Steele |
 | icu_collections | 2.4.0 | Unicode-3.0 | The ICU4X Project Developers |
 | icu_locale_core | 2.4.0 | Unicode-3.0 | The ICU4X Project Developers |
@@ -187,7 +201,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | idna | 1.1.0 | MIT OR Apache-2.0 | The rust-url developers |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | The rust-url developers |
 | indexmap | 1.9.3 | Apache-2.0 OR MIT | https://github.com/bluss/indexmap |
-| indexmap | 2.14.2 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
 | infer | 0.22.0 | MIT | Bojan |
 | ipnet | 2.12.3 | MIT OR Apache-2.0 | Kris Price |
 | is-docker | 0.2.0 | MIT | Sean Larkin |
@@ -195,16 +209,6 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | itoa | 1.0.19 | MIT OR Apache-2.0 | David Tolnay |
 | javascriptcore-rs | 2.1.0 | MIT | https://github.com/tauri-apps/javascriptcore-rs |
 | javascriptcore-rs-sys | 2.1.0 | MIT | The Gtk-rs Project Developers |
-| jiff | 0.2.46 | Unlicense OR MIT | Andrew Gallant |
-| jiff | 1.1.1 | Unlicense OR MIT | Andrew Gallant |
-| jiff-core | 0.1.8 | Unlicense OR MIT | Andrew Gallant |
-| jiff-core | 1.1.1 | Unlicense OR MIT | Andrew Gallant |
-| jiff-static | 0.2.46 | Unlicense OR MIT | Andrew Gallant |
-| jiff-static | 1.1.1 | Unlicense OR MIT | Andrew Gallant |
-| jiff-tzdb | 0.1.10 | Unlicense OR MIT | Andrew Gallant |
-| jiff-tzdb | 1.0.0 | Unlicense OR MIT | Andrew Gallant |
-| jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT | Andrew Gallant |
-| jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | Andrew Gallant |
 | jni | 0.21.1 | MIT/Apache-2.0 | Josh Chase |
 | jni-sys | 0.3.1 | MIT OR Apache-2.0 | Steven Fackler |
 | jni-sys | 0.4.1 | MIT OR Apache-2.0 | Steven Fackler, Robert Bragg |
@@ -231,16 +235,16 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | mime | 0.3.18 | MIT OR Apache-2.0 | Sean McArthur |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | Frommi, oyvindln, Rich Geldreich richgel99@gmail.com |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | Frommi, oyvindln, Rich Geldreich richgel99@gmail.com |
-| mio | 1.2.5 | MIT | Carl Lerche, Thomas de Zeeuw, Tokio Contributors |
+| mio | 1.2.6 | MIT | Carl Lerche, Thomas de Zeeuw, Tokio Contributors |
 | muda | 0.22.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/muda |
 | ndk | 0.9.0 | MIT OR Apache-2.0 | The Rust Mobile contributors |
 | ndk-context | 0.1.1 | MIT OR Apache-2.0 | The Rust Windowing contributors |
 | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 | The Rust Windowing contributors |
 | new_debug_unreachable | 1.0.6 | MIT | Matt Brubeck, Jonathan Reem |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | Jacob Pratt |
-| num-traits | 0.2.19 | MIT OR Apache-2.0 | The Rust Project Developers |
 | num_enum | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | Daniel Wagner-Hall, Daniel Henry-Mantilla, Vincent Esche |
 | num_enum_derive | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | Daniel Wagner-Hall, Daniel Henry-Mantilla, Vincent Esche |
+| num_threads | 0.1.8 | MIT OR Apache-2.0 | Jacob Pratt |
 | objc2 | 0.6.5 | MIT | Mads Marquart |
 | objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/madsmtm/objc2 |
 | objc2-cloud-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/madsmtm/objc2 |
@@ -261,6 +265,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | Aleksey Kladov |
 | open | 5.4.5 | MIT | Sebastian Thiel |
 | option-ext | 0.2.0 | MPL-2.0 | Simon Ochsenreither |
+| ordered-stream | 0.2.0 | MIT OR Apache-2.0 | Daniel De Graaf, Zeeshan Ali Khan |
 | pango | 0.22.9 | MIT | The gtk-rs Project Developers |
 | pango-sys | 0.22.11 | MIT | The gtk-rs Project Developers |
 | parking | 2.2.1 | Apache-2.0 OR MIT | Stjepan Glavina, The Rust Project Developers |
@@ -273,11 +278,11 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | phf_macros | 0.14.0 | MIT | Steven Fackler |
 | phf_shared | 0.14.0 | MIT | Steven Fackler |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
+| piper | 0.2.5 | MIT OR Apache-2.0 | Stjepan Glavina, John Nunley |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 | Alex Crichton |
 | plist | 1.10.5 | MIT | Ed Barnard |
 | png | 0.18.1 | MIT OR Apache-2.0 | The image-rs Developers |
-| portable-atomic | 1.15.0 | Apache-2.0 OR MIT | https://github.com/taiki-e/portable-atomic |
-| portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT | https://github.com/taiki-e/portable-atomic-util |
+| polling | 3.12.0 | Apache-2.0 OR MIT | Stjepan Glavina, John Nunley |
 | potential_utf | 0.1.6 | Unicode-3.0 | The ICU4X Project Developers |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 | Jacob Pratt |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 | The CryptoCorrosion Contributors |
@@ -294,8 +299,6 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | Osspial |
 | redox_syscall | 0.5.18 | MIT | Jeremy Soller |
 | redox_users | 0.5.3 | MIT | Jose Narvaez, Wesley Hershberger |
-| ref-cast | 1.0.27 | MIT OR Apache-2.0 | David Tolnay |
-| ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 | David Tolnay |
 | regex | 1.13.2 | MIT OR Apache-2.0 | The Rust Project Developers, Andrew Gallant |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 | The Rust Project Developers, Andrew Gallant |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | The Rust Project Developers, Andrew Gallant |
@@ -304,14 +307,12 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT | The Rust Project Developers |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 | https://github.com/djc/rustc-version-rs |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Dan Gohman, Jakub Konka |
-| rustls | 0.23.48 | Apache-2.0 OR ISC OR MIT | https://github.com/rustls/rustls |
+| rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT | https://github.com/rustls/rustls |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 | https://github.com/rustls/pki-types |
 | rustls-webpki | 0.103.17 | ISC | https://github.com/rustls/webpki |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 | David Tolnay |
 | same-file | 1.0.6 | Unlicense/MIT | Andrew Gallant |
 | schemars | 0.8.22 | MIT | Graham Esau |
-| schemars | 0.9.0 | MIT | Graham Esau |
-| schemars | 1.2.3 | MIT | Graham Esau |
 | schemars_derive | 0.8.22 | MIT | Graham Esau |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | bluss |
 | selectors | 0.41.0 | MPL-2.0 | The Servo Project Developers |
@@ -332,12 +333,12 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | RustCrypto Developers |
 | sha2 | 0.11.3 | MIT OR Apache-2.0 | RustCrypto Developers |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | comex, Fenhl, Adrian Taylor |
+| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | Michal 'vorner' Vaner, Masaki Hara |
 | simd-adler32 | 0.3.10 | MIT | Marvin Countryman |
 | siphasher | 1.0.5 | MIT OR Apache-2.0 | Frank Denis |
 | slab | 0.4.12 | MIT | Carl Lerche |
 | smallvec | 1.16.6 | MIT OR Apache-2.0 | The Servo Project Developers |
-| socket2 | 0.6.5 | MIT OR Apache-2.0 | Alex Crichton, Thomas de Zeeuw |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-windowing/softbuffer |
+| socket2 | 0.6.7 | MIT OR Apache-2.0 | Alex Crichton, Thomas de Zeeuw |
 | soup3 | 0.9.0 | MIT | The Gtk-rs Project Developers |
 | soup3-sys | 0.9.0 | MIT | The Gtk-rs Project Developers |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | Robert Grosse |
@@ -356,16 +357,20 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | tao | 0.38.0 | Apache-2.0 | Tauri Programme within The Commons Conservancy, The winit contributors |
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 | Tauri Programme within The Commons Conservancy |
 | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception | Dan Gohman |
-| tauri | 2.13.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-build | 2.8.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-macros | 2.8.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-plugin | 2.8.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri | 2.13.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-build | 2.8.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-plugin | 2.8.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
 | tauri-plugin-global-shortcut | 2.4.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
-| tauri-utils | 2.11.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-plugin-log | 2.10.2 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-plugin-oauth | 2.1.0 | MIT OR Apache-2.0 | FabianLars |
+| tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | Tauri Programme within The Commons Conservancy |
 | tauri-winres | 0.3.7 | MIT | Tauri Programme within The Commons Conservancy, Max Resch |
+| tempfile | 3.27.0 | MIT OR Apache-2.0 | Steven Allen, The Rust Project Developers, Ashley Mannix |
 | tendril | 0.5.1 | MIT OR Apache-2.0 | Keegan McAllister, Simon Sapin, Chris Morgan |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 | David Tolnay |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | David Tolnay |
@@ -375,8 +380,7 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | time-core | 0.1.9 | MIT OR Apache-2.0 | Jacob Pratt, Time contributors |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 | Jacob Pratt, Time contributors |
 | tinystr | 0.8.5 | Unicode-3.0 | The ICU4X Project Developers |
-| tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | Lokathor |
-| tokio | 1.54.1 | MIT | Tokio Contributors |
+| tokio | 1.54.2 | MIT | Tokio Contributors |
 | tokio-util | 0.7.20 | MIT | Tokio Contributors |
 | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
@@ -387,12 +391,14 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | tower-http | 0.6.11 | MIT | Tower Maintainers |
 | tower-layer | 0.3.3 | MIT | Tower Maintainers |
 | tower-service | 0.3.3 | MIT | Tower Maintainers |
-| tracing | 0.1.44 | MIT | Eliza Weisman, Tokio Contributors |
-| tracing-core | 0.1.36 | MIT | Tokio Contributors |
+| tracing | 0.1.45 | MIT | Eliza Weisman, Tokio Contributors |
+| tracing-attributes | 0.1.32 | MIT | Tokio Contributors, Eliza Weisman, David Barsky |
+| tracing-core | 0.1.37 | MIT | Tokio Contributors |
 | tray-icon | 0.27.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tray-icon |
 | try-lock | 0.2.5 | MIT | Sean McArthur |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | David Tolnay |
 | typenum | 1.20.1 | MIT OR Apache-2.0 | https://github.com/paholg/typenum |
+| uds_windows | 1.2.1 | MIT | Azure IoT Edge Devs, Harald Hoyer |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | David Tolnay |
 | unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | kwantam, Manish Goregaokar |
 | untrusted | 0.9.0 | ISC | Brian Smith |
@@ -478,6 +484,10 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib | John Nunley |
 | yoke | 0.8.4 | Unicode-3.0 | Manish Goregaokar |
 | yoke-derive | 0.8.4 | Unicode-3.0 | Manish Goregaokar |
+| zbus | 5.19.0 | MIT | Zeeshan Ali Khan |
+| zbus_macros | 5.19.0 | MIT | Marc-André Lureau, Zeeshan Ali Khan |
+| zbus_names | 4.3.5 | MIT | Zeeshan Ali Khan |
+| zcheapstr | 1.4.0 | MIT | Zeeshan Ali Khan |
 | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://github.com/google/zerocopy |
 | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://github.com/google/zerocopy |
 | zerofrom | 0.1.8 | Unicode-3.0 | The ICU4X Project Developers |
@@ -488,6 +498,9 @@ PlanHD is released under the [MIT licence](LICENSE). It is built on the open-sou
 | zerovec-derive | 0.11.7 | Unicode-3.0 | Manish Goregaokar |
 | zlib-rs | 0.6.9 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij | 1.0.23 | MIT | David Tolnay |
+| zvariant | 5.15.1 | MIT | Zeeshan Ali Khan |
+| zvariant_derive | 5.15.1 | MIT | Zeeshan Ali Khan |
+| zvariant_utils | 4.2.0 | MIT | Zeeshan Ali Khan, turbocooler |
 
 ## Android libraries
 

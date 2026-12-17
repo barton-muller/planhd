@@ -24,7 +24,7 @@ Running log of choices and why. Change an entry when a decision changes.
 
 ## Platforms
 - **PWA first** on GitHub Pages; the full UI is proven there before any shell.
-- **Shells:** Tauri 2 for Android and macOS, one toolchain. The default shell loads the deployed site so origins and updates stay as on the web ([apps](APPS.md)). Widgets and the menu-bar timer are native code reading a small snapshot the app writes; a webview cannot draw widgets.
+- **Shells:** Tauri 2 for Android and macOS, one toolchain. The apps carry the web build and are released by the starter's pipeline ([apps](APPS.md)). Widgets and the menu-bar timer are native code reading a small snapshot the app writes.
 - **Mac bridge (planned):** Mail.app and Calendar.app through `osascript`, so work Exchange and IMAP accounts work without registering an app with an institution's Microsoft tenant. Needs "classic" Mail.app (new Outlook for Mac has no scripting). No Apple developer fee, so no Notification Center widget.
 - **Android widget (built, untested on device):** Kotlin `RemoteViews`: Today list with a play button per row, running timer on top, quick-add box. It talks to the page over an origin-restricted web message channel and queues its own actions for the app to replay with their timestamps. Sideloading is free.
 - **Shell boundary:** platform code sits behind one small TypeScript interface (mail, calendar, tray, widget snapshot); the web build implements none of it and has no per-shell UI fork.
@@ -46,6 +46,11 @@ Running log of choices and why. Change an entry when a decision changes.
 2. Gmail and Google Calendar from the browser: done.
 3. Mac bridge for Outlook (work) and IMAP.
 4. GitLab: deferred until the host and its CORS and token policy are known.
+
+## App starter (December 2026)
+- **Built on md3-git-app-starter:** one layout and one set of sync, appearance and test conventions across apps. Data model, files in the repo and storage keys did not change, so an existing install keeps its data.
+- **Kept from PlanHD:** its sync loop, store, Google and GitHub code, mascot, face icons, Flexoki colours, Android widget and timer notification.
+- **Apps bundle the web files** (changed from loading the live site), so they follow the other apps and work offline from the start. The cost: a new origin, so on-device data that was never synced stays behind, and web changes reach the apps only with a release.
 
 ## Open questions
 - Will an institution mandate new Outlook, which has no scripting interface?

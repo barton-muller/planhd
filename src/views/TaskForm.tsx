@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../store';
 import { subtasks, type Id, type Prio, type Task } from '../model';
 import { Ic } from '../icons';
-import { IconBtn, PrioPick, ProjectPick } from '../ui';
+import { IconBtn, PrioPick, ProjectPick } from '../controls';
 import { WhenPick } from './When';
 
 export const Est = ({ value, onChange }: { value?: number; onChange: (v: number | undefined) => void }) => (

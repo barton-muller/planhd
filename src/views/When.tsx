@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Ic } from '../icons';
-import { Sheet } from '../ui';
+import { Sheet } from '../controls';
 import { REPEAT_UNITS, addDays, dateKey, describeRepeat, keyToDate, type Repeat, type RepeatUnit } from '../model';
 
 export interface When { due?: string; repeat?: Repeat }
@@ -88,10 +88,10 @@ function WhenSheet({ initial, onSet, onClose }: { initial: When; onSet(w: When):
           </>
         )}
         <div className="whenbtns">
-          <button className="btn" onClick={() => onSet({})}>Clear</button>
+          <m-button variant="text" onClick={() => onSet({})}>Clear</m-button>
           <span className="sp" />
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn pri" onClick={() => onSet({ due: due ?? (rep ? today : undefined), repeat: rep })}>Set</button>
+          <m-button variant="text" onClick={onClose}>Cancel</m-button>
+          <m-button variant="filled" onClick={() => onSet({ due: due ?? (rep ? today : undefined), repeat: rep })}>Set</m-button>
         </div>
       </div>
     </Sheet>

@@ -130,6 +130,16 @@ const sortKeys = (v: unknown): unknown => {
 export const canon = (v: unknown) => JSON.stringify(sortKeys(v), null, 1) + '\n';
 const monthOf = (ts: number) => dateKey(ts).slice(0, 7);
 export const isDataPath = (p: string) => p === 'data.json' || /^time\/\d{4}-\d{2}\.json$/.test(p) || /^done\/\d{4}\.json$/.test(p);
+// What the data folder holds, for people and AI agents. The full editing rules are written into the repo from data-template/.
+export const DATA_README = `# PlanHD data folder
+
+- \`data.json\`: projects, tasks, planned boxes, inbox decisions, event projects, the running timer and synced settings
+- \`time/YYYY-MM.json\`: tracked time, one file per month
+- \`done/YYYY.json\`: tasks finished more than 180 days ago
+
+Every record has \`id\` and \`updatedAt\` (epoch milliseconds). The newest \`updatedAt\` wins. Delete with \`"deleted": true\`, never by removing.
+See AGENTS.md in this folder for the safe editing script.
+`;
 // Tasks finished more than this long ago move to done/YYYY.json, so data.json stays small.
 export const ARCHIVE_DAYS = 180;
 
@@ -214,6 +224,13 @@ export function fromFiles(files: Record<string, string>): State {
     s = mergeState(s, sanitizeState(j));
   }
   return s;
+}
+
+// One file as the merge of both sides (the shape the starter's tools expect). PlanHD's own sync merges whole states, see syncCore.ts.
+export function mergeFile(path: string, _base: string | undefined, local: string | undefined, remote: string | undefined): string | null {
+  if (local === undefined || !isDataPath(path)) return remote ?? local ?? null;
+  if (remote === undefined) return local;
+  return toFiles(mergeState(fromFiles({ [path]: local }), fromFiles({ [path]: remote })))[path] ?? local;
 }
 
 // Triage decisions only matter while the item could still show up. Read and dropped mail is already out of the Gmail inbox, so those records

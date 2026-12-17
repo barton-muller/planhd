@@ -4,6 +4,11 @@ dev-dist
 *.local
 __pycache__/
 src-tauri/target
-src-tauri/gen
+src-tauri/gen/schemas
+*.jks
+keystore.properties
 *.apk
 *.aab
+test-results/
+playwright-report/
+src-tauri/gen/android/app/src/main/assets/
