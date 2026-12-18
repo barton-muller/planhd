@@ -3,8 +3,8 @@
 Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[~]` built but not yet tried on a real device, `[x]` done. Newest news at the bottom.
 
 ## Needs you
-- [~] The app now uses the app starter's layout (branch `starter-rewrite`). Look at it on the phone and laptop before it goes to `main`.
-- [ ] Before installing the 1.0.0 apps over the old ones, press Sync (or export) in each old app. Then sign in again in the new one.
+- [~] Look at 1.0.1 on the phone and laptop (starter layout, system time pickers for working hours, no blank space under the day grid).
+- [ ] Before installing the 1.0.x apps over the old ones, press Sync (or export) in each old app. Then sign in again in the new one.
 - [ ] Register `http://127.0.0.1` callbacks for GitLab and Codeberg if their sign-in refuses the apps (tokens work meanwhile).
 - [ ] **Timer notification not seen yet.** It appears while a timer is running, if Android allows notifications for PlanHD. Settings now shows the status and an "Allow notifications" button. Check there first, then start a timer and pull down the shade.
 - [~] Try on the phone: timer notification, widget quick-add sheet, subtask drag, filter pills, composer and keyboard, repeating tasks and undo.
@@ -36,6 +36,7 @@ Kept up to date by whoever changes the project (see `AGENTS.md`). `[ ]` open, `[
 - Search across tasks, per-task statistics, keyboard-only reordering, a Play Store listing, a GIF in the README. Promotion of git-as-backend and PlanHD is handled separately.
 
 ## Done
+- 2026-12-18: 1.0.1. Working hours use the system time picker (the To field was cut off on the phone); the day grid ends at the composer with no blank space (scroll padding 140 to 76 px). 1.0.0 released the day before (Android APK and Apple-silicon DMG).
 - 2026-12-17: Android and Mac apps moved to the starter's shell and release pipeline: web files inside the app, version 1.0.0, Android project kept in git. Checked on the emulator: start, timer notification and its Stop button, widget data, sign-in hand-off to the browser.
 - 2026-12-17: rebuilt on md3-git-app-starter with a Material 3 layout; same data format and behaviour (compared action by action against the old build). Settings gained Appearance (themes, contrast) and About; sync uses the starter's connect steps (sign out no longer asks to confirm). Fixed on the way: on a wide window the three columns did not scroll. Browser checks moved to `tests/` and run in CI on pull requests and branch pushes.
 - 2026-12-12: inbox sources redone in the style of the sync sign-in: + above a list of accounts (host mark, name, cross), the + opens the host sign-in buttons and a token form; GitHub, GitLab and Codeberg/Forgejo/Gitea items pooled; several tokens possible. (Earlier today's GitHub-only list is replaced.)

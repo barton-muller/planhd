@@ -51,6 +51,16 @@ Running log of choices and why. Change an entry when a decision changes.
 - **Built on md3-git-app-starter:** one layout and one set of sync, appearance and test conventions across apps. Data model, files in the repo and storage keys did not change, so an existing install keeps its data.
 - **Kept from PlanHD:** its sync loop, store, Google and GitHub code, mascot, face icons, Flexoki colours, Android widget and timer notification.
 - **Apps bundle the web files** (changed from loading the live site), so they follow the other apps and work offline from the start. The cost: a new origin, so on-device data that was never synced stays behind, and web changes reach the apps only with a release.
+- **Working hours are whole hours** and use `<input type="time">`, so the system picker opens on the phone. Minutes are dropped; a To of 00:00 means 24:00.
+
+### Lessons from the move (for the next app)
+- **Layout class names:** the starter and mtrl own short names such as `.wide`. A clash made the date button 126 px wide. PlanHD's layout classes are `.l-wide` and `.l-narrow`.
+- **Lazy views:** React Suspense holds a fallback for 300 ms, so the first Settings open took 380 ms. Settings is preloaded when the browser is idle instead.
+- **Bottom padding:** the scroll area pads under the last row by the height of the composer plus a gap (76 px). A larger value shows as blank space under the day grid.
+- **`src-tauri/gen`:** the Android project is committed, so the root `.gitignore` must not exclude `gen`; only `gen/schemas`, generated assets, keystores and `keystore.properties` are ignored.
+- **Gradle needs Java 17:** in a plain shell it picked Java 8. Source `~/.nix-profile/etc/profile.d/hm-session-vars.sh` first.
+- **Starter checks that cry wolf:** `check:starter` prints "edited locally" with an empty list when the download fails; rerun it. A release run can lose a platform job (no macOS runner); `gh run rerun --failed` fixes it.
+- **Origins differ in the bundled apps:** `http://tauri.localhost` (Android) and `tauri://localhost` (Mac). Each stores its own data, so press Sync in the old app first. The Android bridge and the sign-in relay must allow these origins.
 
 ## Open questions
 - Will an institution mandate new Outlook, which has no scripting interface?
