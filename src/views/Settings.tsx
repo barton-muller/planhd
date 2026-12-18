@@ -42,7 +42,8 @@ function Select({ label, value, onChange, options }: { label: string; value: str
     </m-select>
   );
 }
-const HOURS = (from: number): [string, string][] => Array.from({ length: 24 }, (_, i) => [String(i + from), `${String(i + from).padStart(2, '0')}:00`]);
+const hh = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
+const hourOf = (v: string) => { const m = /^(\d{1,2}):/.exec(v); return m ? Number(m[1]) : null; };
 
 export function Settings() {
   const { s, settings, setSettings, put, remove, demo, replace, cfg, refreshAuth } = useStore();
@@ -126,8 +127,12 @@ export function Settings() {
       <Section title="Working hours">
         <p className="line">The calendar always shows the whole day, so nothing is hidden. Hours outside these are shaded and the day opens here. Pinch to zoom.</p>
         <div className="pair">
-          <Select label="From" value={String(settings.dayStart)} options={HOURS(0)} onChange={(x) => { const v = Number(x); setSettings({ dayStart: v, dayEnd: Math.max(settings.dayEnd, v + 1) }); }} />
-          <Select label="To" value={String(settings.dayEnd)} options={HOURS(1)} onChange={(x) => { const v = Number(x); setSettings({ dayEnd: v, dayStart: Math.min(settings.dayStart, v - 1) }); }} />
+          <label className="f">From
+            <input type="time" step={3600} value={hh(settings.dayStart)} onChange={(e) => { const v = hourOf(e.target.value); if (v === null) return; setSettings({ dayStart: Math.min(v, 23), dayEnd: Math.max(settings.dayEnd, v + 1) }); }} />
+          </label>
+          <label className="f">To
+            <input type="time" step={3600} value={hh(settings.dayEnd)} onChange={(e) => { const v = hourOf(e.target.value); if (v === null) return; const h = v === 0 ? 24 : v; setSettings({ dayEnd: h, dayStart: Math.min(settings.dayStart, h - 1) }); }} />
+          </label>
         </div>
       </Section>
 
