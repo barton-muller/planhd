@@ -133,3 +133,15 @@ test('the bottom bar does not cover the last task', async ({ page }) => {
   const covered = await page.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest('.trow'), [row.x + 100, row.y + row.height / 2]);
   expect(covered).toBe(false);
 });
+
+test('the day grid ends just above the composer, without blank space', async ({ page }) => {
+  phoneOnly();
+  await open(page, '/#/plan?demo');
+  const grid = page.locator('.grid');
+  await expect(grid).toBeVisible();
+  await page.locator('.scroll[data-scroll]').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  const g = (await grid.boundingBox())!;
+  const t = (await page.locator('.timer').boundingBox())!;
+  expect(t.y - (g.y + g.height)).toBeGreaterThanOrEqual(0);
+  expect(t.y - (g.y + g.height)).toBeLessThan(24);
+});
