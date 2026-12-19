@@ -34,7 +34,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@material-symbols/svg-400": "^0.40.0",
+    "@material-symbols/svg-400": "^0.51.0",
     "@playwright/test": "^1.66.0",
     "@tauri-apps/cli": "^2.13.1",
     "@types/react": "^19.3.0",
